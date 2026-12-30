@@ -9,7 +9,7 @@ export const MAX_PLAYER_SAVE_INVENTORY_SLOTS = 24;
 export const MAX_PLAYER_SAVE_STACK = 99;
 
 const INVENTORY_ITEM_IDS = new Set([
-  "wood", "leaf", "petal", "seed", "thread", "glass_bead"
+  "wood", "leaf", "petal", "seed", "thread", "glass_bead", "petal_bookmark", "woven_lantern", "garden_stool", "starwind_chime"
 ]);
 
 function json(data, status = 200) {
@@ -211,6 +211,14 @@ const NEXUS_WORLD_SYSTEMS_LEGACY_SCHEMA_VERSION = 1;
 const NEXUS_SKILL_MAX_XP = 15_000;
 const NEXUS_SKILL_ACTION_LEDGER_LIMIT = 512;
 const NEXUS_SKILL_IDS = ["gardening", "foraging", "crafting", "community"];
+const NEXUS_SKILL_LEVEL_THRESHOLDS = [0, 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000];
+function getNexusSkillLevel(xp) {
+  const value = Number.isSafeInteger(xp) ? Math.max(0, Math.min(NEXUS_SKILL_MAX_XP, xp)) : 0;
+  for (let level = NEXUS_SKILL_LEVEL_THRESHOLDS.length - 1; level >= 0; level -= 1) {
+    if (value >= NEXUS_SKILL_LEVEL_THRESHOLDS[level]) return level;
+  }
+  return 0;
+}
 const DEFAULT_NEXUS_SKILL_PROGRESS = Object.freeze({
   schemaVersion: 1,
   xp: Object.freeze({ gardening: 0, foraging: 0, crafting: 0, community: 0 }),
@@ -935,6 +943,28 @@ const CITY_ORDERS = Object.freeze({
     requirements: { leaf: 3, petal: 2 }, reward: 38
   }
 });
+const CITY_CRAFT_STATION = Object.freeze({
+  buildingId: "city-building-artisan-guild-08",
+  interactionId: "craft-table"
+});
+const CITY_CRAFT_RECIPES = Object.freeze({
+  "petal-bookmark": {
+    minCraftingLevel: 0, requirements: { petal: 2, thread: 1 },
+    outputItemId: "petal_bookmark", xp: 20
+  },
+  "woven-lantern": {
+    minCraftingLevel: 2, requirements: { wood: 2, thread: 2, glass_bead: 1 },
+    outputItemId: "woven_lantern", xp: 30
+  },
+  "garden-stool": {
+    minCraftingLevel: 4, requirements: { wood: 4, leaf: 2, thread: 1 },
+    outputItemId: "garden_stool", xp: 40
+  },
+  "starwind-chime": {
+    minCraftingLevel: 6, requirements: { glass_bead: 2, thread: 2, petal: 1 },
+    outputItemId: "starwind_chime", xp: 50
+  }
+});
 const CITY_FESTIVALS = Object.freeze({
   bloomlight: {
     month: 3, day: 20, startHour: 10, endHour: 18,
@@ -1022,6 +1052,18 @@ function getNexusSkillAward(action, now, previousPlantedDay) {
   }
   if (action.action === "build-house" && typeof action.plotId === "string") {
     return { skillId: "crafting", xp: 60, actionId: "crafting:house:" + action.plotId };
+  }
+  if (action.action === "city-craft" &&
+      action.buildingId === CITY_CRAFT_STATION.buildingId &&
+      action.interactionId === CITY_CRAFT_STATION.interactionId &&
+      typeof action.recipeId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_CRAFT_RECIPES, action.recipeId)) {
+    const recipe = CITY_CRAFT_RECIPES[action.recipeId];
+    return {
+      skillId: "crafting",
+      xp: recipe.xp,
+      actionId: "crafting:recipe:" + day + ":" + action.recipeId
+    };
   }
   if (action.action === "city-festival" && typeof action.festivalId === "string") {
     return { skillId: "community", xp: 35, actionId: "community:festival:" + day + ":" + action.festivalId };
@@ -1300,6 +1342,31 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins += order.reward;
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+  } else if (action.action === "city-craft") {
+    const recipe = typeof action.recipeId === "string" &&
+      Object.prototype.hasOwnProperty.call(CITY_CRAFT_RECIPES, action.recipeId)
+      ? CITY_CRAFT_RECIPES[action.recipeId]
+      : undefined;
+    if (action.buildingId !== CITY_CRAFT_STATION.buildingId ||
+        action.interactionId !== CITY_CRAFT_STATION.interactionId || !recipe) {
+      return estateFailure("CITY_CRAFT_RECIPE_NOT_FOUND", "That recipe is not available at this crafting table.", 400);
+    }
+    const skillProgress = getNexusSkillProgress(next.worldSystems);
+    const craftingLevel = getNexusSkillLevel(skillProgress.xp.crafting);
+    if (craftingLevel < recipe.minCraftingLevel) {
+      return estateFailure("CRAFTING_LEVEL_REQUIRED",
+        "You need Crafting level " + recipe.minCraftingLevel + " to use this recipe.");
+    }
+    const candidateItems = { ...items };
+    for (const [itemId, amount] of Object.entries(recipe.requirements)) {
+      if (!removeCityInventoryItem(candidateItems, itemId, amount)) {
+        return estateFailure("NOT_ENOUGH_MATERIALS", "You do not have all the materials for this recipe.");
+      }
+    }
+    if (!addCityInventoryItem(candidateItems, recipe.outputItemId, 1)) {
+      return estateFailure("INVENTORY_FULL", "Make room in your bag before crafting this item.");
+    }
+    next.inventory.items = candidateItems;
   } else if (action.action === "city-festival") {
     const festivalId = typeof action.festivalId === "string" &&
       Object.prototype.hasOwnProperty.call(CITY_FESTIVALS, action.festivalId)
@@ -1362,6 +1429,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       "city-buy-stock": "Market purchase complete. Your materials are in your Pocket Inventory.",
       "city-sell-stock": "Market sale complete. Coins were added to your wallet.",
       "city-order": "Town order fulfilled. Your reward was added to your wallet.",
+      "city-craft": "Craft complete. Your item is in your Pocket Inventory.",
       "city-festival": "Festival gift collected. Enjoy the town celebration.",
       "city-crop": ({
         plant: "Seed planted. Water it on two town days.",
