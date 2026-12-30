@@ -639,6 +639,14 @@ function validateInitialPlayerSaveEconomy(document) {
   };
 }
 
+function sameServerManagedFriendRewardState(currentDocument, nextDocument) {
+  const current = currentDocument?.friendAdventure;
+  const next = nextDocument?.friendAdventure;
+  if (!isValidFriendAdventureV4(current) || !isValidFriendAdventureV4(next)) return false;
+  return ["seeds", "activeQuest", "completedQuestIds", "repliesUsed", "giftsGiven", "dailyInteractions"]
+    .every((key) => sameJsonValue(current[key], next[key]));
+}
+
 function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
   const currentVersion = currentDocument?.schemaVersion;
   const nextVersion = nextDocument?.schemaVersion;
@@ -662,7 +670,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
         !sameJsonValue(getNexusSkillProgress(currentDocument.worldSystems), getNexusSkillProgress(nextDocument.worldSystems)) ||
         (currentVersion === 8 && nextVersion === 8 &&
-          !sameJsonValue(currentDocument.friendAdventure, nextDocument.friendAdventure)) ||
+          !sameServerManagedFriendRewardState(currentDocument, nextDocument)) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
           !(sameJsonValue(currentDocument.worldClock, nextDocument.worldClock) || isWorldClockV1ToV2Migration(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
@@ -1611,8 +1619,12 @@ function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
     ...Object.keys(next.npcChat?.conversations ?? {})
   ]);
   for (const residentId of residentIds) {
-    const canonicalBond = currentSocial.friendship[residentId] ??
-      currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
+    const currentBond = currentSocial.friendship[residentId] ?? 0;
+    const currentRapport = currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
+    const canonicalBond = Math.min(20, Math.max(currentBond, currentRapport));
+    if (Object.prototype.hasOwnProperty.call(next.friendAdventure.friendship, residentId) || canonicalBond > 0) {
+      next.friendAdventure.friendship[residentId] = canonicalBond;
+    }
     const conversation = next.npcChat?.conversations?.[residentId];
     if (conversation) conversation.rapport = canonicalBond;
   }
