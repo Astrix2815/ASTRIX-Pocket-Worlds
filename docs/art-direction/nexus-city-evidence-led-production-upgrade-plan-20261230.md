@@ -50,6 +50,14 @@ Do not change these while improving art:
 
 The next iteration must attach new current-head captures; do not reuse older screenshots as proof for changed code.
 
+
+### Specific visual read from the current-head contact sheet
+The six current district camera captures are not just "a little sparse": they show broad green ground planes with small scattered fixtures and thin paths taking up much of the playable view. The buildings shown in the separate 20-cell contact sheet have distinct authored silhouettes, but those silhouettes are not yet demonstrated as a coherent, readable cluster in the corresponding live district shots. The Heartroot/large tree appears very large and is clipped at the edge of several district camera captures, so its footprint, display bounds and camera framing need to be reviewed together. The Whispering Woods does show more canopy clustering, but the other districts do not yet have similarly strong foreground/midground/background framing.
+
+The one captured home room has a straight-on rectangular wall/floor panel with horizontal floor boards and frontal furniture arrangement. It is readable as a room illustration, but it does not prove the 2.5D room-space target in the visual bible. Room perspective, side-wall depth, furniture occlusion and actor ground anchoring need to be designed as one consistent system before calling the interior family finished.
+
+This visual critique is based on the current-head artifact `nexus-city-visual-preview-3136` (CI #52695675315), especially `review-contact-sheet.jpg`, `nexus-city-central-atrium.png`, `nexus-city-market-street.png`, `nexus-city-meadow-homes.png`, `nexus-city-riverside.png`, `nexus-city-observatory-hill.png`, `nexus-city-whispering-woods.png`, `nexus-city-home-interior.png` and `nexus-city-building-contact-sheet.png`. This finding does not claim the contact-sheet art itself is low quality; it says the in-world compositions and evidence are insufficient.
+
 ## 3. Research synthesis — principles to apply, not assets to copy
 
 ### Composition and navigation
