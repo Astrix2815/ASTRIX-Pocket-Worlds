@@ -34,7 +34,8 @@ const TOOLS = [
           description: "OpenHands only. Exact saved LLM profile name in OpenHands Cloud Settings > LLM."
         }
       }
-    }
+    },
+    _meta: { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read", "mcp:write"] }] }
   },
   {
     name: "agent_status",
@@ -45,12 +46,14 @@ const TOOLS = [
         provider: { type: "string", enum: ["manus", "openhands"] },
         task_id: { type: "string", minLength: 1, maxLength: 200 }
       }
-    }
+    },
+    _meta: { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read"] }] }
   },
   {
     name: "agent_tasks",
     description: "List stored agent tasks and active path locks without exposing provider secrets.",
-    inputSchema: { type: "object", additionalProperties: false, properties: {} }
+    inputSchema: { type: "object", additionalProperties: false, properties: {} },
+    _meta: { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read"] }] }
   },
   {
     name: "agent_release",
@@ -62,7 +65,8 @@ const TOOLS = [
         confirmed_complete: { type: "boolean", const: true },
         note: { type: "string", maxLength: 500 }
       }
-    }
+    },
+    _meta: { securitySchemes: [{ type: "oauth2", scopes: ["mcp:read", "mcp:write"] }] }
   }
 ];
 
