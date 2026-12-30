@@ -1299,6 +1299,20 @@ function estateFailure(code, message, status = 409) {
  * Apply a player-owned estate/city transaction to a server-loaded Player Save v5.
  * The browser never supplies balances, farm progress, yields, or resulting inventory.
  */
+function recordNexusDailyShopVisit(worldSystems, buildingId, townDate) {
+  if (typeof buildingId !== "string" || !/^[a-zA-Z0-9:_-]{1,120}$/.test(buildingId)) return worldSystems;
+  const upgraded = upgradeNexusWorldSystemsForSkills(worldSystems);
+  const actionId = "daily-shop:" + townDate + ":" + buildingId;
+  if (upgraded.skillProgress.awardedActionIds.includes(actionId)) return upgraded;
+  return {
+    ...upgraded,
+    skillProgress: {
+      ...upgraded.skillProgress,
+      awardedActionIds: [...upgraded.skillProgress.awardedActionIds, actionId].slice(-512)
+    }
+  };
+}
+
 export function applyPlayerEstateAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || (document.schemaVersion !== 5 && document.schemaVersion !== 6 && document.schemaVersion !== 7 && document.schemaVersion !== 8)) {
@@ -1567,6 +1581,11 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   if (skillAward && next.schemaVersion === 8 && next.worldSystems) {
     next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
   }
+  if (next.schemaVersion === 8 && next.worldSystems &&
+      ["city-buy-stock", "city-sell-stock", "city-sell-crafted", "city-order", "city-craft"].includes(action.action) &&
+      typeof action.buildingId === "string") {
+    next.worldSystems = recordNexusDailyShopVisit(next.worldSystems, action.buildingId, cityDayKey(new Date(next.worldClock?.worldTimeMs ?? townNow.getTime())));
+  }
   next.updatedAt = now.toISOString();
   const nextValidation = validatePlayerSaveDocument(next);
   if (!nextValidation.ok) {
@@ -1683,12 +1702,14 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
     const rules = {
       foraging: { prefix: "foraging:gather:" + townDate + ":", goal: 3 },
       crafting: { prefix: "crafting:recipe:" + townDate + ":", goal: 1 },
-      community: { prefix: "community:festival:" + townDate + ":", goal: 1 }
+      community: { prefix: "community:festival:" + townDate + ":", goal: 1 },
+      shops: { prefix: "daily-shop:" + townDate + ":", goal: 2 }
     };
     const rule = rules[action.skillId];
     const skillProgress = getNexusSkillProgress(next.worldSystems);
     const completedActions = skillProgress.awardedActionIds.filter((id) => id.startsWith(rule.prefix));
-    if (completedActions.length < rule.goal) {
+    const completedCount = action.skillId === "shops" ? new Set(completedActions).size : completedActions.length;
+    if (completedCount < rule.goal) {
       return { ok: false, status: 409, code: "DAILY_SKILL_MISSION_INCOMPLETE", message: "Complete today's " + action.skillId + " activity before claiming this reward." };
     }
     const claimId = "quest-daily-" + action.skillId + "-" + townDate;
@@ -1852,7 +1873,7 @@ function isValidPlayerSocialAction(action) {
   if (!isPlainObject(action)) return false;
   if (action.type === "claim-daily-social") return exactKeys(action, ["type"]);
   if (action.type === "claim-daily-skill") return exactKeys(action, ["type", "skillId"]) &&
-    ["foraging", "crafting", "community"].includes(action.skillId);
+    ["foraging", "crafting", "community", "shops"].includes(action.skillId);
   if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&

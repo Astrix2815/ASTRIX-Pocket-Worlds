@@ -348,7 +348,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": "Complete today's community activity before claiming this reward.",
       "You have already claimed today's foraging reward.": "You have already claimed today's foraging reward.",
       "You have already claimed today's crafting reward.": "You have already claimed today's crafting reward.",
-      "You have already claimed today's community reward.": "You have already claimed today's community reward."
+      "You have already claimed today's community reward.": "You have already claimed today's community reward.",
+      'Daily shops reward claimed: +2 Star Seeds.': 'Daily shop reward claimed: +2 Star Seeds.',
+      "Complete today's shops activity before claiming this reward.": "Complete today's shop trades before claiming this reward.",
+      "You have already claimed today's shops reward.": "You have already claimed today's shop reward."
     },
     vi: {
       'Create or upload your Player Save before interacting with residents online.': 'Hãy tạo hoặc tải lên Player Save trước khi tương tác với cư dân khi online.',
@@ -371,7 +374,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": 'Hãy tham gia lễ hội hôm nay trước khi nhận thưởng.',
       "You have already claimed today's foraging reward.": 'Bạn đã nhận thưởng thu thập hôm nay rồi.',
       "You have already claimed today's crafting reward.": 'Bạn đã nhận thưởng chế tác hôm nay rồi.',
-      "You have already claimed today's community reward.": 'Bạn đã nhận thưởng cộng đồng hôm nay rồi.'
+      "You have already claimed today's community reward.": 'Bạn đã nhận thưởng cộng đồng hôm nay rồi.',
+      'Daily shops reward claimed: +2 Star Seeds.': 'Đã nhận thưởng giao dịch cửa hàng: +2 Star Seeds.',
+      "Complete today's shops activity before claiming this reward.": 'Hãy giao dịch tại 2 cửa hàng khác nhau hôm nay trước khi nhận thưởng.',
+      "You have already claimed today's shops reward.": 'Bạn đã nhận thưởng cửa hàng hôm nay rồi.'
     },
     ja: {
       'Create or upload your Player Save before interacting with residents online.': 'オンラインで住民と交流する前に、Player Saveを作成またはアップロードしてください。',
@@ -394,7 +400,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": '報酬を受け取るには今日の祭りに参加してください。',
       "You have already claimed today's foraging reward.": '今日の採集報酬は受け取り済みです。',
       "You have already claimed today's crafting reward.": '今日のクラフト報酬は受け取り済みです。',
-      "You have already claimed today's community reward.": '今日のコミュニティ報酬は受け取り済みです。'
+      "You have already claimed today's community reward.": '今日のコミュニティ報酬は受け取り済みです。',
+      'Daily shops reward claimed: +2 Star Seeds.': '店舗取引報酬を受け取りました：Star Seeds +2。',
+      "Complete today's shops activity before claiming this reward.": '報酬を受け取るには今日、別々のお店2軒で取引してください。',
+      "You have already claimed today's shops reward.": '今日の店舗取引報酬は受け取り済みです。'
     },
     'zh-CN': {
       'Create or upload your Player Save before interacting with residents online.': '在线与居民互动前，请先创建或上传 Player Save。',
@@ -417,7 +426,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": '参加今日节日活动后即可领取奖励。',
       "You have already claimed today's foraging reward.": '今日采集奖励已领取。',
       "You have already claimed today's crafting reward.": '今日制作奖励已领取。',
-      "You have already claimed today's community reward.": '今日社区奖励已领取。'
+      "You have already claimed today's community reward.": '今日社区奖励已领取。',
+      'Daily shops reward claimed: +2 Star Seeds.': '已领取商店交易奖励：+2 Star Seeds。',
+      "Complete today's shops activity before claiming this reward.": '今天在两家不同商店完成交易后即可领取奖励。',
+      "You have already claimed today's shops reward.": '今日商店交易奖励已领取。'
     },
     hi: {
       'Create or upload your Player Save before interacting with residents online.': 'ऑनलाइन निवासियों से बातचीत करने से पहले Player Save बनाएँ या अपलोड करें।',
@@ -440,7 +452,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": 'इनाम लेने से पहले आज के उत्सव में जाएँ।',
       "You have already claimed today's foraging reward.": 'आज का संग्रह इनाम पहले ही लिया जा चुका है।',
       "You have already claimed today's crafting reward.": 'आज का कारीगरी इनाम पहले ही लिया जा चुका है।',
-      "You have already claimed today's community reward.": 'आज का समुदाय इनाम पहले ही लिया जा चुका है।'
+      "You have already claimed today's community reward.": 'आज का समुदाय इनाम पहले ही लिया जा चुका है।',
+      'Daily shops reward claimed: +2 Star Seeds.': 'दुकान व्यापार इनाम मिला: +2 Star Seeds।',
+      "Complete today's shops activity before claiming this reward.": 'इनाम लेने से पहले आज 2 अलग-अलग दुकानों पर व्यापार करें।',
+      "You have already claimed today's shops reward.": 'आज का दुकान व्यापार इनाम पहले ही लिया जा चुका है।'
     },
     ko: {
       'Create or upload your Player Save before interacting with residents online.': '온라인에서 주민과 교류하기 전에 Player Save를 만들거나 업로드하세요.',
@@ -463,7 +478,10 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
       "Complete today's community activity before claiming this reward.": '오늘 축제에 참석한 뒤 보상을 받으세요.',
       "You have already claimed today's foraging reward.": '오늘 채집 보상은 이미 받았어요.',
       "You have already claimed today's crafting reward.": '오늘 제작 보상은 이미 받았어요.',
-      "You have already claimed today's community reward.": '오늘 커뮤니티 보상은 이미 받았어요.'
+      "You have already claimed today's community reward.": '오늘 커뮤니티 보상은 이미 받았어요.',
+      'Daily shops reward claimed: +2 Star Seeds.': '상점 거래 보상을 받았어요: Star Seeds +2.',
+      "Complete today's shops activity before claiming this reward.": '보상을 받으려면 오늘 서로 다른 상점 2곳에서 거래하세요.',
+      "You have already claimed today's shops reward.": '오늘 상점 거래 보상은 이미 받았어요.'
     }
   };
   return fixed[message] ?? onlineMessages[language][message] ?? message;

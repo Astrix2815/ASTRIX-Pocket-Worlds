@@ -1180,6 +1180,7 @@ test("online Nexus City market purchases use server prices and require the exact
   assert.equal(response.status, 200);
   assert.equal(payload.save.estate.coins, 2392);
   assert.equal(payload.save.inventory.items.wood, 10);
+  assert.ok(payload.save.worldSystems.skillProgress.awardedActionIds.includes("daily-shop:2026-12-27:city-building-market-workshop-05"));
 
   const forgedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
   const forged = await handlePlayerSaveApi(request("POST", {
@@ -1219,6 +1220,7 @@ test("online Nexus City sales and daily orders consume exact server-held invento
   assert.equal(sale.status, 200);
   assert.equal(salePayload.save.estate.coins, 2404);
   assert.equal(salePayload.save.inventory.items.wood, undefined);
+  assert.ok(salePayload.save.worldSystems.skillProgress.awardedActionIds.includes("daily-shop:2026-12-27:city-building-market-workshop-05"));
 
   const orderSave = starterPlayerSave();
   orderSave.inventory.items = { wood: 8, thread: 2 };
@@ -1918,7 +1920,8 @@ test("daily skill rewards require server-recorded activity and are scoped to the
       "foraging:gather:2026-12-30:building-c:node-c"
     ] },
     { skillId: "crafting", ids: ["crafting:recipe:2026-12-30:petal-bookmark"] },
-    { skillId: "community", ids: ["community:festival:2026-12-30:bloomlight"] }
+    { skillId: "community", ids: ["community:festival:2026-12-30:bloomlight"] },
+    { skillId: "shops", ids: ["daily-shop:2026-12-30:market-a", "daily-shop:2026-12-30:artisan-b"] }
   ];
   for (const { skillId, ids } of cases) {
     const document = starterPlayerSave(at.toISOString());

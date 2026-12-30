@@ -38,7 +38,7 @@ export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
   | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' }
   | { type: 'claim-daily-social' }
-  | { type: 'claim-daily-skill'; skillId: 'foraging' | 'crafting' | 'community' };
+  | { type: 'claim-daily-skill'; skillId: 'foraging' | 'crafting' | 'community' | 'shops' };
 
 
 export class PlayerSaveCloudApiError extends Error {
@@ -174,7 +174,7 @@ export class PlayerSaveCloudClient {
     if (action.type === "claim-daily-social") {
       if (Object.keys(action).length !== 1) throw new RangeError("Online daily reward action is invalid.");
     } else if (action.type === "claim-daily-skill") {
-      if (Object.keys(action).length !== 2 || !["foraging", "crafting", "community"].includes(action.skillId)) {
+      if (Object.keys(action).length !== 2 || !["foraging", "crafting", "community", "shops"].includes(action.skillId)) {
         throw new RangeError("Online daily skill reward action is invalid.");
       }
     } else if (
