@@ -46,7 +46,7 @@ test("tools/list exposes only dispatch and status tools", async () => {
   assert.deepEqual(body.result.tools[0].inputSchema.properties.provider.enum, ["manus", "openhands"]);
 });
 
-test("Manus dispatch fails closed when MAUS_API_KEY is absent", async () => {
+test("Manus dispatch fails closed when MANUS_API_KEY is absent", async () => {
   const response = await rpc({
     jsonrpc: "2.0", id: 3, method: "tools/call",
     params: { name: "agent_dispatch", arguments: {
@@ -56,7 +56,7 @@ test("Manus dispatch fails closed when MAUS_API_KEY is absent", async () => {
   });
   const body = await response.json();
   assert.equal(body.result.isError, true);
-  assert.match(body.result.content[0].text, /MAUS_API_KEY is not configured/);
+  assert.match(body.result.content[0].text, /MANUS_API_KEY is not configured/);
 });
 
 test("OpenHands dispatch fails closed when OPENHAND_API_KEY is absent", async () => {
