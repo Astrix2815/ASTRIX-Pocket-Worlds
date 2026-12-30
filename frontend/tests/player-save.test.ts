@@ -485,7 +485,10 @@ describe('versioned player save document', () => {
 
     expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('Saved Explorer');
-    expect(migrated.friendAdventure).toEqual(friendAdventure);
+    expect(migrated.friendAdventure).toEqual({
+      ...friendAdventure,
+      friendship: { npc_pip: 4 }
+    });
     expect(migrated.friendAdventure.activeQuest).toEqual({
       questId: 'quest-npc_aster',
       friendId: 'npc_aster',
