@@ -75,7 +75,14 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     }
     if(type==='mossy-stone'){
       ecoPixel(g,0x626b60,x-18,y-9,36,18);ecoPixel(g,0x9ba58b,x-12,y-9,24,8);ecoPixel(g,seasonalPalette.base,x-13,y-12,23,5);
-      ecoPixel(g,seasonalPalette.light,x-8,y-12,8,2);return true;
+      ecoPixel(g,seasonalPalette.light,x-8,y-12,8,2);
+      // Add chipped facets, a darker lower plane and moss seams so the rock
+      // reads as a layered stone prop rather than a flat rounded mound.
+      ecoPixel(g,0x454f4b,x-16,y-2,12,7);ecoPixel(g,0x737d70,x+5,y-4,10,8);
+      ecoPixel(g,0x4c6250,x-12,y-13,7,3);ecoPixel(g,0x8eaa73,x+3,y-13,9,3);
+      ecoPixel(g,0xc0c5a8,x-3,y-8,5,3);ecoPixel(g,0x59645b,x+12,y+3,5,3);
+      ecoPixel(g,seasonalPalette.accent,x-15,y-8,4,2);ecoPixel(g,seasonalPalette.base,x+9,y-10,5,2);
+      return true;
     }
     if(type==='lily-pad'){
       ecoOval(g,0x367d75,x,y,34,15,.95);ecoPixel(g,0x9cc58a,x-4,y-5,10,2);ecoPixel(g,0xd4e6b0,x+7,y-2,8,2);
