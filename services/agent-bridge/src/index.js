@@ -27,7 +27,7 @@ const TOOLS = [
       additionalProperties: false,
       required: ["provider", "task_id"],
       properties: {
-        provider: { type: "string", enum: ["manus", "openhands", "workbuddy"] },
+        provider: { type: "string", enum: ["manus", "openhands"] },
         task_id: { type: "string", minLength: 1, maxLength: 200 }
       }
     }
