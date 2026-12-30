@@ -629,7 +629,8 @@
       "reviewNote": "Role-aligned replacement source candidate is present, but exact-head rig QA found only 3/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass.",
       "runtimePreviewEligible": false,
       "supplementalFrameFiles": [
-        "npc-magnific-sheets/npc_aster-expanded.jpg"
+        "npc-magnific-sheets/npc_aster-expanded.jpg",
+        "npc-magnific-sheets/npc_aster-agent-supplement.jpg"
       ]
     },
     {
@@ -748,7 +749,8 @@
       "reviewNote": "Role-aligned replacement source candidate is present, but exact-head rig QA found only 0/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass.",
       "runtimePreviewEligible": false,
       "supplementalFrameFiles": [
-        "npc-magnific-sheets/npc_postmark-expanded.jpg"
+        "npc-magnific-sheets/npc_postmark-expanded.jpg",
+        "npc-magnific-sheets/npc_postmark-agent-supplement.jpg"
       ]
     },
     {

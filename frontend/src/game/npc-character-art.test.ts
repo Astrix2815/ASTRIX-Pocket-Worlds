@@ -38,7 +38,7 @@ import {
 } from './npc-character-art';
 
 const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json',import.meta.url),'utf8')) as {
-  sourceCount:number;confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string}>;
+  sourceCount:number;confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string;supplementalFrameFiles?:string[]}>;
   supplementalMagnificMappings:Array<{id:string;sourceFile:string}>;unmappedCount:number;unmappedSourceFiles:string[];
 };
 const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
@@ -288,6 +288,14 @@ describe('NPC character-sheet runtime art', () => {
   it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
     expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_orbit']);
     expect(NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS).toEqual(['npc_aster','npc_postmark']);
+    for(const id of ['npc_aster','npc_postmark']){
+      const mapping=npcProductionManifest.confirmedMappings.find(item=>item.id===id);
+      expect(mapping?.supplementalFrameFiles).toHaveLength(2);
+      for(const file of mapping!.supplementalFrameFiles!){
+        const bytes=readFileSync(new URL('../../../images/'+file,import.meta.url));
+        expect(bytes.byteLength).toBeGreaterThan(10000);
+      }
+    }
     for(const id of NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS){
       const sheet=NPC_CHARACTER_ART_SHEETS.find((item)=>item.id===id);
       expect(sheet?.runtimePreviewEligible).toBe(false);
