@@ -104,20 +104,24 @@ function rect(ctx:CanvasContext,x:number,y:number,w:number,h:number,color:string
 }
 function drawWindow(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,wide=false):void{
   const w=wide?56:42,h=30;
+  // Deep inset, sill shadow and warm glass reflections give the wall a layered read.
+  rect(ctx,x-5,y-5,w+10,h+12,spec.floorLine);
   rect(ctx,x-3,y-3,w+6,h+6,spec.wallShade);
   rect(ctx,x,y,w,h,'#493d37');
-  rect(ctx,x+3,y+3,w-6,h-6,'#8cc5c5');
+  rect(ctx,x+3,y+3,w-6,h-6,'#6f9eaa');
   rect(ctx,x+5,y+5,w-10,h-10,'#c1e1d3');
   rect(ctx,x+5,y+5,w-10,3,'#edf0cf');
   rect(ctx,x+Math.floor(w/2)-1,y+3,2,h-6,'#6d7168');
   rect(ctx,x+3,y+Math.floor(h/2),w-6,2,'#6d7168');
   rect(ctx,x+7,y+8,Math.max(5,w-24),3,'#f6e9bb');
+  rect(ctx,x+9,y+11,Math.max(4,w-30),2,spec.accent);
   rect(ctx,x-4,y-5,w+8,3,spec.accentDark);
   rect(ctx,x-4,y+h+2,w+8,4,spec.floorLine);
   rect(ctx,x-5,y+2,4,h-2,spec.accent);
   rect(ctx,x+w+1,y+2,4,h-2,spec.accent);
   rect(ctx,x+5,y+h+6,8,7,spec.accentDark);
   rect(ctx,x+w-13,y+h+6,8,7,spec.accentDark);
+  rect(ctx,x+7,y+h+8,w-14,2,spec.rug);
 }
 function drawWallFrame(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,variant:number):void{
   rect(ctx,x-2,y-2,26,22,spec.floorLine);
@@ -501,6 +505,20 @@ function drawAmbientRoomProp(ctx:CanvasContext,x:number,y:number,spec:NexusCityI
   for(let weave=0;weave<4;weave++)rect(ctx,x-8+weave*5,y-3,2,8,spec.accentDark);
   rect(ctx,x-5,y-12,10,6,variant%2===0?'#b6ca87':spec.wall);rect(ctx,x-3,y-14,6,3,spec.accent);
 }
+function drawRoomLighting(ctx:CanvasContext,spec:NexusCityInteriorArtSpec,seed:number):void{
+  // Pixel-stepped pools of lamplight and ceiling beams; no blur or vector gradients.
+  const warm=seed%3===0?'#f5d99a':seed%3===1?'#d7e8d2':'#c6d7ef';
+  rect(ctx,18,60,220,2,spec.wallShade);
+  for(let x=28+(seed%4)*8;x<236;x+=56){
+    rect(ctx,x,50,18,3,spec.floorLine);
+    rect(ctx,x+4,53,10,4,spec.accentDark);
+    rect(ctx,x+6,55,6,3,warm);
+    rect(ctx,x+2,58,14,2,spec.rug);
+  }
+  rect(ctx,42,72,36,2,warm);rect(ctx,48,74,24,2,spec.rug);
+  rect(ctx,180,72,30,2,warm);rect(ctx,184,74,22,2,spec.rug);
+  rect(ctx,54,78,2,12,spec.floorAlt);rect(ctx,190,78,2,10,spec.floorAlt);
+}
 function drawFloor(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
   rect(ctx,4,66,248,122,spec.floor);
   for(let y=70,row=0;y<188;y+=10,row++){
@@ -656,6 +674,7 @@ export function createNexusCityInteriorCanvas(buildingId:string):HTMLCanvasEleme
   const seed=NEXUS_CITY_INTERIOR_ART_SPECS.findIndex(item=>item.buildingId===buildingId);
   drawMotif(context,spec);
   drawWallDetails(context,spec,seed);
+  drawRoomLighting(context,spec,seed);
   drawFloorDecor(context,spec);
   for(const [index,slot] of getNexusCityInteriorAmbientProps(buildingId).entries()){
     drawAmbientRoomProp(context,slot.x,slot.y,spec,slot.kind,seed+index);
