@@ -42,6 +42,8 @@ const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc
 };
 const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
 const npcSpriteBuildMappings=[...npcSpriteBuildScript.matchAll(/\['(npc_[^']+)','([^']+)','(standard|petite|tall)'\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
+const legacySpriteSourceBlock=npcSpriteBuildScript.match(/const legacySources = \[([\s\S]*?)\n\];/)?.[1] ?? '';
+const npcLegacySpriteBuildMappings=[...legacySpriteSourceBlock.matchAll(/\[\s*"(npc_[^"]+)"\s*,\s*"([^"]+)"\s*,\s*"(standard|petite|tall)"\s*\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
 
 describe('NPC character-sheet runtime art', () => {
   it('maps all eighty canonical NPC sheets to canonical roster IDs', () => {
@@ -66,14 +68,21 @@ describe('NPC character-sheet runtime art', () => {
     expect(npcProductionManifest.unmappedCount).toBe(16);
     expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
     expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
-    expect(npcSpriteBuildMappings).toHaveLength(64);
+    expect(npcSpriteBuildMappings).toHaveLength(62);
+    expect(npcLegacySpriteBuildMappings).toHaveLength(18);
+    expect(new Set([...npcSpriteBuildMappings,...npcLegacySpriteBuildMappings].map(item=>item.id)).size).toBe(80);
     for(const source of npcSpriteBuildMappings){
       const mapping=primary.find(item=>item.id===source.id);
       expect(mapping?.sourceFile).toBe(source.sourceFile);
       expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
     }
+    for(const source of npcLegacySpriteBuildMappings){
+      const mapping=[...primary,...supplemental].find(item=>item.id===source.id);
+      expect(mapping?.sourceFile).toBe(source.sourceFile);
+      expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
+    }
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
-    expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_orbit']);
   });
   it('loads role-aligned replacement sheets and excludes the remaining provisional mapping', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
