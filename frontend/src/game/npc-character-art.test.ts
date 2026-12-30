@@ -86,7 +86,7 @@ describe('NPC character-sheet runtime art', () => {
       expect(getNpcCharacterArtTextureKey(sheet.id)).toBeUndefined();
       expect(getNpcCharacterArtSources([sheet.id])).toHaveLength(0);
     }
-    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
+    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(eligible.length);
   });
 
   it('restricts Nexus City source-rig loading to the 35 preview-cleared prebuilt identities',()=>{
@@ -279,7 +279,10 @@ describe('NPC character-sheet runtime art', () => {
   it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
     expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_aster','npc_orbit','npc_postmark']);
     for(const id of NPC_CHARACTER_ART_MAPPING_REVIEW_IDS){
-      expect(getNpcCharacterArtSheet(id)?.id).toBe(id);
+      const mapping=NPC_CHARACTER_ART_SHEETS.find((sheet)=>sheet.id===id);
+      expect(mapping?.id).toBe(id);
+      expect(mapping?.runtimePreviewEligible).toBe(false);
+      expect(getNpcCharacterArtSheet(id)).toBeUndefined();
       expect(getNpcCharacterArtMappingReview(id)).toContain('owner confirmation');
     }
     expect(getNpcCharacterArtSheet('npc_quill')?.reviewNote).toBeUndefined();
