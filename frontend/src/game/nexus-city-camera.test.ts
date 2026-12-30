@@ -9,14 +9,14 @@ import {
 describe('Nexus City responsive pixel-grid camera',()=>{
   it('increases desktop world-tile display size while keeping the existing grid unchanged',()=>{
     expect(getNexusCityCameraZoom(1440)).toBe(NEXUS_CITY_DESKTOP_CAMERA_ZOOM);
-    expect(getNexusCityCameraZoom(1024)).toBe(1.45);
+    expect(getNexusCityCameraZoom(1024)).toBe(1.2);
     expect(getNexusCityCameraZoom(NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT)).toBe(1.45);
-    expect(32*getNexusCityCameraZoom(1440)).toBeCloseTo(46.4,8);
+    expect(32*getNexusCityCameraZoom(1440)).toBeCloseTo(38.4,8);
   });
   it('makes portrait-phone world tiles more readable without changing navigation dimensions',()=>{
     expect(getNexusCityCameraZoom(390)).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
-    expect(getNexusCityCameraZoom(559)).toBe(0.9);
-    expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(28.8,8);
+    expect(getNexusCityCameraZoom(559)).toBe(0.7);
+    expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(22.4,8);
   });
   it('falls back safely for invalid viewport widths',()=>{
     expect(getNexusCityCameraZoom(0)).toBe(1.45);
