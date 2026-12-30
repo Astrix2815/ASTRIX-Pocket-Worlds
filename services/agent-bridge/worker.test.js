@@ -43,9 +43,10 @@ test("tools/list exposes only dispatch and status tools", async () => {
   const response = await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
   const body = await response.json();
   assert.deepEqual(body.result.tools.map((tool) => tool.name), ["agent_dispatch", "agent_status"]);
+  assert.deepEqual(body.result.tools[0].inputSchema.properties.provider.enum, ["manus", "openhands"]);
 });
 
-test("dispatch fails closed when provider credentials are absent", async () => {
+test("Manus dispatch fails closed when MAUS_API_KEY is absent", async () => {
   const response = await rpc({
     jsonrpc: "2.0", id: 3, method: "tools/call",
     params: { name: "agent_dispatch", arguments: {
@@ -55,12 +56,25 @@ test("dispatch fails closed when provider credentials are absent", async () => {
   });
   const body = await response.json();
   assert.equal(body.result.isError, true);
-  assert.match(body.result.content[0].text, /MANUS_API_KEY is not configured/);
+  assert.match(body.result.content[0].text, /MAUS_API_KEY is not configured/);
+});
+
+test("OpenHands dispatch fails closed when OPENHAND_API_KEY is absent", async () => {
+  const response = await rpc({
+    jsonrpc: "2.0", id: 4, method: "tools/call",
+    params: { name: "agent_dispatch", arguments: {
+      provider: "openhands", task: "Please inspect the assigned subsystem carefully.",
+      scope: "docs/only", forbidden_paths: ["frontend/src"]
+    } }
+  });
+  const body = await response.json();
+  assert.equal(body.result.isError, true);
+  assert.match(body.result.content[0].text, /OPENHAND_API_KEY is not configured/);
 });
 
 test("dispatch validates exclusive scope before calling a provider", async () => {
   const response = await rpc({
-    jsonrpc: "2.0", id: 4, method: "tools/call",
+    jsonrpc: "2.0", id: 5, method: "tools/call",
     params: { name: "agent_dispatch", arguments: {
       provider: "manus", task: "Please inspect the assigned subsystem carefully.",
       scope: "", forbidden_paths: []
@@ -72,7 +86,7 @@ test("dispatch validates exclusive scope before calling a provider", async () =>
 });
 
 test("unknown JSON-RPC methods return method-not-found", async () => {
-  const response = await rpc({ jsonrpc: "2.0", id: 5, method: "not/a-method" });
+  const response = await rpc({ jsonrpc: "2.0", id: 6, method: "not/a-method" });
   const body = await response.json();
   assert.equal(body.error.code, -32601);
 });
