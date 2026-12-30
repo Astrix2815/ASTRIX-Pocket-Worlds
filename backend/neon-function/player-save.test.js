@@ -1252,7 +1252,7 @@ test("server validates all four Nexus City festival windows and grants fixed gif
   ];
   for (const event of events) {
     const database = fakeDatabase([
-      [{ document: starterPlayerSave(), version: 1 }],
+      [{ document: starterPlayerSave(event.at), version: 1 }],
       [{ version: 2, updated_at: event.at }]
     ]);
     const response = await handlePlayerSaveApi(request("POST", {
@@ -1447,7 +1447,7 @@ test("server grows the garden planter in Farm v1 over two UTC+7 town days", asyn
 });
 
 test("server crop transitions remain intact after more than 512 unrelated daily claims", () => {
-  let save = starterPlayerSave();
+  let save = starterPlayerSave("2027-01-10T02:00:00.000Z");
   save.inventory.items = { seed: 1 };
   const start = new Date("2027-01-10T02:00:00.000Z");
   const plant = applyPlayerEstateAction(save, planterAction("plant"), start);
@@ -1536,7 +1536,7 @@ test("server rejects planter shortcuts and stale-device duplicate actions", asyn
 
 test("server-authoritative Workshop recipes consume fixed materials and unlock by Crafting level", () => {
   const at = new Date("2026-12-30T09:00:00.000Z");
-  const starter = starterPlayerSave();
+  const starter = starterPlayerSave(at);
   starter.inventory.items = { petal: 2, thread: 1 };
   const crafted = applyPlayerEstateAction(starter, {
     action: "city-craft",
