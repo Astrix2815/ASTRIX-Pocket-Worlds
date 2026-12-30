@@ -78,8 +78,14 @@ describe('NPC character-sheet runtime art', () => {
   it('loads all eighty eligible production art sources', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(80);
-    expect(flagged).toHaveLength(0);
+    expect(eligible).toHaveLength(77);
+    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    for(const sheet of flagged){
+      expect(sheet.reviewNote).toBeTruthy();
+      expect(getNpcCharacterArtSheet(sheet.id)).toBeUndefined();
+      expect(getNpcCharacterArtTextureKey(sheet.id)).toBeUndefined();
+      expect(getNpcCharacterArtSources([sheet.id])).toHaveLength(0);
+    }
     expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
   });
 
@@ -133,8 +139,13 @@ describe('NPC character-sheet runtime art', () => {
   it('maps the forty-four additional production identities, including eight dedicated named sheets, to canonical NPCs', () => {
     const ids = ["npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
     for (const id of ids) {
-      expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
-      expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+      if(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS.includes(id)){
+        expect(getNpcCharacterArtSheet(id)).toBeUndefined();
+        expect(getNpcCharacterArtSources([id])).toHaveLength(0);
+      }else{
+        expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
+        expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+      }
     }
   });
 
