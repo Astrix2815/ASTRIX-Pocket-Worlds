@@ -36,7 +36,7 @@ import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE } from './world-art';
+import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
 import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -2311,6 +2311,13 @@ export class PlayScene extends Phaser.Scene {
             ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
             : fixture.id;
           drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity);
+          if(fixture.type==='world-tree'){
+            // Scale around the true root contact point so the landmark stays
+            // grounded and its visible/culling bounds use the same dimensions.
+            const landmarkScale=WORLD_TREE_HERO_DISPLAY_SCALE;
+            graphic.setPosition(point.x*(1-landmarkScale),point.y*(1-landmarkScale))
+              .setScale(landmarkScale);
+          }
           if(fixture.type==='tree'){
             const treeScale=getNexusCityTreeFixtureDisplayScale(fixture.id);
             // Scale the source drawing around its ground anchor so the trunk stays on its tile.
