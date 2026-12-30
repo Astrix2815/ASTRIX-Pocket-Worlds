@@ -24,7 +24,7 @@ export type NexusCityEconomyAction =
   | { action:'city-order'; buildingId:string; interactionId:string; orderId:string }
   | { action:'city-festival'; buildingId:string; interactionId:string; festivalId:NexusCityFestivalId }
   | { action:'city-crop'; buildingId:string; interactionId:string; step:NexusCityCropStep }
-  | { action:'city-craft'; buildingId:string; interactionId:string; recipeId:string };
+  | { action:'city-craft'; buildingId:string; interactionId:string; recipeId:string }
   | { action:'city-sell-crafted'; buildingId:string; interactionId:string; itemId:'petal_bookmark'|'woven_lantern'|'garden_stool'|'starwind_chime' };
 
 export type NexusCityCropStep='plant'|'water'|'harvest';
