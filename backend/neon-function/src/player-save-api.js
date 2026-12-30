@@ -1611,12 +1611,8 @@ function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
     ...Object.keys(next.npcChat?.conversations ?? {})
   ]);
   for (const residentId of residentIds) {
-    const currentBond = currentSocial.friendship[residentId] ?? 0;
-    const currentRapport = currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
-    const canonicalBond = Math.min(20, Math.max(currentBond, currentRapport));
-    if (Object.prototype.hasOwnProperty.call(next.friendAdventure.friendship, residentId) || canonicalBond > 0) {
-      next.friendAdventure.friendship[residentId] = canonicalBond;
-    }
+    const canonicalBond = currentSocial.friendship[residentId] ??
+      currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
     const conversation = next.npcChat?.conversations?.[residentId];
     if (conversation) conversation.rapport = canonicalBond;
   }
@@ -1647,6 +1643,14 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
     ? state.dailyInteractions
     : { townDate, repliesUsed: {}, giftedFriendIds: [] };
   const friendship = { ...state.friendship };
+  const existingConversation = next.npcChat.conversations[action.residentId];
+  const priorCanonicalBond = Math.min(20, Math.max(
+    friendship[action.residentId] ?? 0,
+    existingConversation?.rapport ?? 0
+  ));
+  if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || priorCanonicalBond > 0) {
+    friendship[action.residentId] = priorCanonicalBond;
+  }
   const dailyReplies = { ...currentDaily.repliesUsed };
   let seeds = state.seeds;
   let giftsGiven = state.giftsGiven;
@@ -1670,7 +1674,7 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
     const favoriteGift = SOCIAL_GIFTS[residentIndex % SOCIAL_GIFTS.length];
     const dislikedGift = SOCIAL_GIFTS[(residentIndex + 4) % SOCIAL_GIFTS.length];
     bondGain = gift.id === favoriteGift.id ? 2 : gift.id === dislikedGift.id ? 0 : 1;
-    const nextBond = Math.min(20, (friendship[action.residentId] ?? 0) + bondGain);
+    const nextBond = Math.min(20, priorCanonicalBond + bondGain);
     if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || nextBond > 0) {
       friendship[action.residentId] = nextBond;
     }
