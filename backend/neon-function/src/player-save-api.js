@@ -1659,8 +1659,10 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
   }
-  if (!isPlainObject(action) || !["gift", "reply", "claim-daily-social"].includes(action.type) ||
-      (action.type !== "claim-daily-social" && !SOCIAL_RESIDENT_IDS.includes(action.residentId))) {
+  const isDailyRewardClaim = isPlainObject(action) &&
+    ["claim-daily-social", "claim-daily-skill"].includes(action.type);
+  if (!isPlainObject(action) || !["gift", "reply", "claim-daily-social", "claim-daily-skill"].includes(action.type) ||
+      (!isDailyRewardClaim && !SOCIAL_RESIDENT_IDS.includes(action.residentId))) {
     return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
   }
 
