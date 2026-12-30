@@ -1595,6 +1595,29 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   };
 }
 
+function reconcilePlayerRelationshipBonds(document) {
+  if (document?.schemaVersion !== 8 || !isPlainObject(document.friendAdventure) ||
+      !isPlainObject(document.friendAdventure.friendship) || !isPlainObject(document.npcChat) ||
+      !isPlainObject(document.npcChat.conversations)) return document;
+  const friendship = { ...document.friendAdventure.friendship };
+  const conversations = { ...document.npcChat.conversations };
+  const residentIds = new Set([
+    ...Object.keys(friendship),
+    ...Object.keys(conversations).filter((id) => SOCIAL_RESIDENT_IDS.includes(id))
+  ]);
+  for (const residentId of residentIds) {
+    const memory = conversations[residentId];
+    const savedFriendship = friendship[residentId];
+    const savedRapport = isPlainObject(memory) ? memory.rapport : undefined;
+    const friendBond = Number.isSafeInteger(savedFriendship) && savedFriendship >= 0 && savedFriendship <= 20 ? savedFriendship : 0;
+    const chatBond = Number.isSafeInteger(savedRapport) && savedRapport >= 0 && savedRapport <= 20 ? savedRapport : 0;
+    const canonicalBond = Math.max(friendBond, chatBond);
+    if (Object.prototype.hasOwnProperty.call(friendship, residentId) || canonicalBond > 0) friendship[residentId] = canonicalBond;
+    if (isPlainObject(memory) && memory.rapport !== canonicalBond) conversations[residentId] = { ...memory, rapport: canonicalBond };
+  }
+  return { ...document, friendAdventure: { ...document.friendAdventure, friendship }, npcChat: { ...document.npcChat, conversations } };
+}
+
 function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
   if (currentDocument?.schemaVersion !== 8 || nextDocument?.schemaVersion !== 8 ||
       !isValidFriendAdventureV4(currentDocument.friendAdventure) ||
@@ -2090,7 +2113,13 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         code: "INVALID_VERSION"
       }, 400);
     }
-    const validated = validatePlayerSaveDocument(body.document);
+    const inputValidated = validatePlayerSaveDocument(body.document);
+    if (!inputValidated.ok) return json({
+      error: inputValidated.message,
+      code: "INVALID_PLAYER_SAVE"
+    }, 400);
+    const normalizedDocument = reconcilePlayerRelationshipBonds(body.document);
+    const validated = validatePlayerSaveDocument(normalizedDocument);
     if (!validated.ok) return json({
       error: validated.message,
       code: "INVALID_PLAYER_SAVE"
@@ -2098,7 +2127,7 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
 
     let serializedForWrite = validated.serialized;
     if (body.expectedVersion === 0) {
-      const initialEconomy = validateInitialPlayerSaveEconomy(body.document);
+      const initialEconomy = validateInitialPlayerSaveEconomy(normalizedDocument);
       if (!initialEconomy.ok) {
         return json({
           error: initialEconomy.message,
@@ -2124,7 +2153,7 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
       // Social rewards and resident bonds are only changed by server-authored
       // actions. Generic uploads may keep conversation text, but cannot mint
       // Star Seeds, gifts, replies or friendship; rapport remains a projection.
-      const protectedDocument = preserveServerManagedSocialProgress(current.document, body.document);
+      const protectedDocument = preserveServerManagedSocialProgress(current.document, normalizedDocument);
       const protectedValidation = validatePlayerSaveDocument(protectedDocument);
       if (!protectedValidation.ok) {
         return json({ error: protectedValidation.message, code: "INVALID_PLAYER_SAVE" }, 400);
