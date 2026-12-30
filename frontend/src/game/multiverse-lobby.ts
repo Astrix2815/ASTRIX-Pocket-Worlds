@@ -221,7 +221,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'observatory-tree-12',type:'tree',x:116,y:6 },
   // Heartroot belongs to the Central Atrium. Keep the stable fixture IDs,
   // but bring its grounded base into the plaza camera neighborhood.
-  { id:'nexus-world-tree',type:'world-tree',x:76,y:72 },
+  { id:'nexus-world-tree',type:'world-tree',x:68,y:68 },
   { id:'world-tree-songbird',type:'songbird',x:68,y:56 },
   { id:'world-tree-bird-nest',type:'bird-nest',x:74,y:60 },
   { id:'world-tree-butterfly-a',type:'butterfly',x:62,y:78 },
