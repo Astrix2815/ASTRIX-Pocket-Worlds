@@ -324,7 +324,7 @@ def test_manus_specialist_does_not_auto_confirm_waiting_tasks(monkeypatch):
     ))
 
     assert '"status": "waiting_for_user"' in result
-    assert "No action was auto-confirmed" in result
+    assert "no action was auto-confirmed" in result
 
 
 
@@ -340,7 +340,7 @@ def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_acces
     assert "Bearer [REDACTED]" in prompt
     assert "does not select a repository" in prompt
     assert "GitHub connector" in prompt
-    assert "MUST NOT" in prompt
+    assert "NEVER edit/create/delete files" in prompt
 
 
 def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_as_qa():
