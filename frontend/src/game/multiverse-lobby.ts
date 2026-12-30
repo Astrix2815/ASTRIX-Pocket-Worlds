@@ -296,7 +296,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'riverside-cattails',type:'cattails',x:28,y:108 },
   { id:'riverside-lily-pad',type:'lily-pad',x:12,y:104 },
   { id:'woods-fallen-log',type:'fallen-log',x:96,y:116 },
-  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96}
+  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96},
 
 
   // Compact visual-only infill closes the oversized gaps between canonical
