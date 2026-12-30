@@ -1,6 +1,6 @@
 # ASTRIX Remote AI Agent Bridge
 
-An isolated Cloudflare Worker exposing a remote MCP endpoint for ChatGPT to dispatch and monitor tasks on Manus, OpenHands Cloud, and Tencent WorkBuddy. It is deliberately separate from the production game Worker and does not touch game saves, Neon, or player data.
+An isolated Cloudflare Worker exposing a remote MCP endpoint for ChatGPT to dispatch and monitor tasks on Manus and OpenHands Cloud. WorkBuddy is intentionally excluded because its onboarding requires a China phone number. It is deliberately separate from the production game Worker and does not touch game saves, Neon, or player data.
 
 ## Current tools
 
@@ -16,9 +16,6 @@ Set these with Wrangler secrets or Cloudflare Worker Settings → Variables and 
 - `MCP_ACCESS_TOKEN`: a long random secret used by ChatGPT to authenticate to this MCP endpoint.
 - `MANUS_API_KEY`: generated in Manus Developer Settings. This key grants full access to the Manus account; treat it as highly sensitive.
 - `OPENHANDS_API_KEY`: generated in OpenHands Cloud → Settings → API Keys.
-- `WORKBUDDY_ACCESS_TOKEN`: OAuth access token from a WorkBuddy third-party app authorized with `user.task.invokable user.task.readable`.
-
-WorkBuddy OAuth app credentials and refresh-token lifecycle are not wired in this first scaffold. The follow-up implementation should add the OAuth callback/token refresh and encrypted durable token storage before long-term use; do not use a short-lived access token as a permanent credential.
 
 ## Deploy (not run by this PR)
 
@@ -29,7 +26,6 @@ cd services/agent-bridge
 npx wrangler secret put MCP_ACCESS_TOKEN
 npx wrangler secret put MANUS_API_KEY
 npx wrangler secret put OPENHANDS_API_KEY
-npx wrangler secret put WORKBUDDY_ACCESS_TOKEN
 npx wrangler deploy
 ```
 
@@ -43,12 +39,10 @@ After deployment, add the public HTTPS MCP URL `https://<worker-subdomain>.worke
 
 - Manus API v2: https://open.manus.ai/docs/v2/introduction
 - OpenHands Cloud API v1: https://docs.openhands.dev/openhands/usage/cloud/cloud-api
-- WorkBuddy Open API: https://open.workbuddy.cn/en/docs/openapi
 - ChatGPT custom MCP servers: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers
 
 ## Safety and known limitations
 
 - Provider task execution may consume plan quotas or credits. Check account limits before dispatching.
 - The current version does not persist an independent task ledger or enforce cross-task path locks; callers must provide non-overlapping scopes. Add a Durable Object/SQLite ledger and overlap detection before multi-agent batch dispatch.
-- WorkBuddy OAuth refresh and authorization callback are not implemented yet.
 - No task is dispatched automatically on deploy. No secrets are committed. No production game Worker is modified.
