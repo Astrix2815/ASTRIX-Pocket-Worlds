@@ -1639,3 +1639,137 @@ test("server-authoritative crafted item buyback consumes one exact item at a fix
   assert.equal(missing.ok, false);
   assert.equal(missing.code, "NOT_ENOUGH_CRAFTED_GOODS");
 });
+
+test("server WorldClock resume migrates v1 losslessly and stamps the trusted heartbeat", async () => {
+  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
+  save.worldClock = {
+    schemaVersion: 1,
+    worldTimeMs: Date.parse("2026-12-27T14:00:00.000Z"),
+    realMsRemainder: 375,
+    paused: true
+  };
+  const database = fakeDatabase([
+    [{ document: save, version: 4 }],
+    [{ version: 5, updated_at: "2026-12-30T01:00:00.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    action: { type: "resume" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-30T01:00:00.000Z")
+  });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(payload.save.worldClock, {
+    schemaVersion: 2,
+    worldTimeMs: Date.parse("2026-12-27T14:00:00.000Z"),
+    realMsRemainder: 375,
+    paused: false,
+    serverSyncAt: "2026-12-30T01:00:00.000Z"
+  });
+  assert.equal(payload.version, 5);
+  assert.equal(database.statements.length, 2);
+});
+
+test("server WorldClock ticks from its own timestamp and caps a long heartbeat gap", async () => {
+  const start = Date.parse("2026-12-30T01:00:00.000Z");
+  const makeSave = () => {
+    const save = starterPlayerSave(new Date(start).toISOString());
+    save.worldClock.serverSyncAt = new Date(start).toISOString();
+    return save;
+  };
+  const normalDatabase = fakeDatabase([
+    [{ document: makeSave(), version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T01:00:02.000Z" }]
+  ]);
+  const normal = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: normalDatabase.createSql,
+    now: () => new Date(start + 2_000)
+  });
+  const normalPayload = await normal.json();
+  assert.equal(normal.status, 200);
+  assert.equal(normalPayload.save.worldClock.worldTimeMs, start + 120_000);
+  assert.equal(normalPayload.save.worldClock.realMsRemainder, 0);
+  assert.equal(normalPayload.save.worldClock.serverSyncAt, new Date(start + 2_000).toISOString());
+
+  const longGapDatabase = fakeDatabase([
+    [{ document: makeSave(), version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T01:01:00.000Z" }]
+  ]);
+  const longGap = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: longGapDatabase.createSql,
+    now: () => new Date(start + 60_000)
+  });
+  const longGapPayload = await longGap.json();
+  assert.equal(longGap.status, 200);
+  assert.equal(longGapPayload.save.worldClock.worldTimeMs, start + 600_000);
+  assert.equal(longGapPayload.save.worldClock.serverSyncAt, new Date(start + 60_000).toISOString());
+});
+
+test("server WorldClock pause, resume and sleep are versioned and use UTC+7", async () => {
+  const start = Date.parse("2026-12-30T08:42:00.000Z");
+  const save = starterPlayerSave(new Date(start).toISOString());
+  save.worldClock.serverSyncAt = new Date(start).toISOString();
+  const pauseDatabase = fakeDatabase([
+    [{ document: save, version: 8 }],
+    [{ version: 9, updated_at: "2026-12-30T08:42:05.000Z" }]
+  ]);
+  const pause = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 8, action: { type: "pause" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: pauseDatabase.createSql,
+    now: () => new Date(start + 5_000)
+  });
+  const paused = await pause.json();
+  assert.equal(pause.status, 200);
+  assert.equal(paused.save.worldClock.paused, true);
+  assert.equal(paused.save.worldClock.worldTimeMs, start + 300_000);
+
+  const tickDatabase = fakeDatabase([[{ document: paused.save, version: 9 }]]);
+  const rejectedTick = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 9, action: { type: "tick" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: tickDatabase.createSql,
+    now: () => new Date(start + 10_000)
+  });
+  assert.equal(rejectedTick.status, 409);
+  assert.equal((await rejectedTick.json()).code, "WORLD_CLOCK_PAUSED");
+
+  const sleepSave = starterPlayerSave("2026-12-30T10:42:00.000Z");
+  sleepSave.worldClock.serverSyncAt = "2026-12-30T10:42:00.000Z";
+  const sleepDatabase = fakeDatabase([
+    [{ document: sleepSave, version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T10:42:00.000Z" }]
+  ]);
+  const sleep = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1, action: { type: "sleep" }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: sleepDatabase.createSql,
+    now: () => new Date("2026-12-30T10:42:00.000Z")
+  });
+  const slept = await sleep.json();
+  assert.equal(sleep.status, 200);
+  assert.equal(slept.save.worldClock.worldTimeMs, Date.parse("2026-12-30T23:00:00.000Z"));
+  assert.equal(slept.save.worldClock.paused, false);
+  assert.equal(slept.save.worldClock.realMsRemainder, 0);
+});
+
+test("WorldClock endpoint rejects client time injection and malformed action fields", async () => {
+  const database = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const forged = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "tick", worldTimeMs: 9_999_999_999, elapsedMs: 9_999_999 }
+  }, "signed-token", "/api/player-save/world-clock"), env, {
+    verifyToken: signedIn, createSql: database.createSql,
+    now: () => new Date("2026-12-30T01:00:00.000Z")
+  });
+  assert.equal(forged.status, 400);
+  assert.equal((await forged.json()).code, "INVALID_WORLD_CLOCK_REQUEST");
+  assert.equal(database.statements.length, 0);
+});
