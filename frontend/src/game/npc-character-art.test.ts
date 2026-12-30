@@ -6,7 +6,7 @@ const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc
   supplementalMagnificMappings:Array<{id:string;sourceFile:string}>;unmappedCount:number;unmappedSourceFiles:string[];
 };
 const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
-const npcSpriteBuildMappings=[...npcSpriteBuildScript.matchAll(/\\['(npc_[^']+)','([^']+)','(standard|petite|tall)'\\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
+const npcSpriteBuildMappings=[...npcSpriteBuildScript.matchAll(/\['(npc_[^']+)','([^']+)','(standard|petite|tall)'\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
 import { WORLD_CHARACTERS } from './world-characters';
 import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
