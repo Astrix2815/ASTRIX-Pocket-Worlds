@@ -326,7 +326,45 @@ export function localizeFriendAdventureMessage(message: string, language: AppLan
     'Choose a valid reply.': copy.chooseReply,
     'The town calendar is unavailable. Please try again.': copy.calendarUnavailable
   };
-  return fixed[message] ?? message;
+  const onlineMessages: Readonly<Record<AppLanguage, Readonly<Record<string, string>>>> = {
+    en: {
+      'Create or upload your Player Save before interacting with residents online.': 'Create or upload your Player Save before interacting with residents online.',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'Your gift could not be saved online. Please synchronize your Player Save and try again.',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'Your reply could not be saved online. Please synchronize your Player Save and try again.',
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'A newer Player Save already exists. Sync it before interacting with residents.'
+    },
+    vi: {
+      'Create or upload your Player Save before interacting with residents online.': 'Hãy tạo hoặc tải lên Player Save trước khi tương tác với cư dân khi online.',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'Không thể lưu quà tặng online. Hãy đồng bộ Player Save rồi thử lại.',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'Không thể lưu phản hồi online. Hãy đồng bộ Player Save rồi thử lại.',
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'Đã có Player Save mới hơn. Hãy đồng bộ trước khi tương tác với cư dân.'
+    },
+    ja: {
+      'Create or upload your Player Save before interacting with residents online.': 'オンラインで住民と交流する前に、Player Saveを作成またはアップロードしてください。',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'オンラインで贈り物を保存できませんでした。Player Saveを同期して再試行してください。',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'オンラインで返事を保存できませんでした。Player Saveを同期して再試行してください。',
+      'A newer Player Save already exists. Sync it before interacting with residents.': '新しいPlayer Saveがあります。住民と交流する前に同期してください。'
+    },
+    'zh-CN': {
+      'Create or upload your Player Save before interacting with residents online.': '在线与居民互动前，请先创建或上传 Player Save。',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': '在线礼物保存失败，请同步 Player Save 后重试。',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': '在线回复保存失败，请同步 Player Save 后重试。',
+      'A newer Player Save already exists. Sync it before interacting with residents.': '已有更新的 Player Save。请先同步，再与居民互动。'
+    },
+    hi: {
+      'Create or upload your Player Save before interacting with residents online.': 'ऑनलाइन निवासियों से बातचीत करने से पहले Player Save बनाएँ या अपलोड करें।',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': 'ऑनलाइन उपहार सहेजा नहीं जा सका। Player Save सिंक करके फिर कोशिश करें।',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': 'ऑनलाइन जवाब सहेजा नहीं जा सका। Player Save सिंक करके फिर कोशिश करें।',
+      'A newer Player Save already exists. Sync it before interacting with residents.': 'एक नया Player Save मौजूद है। निवासियों से बातचीत करने से पहले उसे सिंक करें।'
+    },
+    ko: {
+      'Create or upload your Player Save before interacting with residents online.': '온라인에서 주민과 교류하기 전에 Player Save를 만들거나 업로드하세요.',
+      'Your gift could not be saved online. Please synchronize your Player Save and try again.': '온라인 선물을 저장하지 못했어요. Player Save를 동기화한 뒤 다시 시도하세요.',
+      'Your reply could not be saved online. Please synchronize your Player Save and try again.': '온라인 답장을 저장하지 못했어요. Player Save를 동기화한 뒤 다시 시도하세요.',
+      'A newer Player Save already exists. Sync it before interacting with residents.': '더 최신 Player Save가 있어요. 주민과 교류하기 전에 동기화하세요.'
+    }
+  };
+  return fixed[message] ?? onlineMessages[language][message] ?? message;
 }
 
 export function getFriendAdventureButtonCopy(language: AppLanguage): {

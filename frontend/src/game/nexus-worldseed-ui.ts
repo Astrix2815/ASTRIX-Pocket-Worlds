@@ -280,13 +280,13 @@ dialog?.addEventListener('click', (event) => { if (event.target === dialog) dial
 window.addEventListener('astrix:world-clock', (event) => {
   const detail = (event as CustomEvent<{ worldTimeMs?: unknown }>).detail;
   if (!Number.isSafeInteger(detail?.worldTimeMs)) return;
-  clock = { schemaVersion: 1, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false };
+  clock = { schemaVersion: 2, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false, serverSyncAt: null };
   if (dialog?.open) render();
 });
 window.addEventListener('astrix:worldseed-open', (event) => {
   const detail = (event as CustomEvent<{ worldTimeMs?: unknown }>).detail;
   if (Number.isSafeInteger(detail?.worldTimeMs)) {
-    clock = { schemaVersion: 1, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false };
+    clock = { schemaVersion: 2, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false, serverSyncAt: null };
   }
   saved = loadGarden();
   if (dialog && !dialog.open) dialog.showModal();

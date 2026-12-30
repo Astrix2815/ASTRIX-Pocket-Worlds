@@ -18,10 +18,12 @@ export function getPlayHudInventoryLayout(width: number, height: number): PlayHu
   const leftStart = 12;
   const rightStart = Math.max(12, width - 12 - (slot * 3 + gap * 2));
 
+  const perGroup = Math.ceil(INVENTORY_ITEMS.length / 2);
   return INVENTORY_ITEMS.map((_, index) => {
-    const column = index % 3;
-    const group = index < 3 ? 0 : 1;
-    const row = mobile ? Math.floor(index / 3) : 0;
+    const group = Math.floor(index / perGroup);
+    const groupIndex = index % perGroup;
+    const column = groupIndex % 3;
+    const row = mobile ? Math.floor(index / 3) : Math.floor(groupIndex / 3);
     const x = mobile
       ? leftStart + column * (slot + gap)
       : (group === 0 ? leftStart : rightStart) + column * (slot + gap);

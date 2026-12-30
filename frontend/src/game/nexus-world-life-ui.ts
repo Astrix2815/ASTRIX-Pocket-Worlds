@@ -132,7 +132,7 @@ window.addEventListener('astrix:play-state', (event) => {
 window.addEventListener('astrix:world-clock', (event) => {
   const detail = (event as CustomEvent<{ worldTimeMs?: unknown }>).detail;
   if (!Number.isSafeInteger(detail?.worldTimeMs)) return;
-  const nextClock: WorldClockState = { schemaVersion: 1, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false };
+  const nextClock: WorldClockState = { schemaVersion: 2, worldTimeMs: detail.worldTimeMs as number, realMsRemainder: 0, paused: false, serverSyncAt: null };
   if (currentDate() !== getWorldClockTownDate(nextClock)) state = null;
   worldClock = nextClock;
   render();

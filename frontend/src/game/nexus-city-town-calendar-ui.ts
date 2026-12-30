@@ -202,10 +202,11 @@ window.addEventListener('astrix:world-clock', (event) => {
   const detail = (event as CustomEvent<{ worldTimeMs?: unknown }>).detail;
   if (!Number.isSafeInteger(detail?.worldTimeMs)) return;
   latestClock = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     worldTimeMs: detail.worldTimeMs as number,
     realMsRemainder: 0,
-    paused: false
+    paused: false,
+    serverSyncAt: null
   };
   renderTownCalendar();
 });

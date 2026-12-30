@@ -231,7 +231,31 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Choose a town service.':['Chọn một dịch vụ của thị trấn.','町のサービスを選んでください。','选择一项城镇服务。','नगर की सेवा चुनें।','마을 서비스를 선택하세요.'],
   'There are no services at this station.':['Trạm này hiện không có dịch vụ.','この施設では現在利用できるサービスがありません。','这个站点目前没有可用服务。','इस स्थान पर अभी कोई सेवा उपलब्ध नहीं है。','이 장소에는 현재 이용 가능한 서비스가 없습니다.'],
   'Processing town service…':['Đang xử lý dịch vụ thị trấn…','町のサービスを処理しています…','正在处理城镇服务…','नगर की सेवा संसाधित हो रही है…','마을 서비스를 처리하고 있습니다…'],
-  'Use the town service panel to complete this action.':['Dùng bảng dịch vụ thị trấn để hoàn tất thao tác.','町のサービスパネルでこの操作を完了してください。','请使用城镇服务面板完成此操作。','इस काम को पूरा करने के लिए नगर सेवा पैनल का उपयोग करें।','마을 서비스 패널에서 이 작업을 완료하세요.']
+  'Use the town service panel to complete this action.':['Dùng bảng dịch vụ thị trấn để hoàn tất thao tác.','町のサービスパネルでこの操作を完了してください。','请使用城镇服务面板完成此操作。','इस काम को पूरा करने के लिए नगर सेवा पैनल का उपयोग करें।','마을 서비스 패널에서 이 작업을 완료하세요.'],
+
+  'Petal bookmark':['Dấu sách cánh hoa','花びらのしおり','花瓣书签','पंखुड़ी बुकमार्क','꽃잎 책갈피'],
+  'Woven lantern':['Đèn lồng đan','編み込みランタン','编织灯笼','बुनी हुई लालटेन','짜임 등불'],
+  'Garden stool':['Ghế đôn sân vườn','庭のスツール','花园小凳','बगीचे का स्टूल','정원 스툴'],
+  'Starwind chime':['Chuông gió sao','星風の風鈴','星风风铃','तारों की पवन घंटी','별바람 풍경'],
+  'Craft {item} · {xp} XP':['Chế tác {item} · {xp} XP','{item}を制作 · {xp} XP','制作{item} · {xp} XP','{item} बनाएँ · {xp} XP','{item} 제작 · {xp} XP'],
+  'Requires Crafting level {level}.':['Cần kỹ năng Chế tác cấp {level}.','クラフトレベル {level} が必要です。','需要制作技能等级 {level}。','कारीगरी स्तर {level} चाहिए।','제작 레벨 {level}이 필요합니다.'],
+  'Needs {items}.':['Cần {items}.','必要な素材：{items}。','需要材料：{items}。','ज़रूरी सामग्री: {items}।','필요한 재료: {items}.'],
+  'Ready to craft · {items}.':['Đủ nguyên liệu · {items}.','制作できます · {items}。','可以制作 · {items}。','बनाने के लिए तैयार · {items}।','제작할 수 있어요 · {items}.'],
+  'The crafted item will not fit in your bag.':['Túi không còn chỗ cho món đồ chế tác này.','バッグに完成品を入れる空きがありません。','背包没有空间存放这件成品。','बैग में इस बनी हुई वस्तु के लिए जगह नहीं है।','가방에 제작품을 넣을 공간이 없습니다.'],
+  'Craft complete. Your item is in your Pocket Inventory.':['Đã chế tác xong. Món đồ đã được thêm vào Túi đồ.','制作完了。完成品をポケットバッグに追加しました。','制作完成，物品已放入随身背包。','बनाना पूरा हुआ। वस्तु आपकी जेब की इन्वेंटरी में है।','제작 완료! 아이템을 주머니 가방에 넣었어요.'],
+  'That recipe is not available.':['Công thức này không tồn tại.','そのレシピはありません。','此配方不可用。','यह रेसिपी उपलब्ध नहीं है।','해당 레시피를 사용할 수 없습니다.'],
+  'This crafting table is not available.':['Bàn chế tác này không khả dụng.','この作業台は利用できません。','此制作台不可用。','यह क्राफ्टिंग टेबल उपलब्ध नहीं है।','이 제작대를 사용할 수 없습니다.'],
+  'You need Crafting level {level} to use this recipe.':['Bạn cần Chế tác cấp {level} để dùng công thức này.','このレシピにはクラフトレベル {level} が必要です。','需要制作等级 {level} 才能使用此配方。','इस रेसिपी के लिए कारीगरी स्तर {level} चाहिए।','이 레시피를 사용하려면 제작 레벨 {level}이 필요합니다.'],
+  'You do not have all the materials for this recipe.':['Bạn chưa có đủ nguyên liệu cho công thức này.','このレシピに必要な素材が足りません。','制作此配方所需材料不足。','इस रेसिपी के लिए आपके पास पर्याप्त सामग्री नहीं है。','이 레시피에 필요한 재료가 부족합니다.'],
+  'Make room in your bag before crafting this item.':['Hãy chừa chỗ trong túi trước khi chế tác món này.','制作する前にバッグに空きを作ってください。','制作前请先为背包腾出空间。','इस वस्तु को बनाने से पहले बैग में जगह बनाएँ。','제작하기 전에 가방에 공간을 확보하세요.'],
+  'Sell crafted {item} · {price} coins':['Bán {item} · {price} xu','{item}を売却 · {price}コイン','出售{item} · {price}金币','{item} बेचें · {price} सिक्के','{item} 판매 · {price} 코인'],
+  'Crafted keepsake · {count} owned.':['Vật phẩm thủ công · đang có {count}.','手作り品 · 所持数 {count}。','手工纪念品 · 持有 {count} 件。','हस्तनिर्मित वस्तु · {count} उपलब्ध।','수제 기념품 · {count}개 보유.'],
+  'You do not have this crafted item.':['Bạn không có món đồ chế tác này.','この手作り品を持っていません。','你没有这件制作物品。','आपके पास यह बनाई गई वस्तु नहीं है।','이 제작 아이템을 가지고 있지 않습니다.'],
+  'Crafted item sold. Coins were added to your wallet.':['Đã bán thành phẩm. Xu đã được cộng vào ví.','手作り品を売却しました。コインを追加しました。','已售出制作物品，金币已加入钱包。','बनी हुई वस्तु बेच दी गई। सिक्के आपके बटुए में जोड़ दिए गए।','제작품을 판매했어요. 코인이 지갑에 추가됐습니다.'],
+  'Choose the Market Hall ledger to sell a crafted item.':['Hãy dùng sổ giao dịch ở Market Hall để bán đồ chế tác.','手作り品を売るにはマーケットホールの台帳を使ってください。','请在市场大厅账簿处出售制作物品。','बनी वस्तु बेचने के लिए मार्केट हॉल के बहीखाते का उपयोग करें।','제작품을 판매하려면 마켓 홀 장부를 이용하세요.'],
+  'This crafted item cannot be sold here.':['Không thể bán món đồ chế tác này tại đây.','この手作り品はここでは売れません。','此制作物品无法在这里出售。','यह बनाई गई वस्तु यहाँ नहीं बेची जा सकती।','이 제작 아이템은 여기서 판매할 수 없습니다.'],
+
+
 });
 
 export const NEXUS_CITY_LOCALIZATION_KEYS:readonly string[]=Object.freeze(Object.keys(COPY));

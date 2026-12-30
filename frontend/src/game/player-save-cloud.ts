@@ -1,3 +1,5 @@
+import { isWorldCharacterId } from "./world-characters";
+
 export interface CloudPlayerSaveSnapshot<TSave = unknown> {
   save: TSave | null;
   version: number;
@@ -19,7 +21,9 @@ export type PlayerEstateCloudAction =
   | { action: "city-sell-stock"; buildingId: string; interactionId: string; materialId: "wood" | "leaf" | "petal" | "seed" | "thread" | "glass_bead" }
   | { action: "city-order"; buildingId: string; interactionId: string; orderId: string }
   | { action: "city-festival"; buildingId: string; interactionId: string; festivalId: "bloomlight" | "starfall" | "harvest" | "snowglow" }
-  | { action: "city-crop"; buildingId: string; interactionId: string; step: "plant" | "water" | "harvest" };
+  | { action: "city-crop"; buildingId: string; interactionId: string; step: "plant" | "water" | "harvest" }
+  | { action: "city-craft"; buildingId: string; interactionId: string; recipeId: string }
+  | { action: "city-sell-crafted"; buildingId: string; interactionId: string; itemId: "petal_bookmark" | "woven_lantern" | "garden_stool" | "starwind_chime" };
 
 export interface CloudPlayerEstateResult<TSave = unknown> {
   ok: true;
@@ -28,6 +32,12 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
   updatedAt: string;
   message: string;
 }
+
+export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
+export type PlayerSocialCloudAction =
+  | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
+  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' };
+
 
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
@@ -106,7 +116,7 @@ export class PlayerSaveCloudClient {
       throw new RangeError("Player save version is invalid for an online estate action.");
     }
     if (!action || typeof action !== "object" ||
-        !["buy-plot", "buy-material", "build-house", "city-gather", "city-buy-stock", "city-sell-stock", "city-order", "city-festival", "city-crop"].includes(action.action)) {
+        !["buy-plot", "buy-material", "build-house", "city-gather", "city-buy-stock", "city-sell-stock", "city-order", "city-festival", "city-crop", "city-craft", "city-sell-crafted"].includes(action.action)) {
       throw new RangeError("Online estate action is invalid.");
     }
     const payload = await this.request<CloudPlayerEstateResult<TSave>>(
@@ -120,6 +130,65 @@ export class PlayerSaveCloudClient {
         typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
         typeof payload.message !== "string" || payload.message.length > 500) {
       throw new PlayerSaveCloudApiError("Online estate service returned an invalid transaction result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async syncWorldClock<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerWorldClockAction
+  ): Promise<CloudPlayerEstateResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a WorldClock action.");
+    }
+    if (!['resume', 'tick', 'pause', 'sleep'].includes(action)) {
+      throw new RangeError("Online WorldClock action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerEstateResult<TSave>>(
+      "POST",
+      { expectedVersion, action: { type: action } },
+      "/api/v1/player-save/world-clock"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500) {
+      throw new PlayerSaveCloudApiError("Online WorldClock service returned an invalid result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async performSocialAction<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerSocialCloudAction
+  ): Promise<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a resident interaction.");
+    }
+    if (!action || typeof action !== "object" ||
+        (action.type === "gift"
+          ? !["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
+          : action.type === "reply"
+            ? !["listen", "cheer", "joke"].includes(action.replyId)
+            : true) ||
+        !isWorldCharacterId(action.residentId)) {
+      throw new RangeError("Online resident action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
+      "POST",
+      { expectedVersion, action },
+      "/api/v1/player-save/social"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500 ||
+        typeof payload.townDate !== "string" || payload.townDate.length !== 10 ||
+        !Number.isFinite(Date.parse(payload.townDate + "T00:00:00.000Z")) ||
+        !Number.isSafeInteger(payload.bondGain) || payload.bondGain < 0 || payload.bondGain > 2) {
+      throw new PlayerSaveCloudApiError("Online resident service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }

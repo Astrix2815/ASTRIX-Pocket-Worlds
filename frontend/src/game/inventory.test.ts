@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { APP_LANGUAGES } from './language';
 import {
   INVENTORY_SLOT_CAPACITY,
   INVENTORY_STACK_LIMIT,
@@ -6,6 +7,7 @@ import {
   collectWorldObject,
   createDefaultInventory,
   getInventoryEntries,
+  getInventoryItemCopy,
   getInventorySlotCount,
   parseInventoryState,
   removeInventoryItem,
@@ -113,4 +115,22 @@ describe('player inventory', () => {
       expect(entries.every((entry) => entry.name.length > 0 && entry.description.length > 0)).toBe(true);
     }
   });
+  it('round-trips crafted goods and provides localized names in all production languages', () => {
+    let inventory = createDefaultInventory();
+    for (const item of ['petal_bookmark', 'woven_lantern', 'garden_stool', 'starwind_chime'] as const) {
+      inventory = addInventoryItem(inventory, item, 1).inventory;
+    }
+    const restored = parseInventoryState(serializeInventoryState(inventory));
+    expect(restored.items).toEqual({
+      petal_bookmark: 1, woven_lantern: 1, garden_stool: 1, starwind_chime: 1
+    });
+    for (const language of APP_LANGUAGES) {
+      for (const item of ['petal_bookmark', 'woven_lantern', 'garden_stool', 'starwind_chime'] as const) {
+        expect(getInventoryItemCopy(item, language).name.length).toBeGreaterThan(0);
+        expect(getInventoryItemCopy(item, language).description.length).toBeGreaterThan(0);
+      }
+    }
+    expect(getInventoryEntries(restored, 'vi').map(item => item.id)).toHaveLength(4);
+  });
+
 });

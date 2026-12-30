@@ -149,13 +149,13 @@ dialog?.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close
 window.addEventListener('astrix:world-clock',(event)=>{
   const detail=(event as CustomEvent<{worldTimeMs?:unknown}>).detail;
   if(!Number.isSafeInteger(detail?.worldTimeMs))return;
-  clock={schemaVersion:1,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false};
+  clock={schemaVersion:2,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false,serverSyncAt:null};
 });
 window.addEventListener('astrix:creator-studio-open',(event)=>{
   const detail=(event as CustomEvent<{worldId?:unknown;sceneId?:unknown;worldTimeMs?:unknown}>).detail;
   if(typeof detail?.worldId==='string'&&/^[a-z0-9_-]{2,64}$/i.test(detail.worldId))worldId=detail.worldId;
   if(typeof detail?.sceneId==='string'&&/^[a-z0-9_-]{2,64}$/i.test(detail.sceneId))sceneId=detail.sceneId;
-  if(Number.isSafeInteger(detail?.worldTimeMs)) clock={schemaVersion:1,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false};
+  if(Number.isSafeInteger(detail?.worldTimeMs)) clock={schemaVersion:2,worldTimeMs:detail.worldTimeMs as number,realMsRemainder:0,paused:false,serverSyncAt:null};
   capturedAt=clock?new Date(clock.worldTimeMs).toISOString():new Date().toISOString();
   state=loadState();
   if(dialog&&!dialog.open)dialog.showModal();

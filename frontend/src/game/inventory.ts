@@ -11,7 +11,11 @@ export const INVENTORY_ITEMS = [
   { id: 'petal', icon: '🌸', kind: 'material' },
   { id: 'seed', icon: '✦', kind: 'material' },
   { id: 'thread', icon: '🧵', kind: 'material' },
-  { id: 'glass_bead', icon: '◈', kind: 'material' }
+  { id: 'glass_bead', icon: '◈', kind: 'material' },
+  { id: 'petal_bookmark', icon: '🌼', kind: 'crafted' },
+  { id: 'woven_lantern', icon: '🏮', kind: 'crafted' },
+  { id: 'garden_stool', icon: '🪑', kind: 'crafted' },
+  { id: 'starwind_chime', icon: '🎐', kind: 'crafted' }
 ] as const;
 
 export type InventoryItemId = (typeof INVENTORY_ITEMS)[number]['id'];
@@ -55,7 +59,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: 'Bloom petal', description: 'A bright petal saved before the breeze carries it away.' },
     seed: { name: 'Wild seed', description: 'A tiny promise of something that may grow.' },
     thread: { name: 'Golden thread', description: 'A short spool of thread found near a cozy home.' },
-    glass_bead: { name: 'Glass bead', description: 'A smooth little bead that catches the light.' }
+    glass_bead: { name: 'Glass bead', description: 'A smooth little bead that catches the light.' },
+    petal_bookmark: { name: 'Petal bookmark', description: 'A handmade bookmark pressed with a meadow bloom.' },
+    woven_lantern: { name: 'Woven lantern', description: 'A warm little lantern woven from timber and thread.' },
+    garden_stool: { name: 'Garden stool', description: 'A sturdy handmade stool for a quiet garden corner.' },
+    starwind_chime: { name: 'Starwind chime', description: 'A delicate chime that catches the evening breeze.' }
   },
   vi: {
     wood: { name: 'Gỗ đồng cỏ', description: 'Một mẩu gỗ chắc chắn nhặt từ cành cây rơi.' },
@@ -63,7 +71,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: 'Cánh hoa', description: 'Cánh hoa rực rỡ được giữ lại trước khi gió cuốn đi.' },
     seed: { name: 'Hạt giống dại', description: 'Mầm sống bé xíu có thể nảy nở một ngày nào đó.' },
     thread: { name: 'Chỉ vàng', description: 'Cuộn chỉ nhỏ tìm thấy gần một mái nhà ấm cúng.' },
-    glass_bead: { name: 'Hạt thủy tinh', description: 'Viên hạt nhẵn bóng có thể bắt lấy ánh sáng.' }
+    glass_bead: { name: 'Hạt thủy tinh', description: 'Viên hạt nhẵn bóng có thể bắt lấy ánh sáng.' },
+    petal_bookmark: { name: 'Dấu sách cánh hoa', description: 'Dấu sách thủ công ép một bông hoa đồng cỏ.' },
+    woven_lantern: { name: 'Đèn lồng đan', description: 'Chiếc đèn ấm áp đan từ gỗ và chỉ.' },
+    garden_stool: { name: 'Ghế đôn sân vườn', description: 'Chiếc ghế thủ công chắc chắn cho góc vườn yên tĩnh.' },
+    starwind_chime: { name: 'Chuông gió sao', description: 'Chuông nhỏ tinh tế đón làn gió chiều.' }
   },
   ja: {
     wood: { name: '草原の木材', description: '落ちた枝から集めた丈夫な木片。' },
@@ -71,7 +83,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: '花びら', description: '風に飛ばされる前に集めた鮮やかな花びら。' },
     seed: { name: '野の種', description: 'いつか芽吹くかもしれない小さな約束。' },
     thread: { name: '金色の糸', description: '温かな家のそばで見つけた短い糸巻き。' },
-    glass_bead: { name: 'ガラス玉', description: '光を受けてきらめく滑らかな小さな玉。' }
+    glass_bead: { name: 'ガラス玉', description: '光を受けてきらめく滑らかな小さな玉。' },
+    petal_bookmark: { name: '花びらのしおり', description: '草原の花を押し花にした手作りのしおり。' },
+    woven_lantern: { name: '編み込みランタン', description: '木材と糸で編んだ温かな小さなランタン。' },
+    garden_stool: { name: '庭のスツール', description: '静かな庭の片隅に置く丈夫な手作り椅子。' },
+    starwind_chime: { name: '星風の風鈴', description: '夕風を受けて揺れる繊細な風鈴。' }
   },
   'zh-CN': {
     wood: { name: '草甸木材', description: '从掉落的树枝上收集到的结实木料。' },
@@ -79,7 +95,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: '花瓣', description: '趁微风带走它之前留下的一片鲜艳花瓣。' },
     seed: { name: '野生种子', description: '一份小小的希望，也许有一天会发芽。' },
     thread: { name: '金色丝线', description: '在温馨小屋附近发现的一小卷丝线。' },
-    glass_bead: { name: '玻璃珠', description: '一颗光滑的小珠子，在光下闪闪发亮。' }
+    glass_bead: { name: '玻璃珠', description: '一颗光滑的小珠子，在光下闪闪发亮。' },
+    petal_bookmark: { name: '花瓣书签', description: '压有草甸小花的手工书签。' },
+    woven_lantern: { name: '编织灯笼', description: '用木料和丝线编成的温暖小灯笼。' },
+    garden_stool: { name: '花园小凳', description: '适合安静花园角落的结实手工小凳。' },
+    starwind_chime: { name: '星风风铃', description: '能迎接傍晚微风的精致风铃。' }
   },
   hi: {
     wood: { name: 'मैदानी लकड़ी', description: 'गिरी हुई शाखा से मिला एक मज़बूत लकड़ी का टुकड़ा।' },
@@ -87,7 +107,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: 'फूल की पंखुड़ी', description: 'हवा के उड़ा ले जाने से पहले संभाली गई रंगीन पंखुड़ी।' },
     seed: { name: 'जंगली बीज', description: 'एक छोटी-सी उम्मीद जो कभी अंकुर बन सकती है।' },
     thread: { name: 'सुनहरा धागा', description: 'आरामदायक घर के पास मिली धागे की छोटी रील।' },
-    glass_bead: { name: 'काँच का मोती', description: 'चिकना छोटा मोती जो रोशनी पकड़ लेता है।' }
+    glass_bead: { name: 'काँच का मोती', description: 'चिकना छोटा मोती जो रोशनी पकड़ लेता है।' },
+    petal_bookmark: { name: 'पंखुड़ी बुकमार्क', description: 'मैदानी फूल को दबाकर बनाया गया हस्तनिर्मित बुकमार्क।' },
+    woven_lantern: { name: 'बुनी हुई लालटेन', description: 'लकड़ी और धागे से बुनी गर्माहट भरी छोटी लालटेन।' },
+    garden_stool: { name: 'बगीचे का स्टूल', description: 'बगीचे के शांत कोने के लिए मज़बूत हस्तनिर्मित स्टूल।' },
+    starwind_chime: { name: 'तारों की पवन घंटी', description: 'शाम की हवा में झूलने वाली नाज़ुक घंटी।' }
   },
   ko: {
     wood: { name: '초원 나무 조각', description: '바닥에 떨어진 가지에서 모은 튼튼한 나무 조각.' },
@@ -95,7 +119,11 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     petal: { name: '꽃잎', description: '바람에 날아가기 전에 소중히 모아 둔 꽃잎.' },
     seed: { name: '야생 씨앗', description: '언젠가 싹을 틔울지도 모르는 작은 가능성.' },
     thread: { name: '황금 실', description: '아늑한 집 근처에서 발견한 작은 실타래.' },
-    glass_bead: { name: '유리 구슬', description: '빛을 받아 반짝이는 매끄러운 작은 구슬.' }
+    glass_bead: { name: '유리 구슬', description: '빛을 받아 반짝이는 매끄러운 작은 구슬.' },
+    petal_bookmark: { name: '꽃잎 책갈피', description: '초원 꽃을 눌러 담은 수제 책갈피.' },
+    woven_lantern: { name: '짜임 등불', description: '목재와 실로 엮은 따뜻한 작은 등불.' },
+    garden_stool: { name: '정원 스툴', description: '조용한 정원 한쪽에 놓기 좋은 튼튼한 수제 의자.' },
+    starwind_chime: { name: '별바람 풍경', description: '저녁 바람을 받아 흔들리는 섬세한 풍경.' }
   }
 };
 
