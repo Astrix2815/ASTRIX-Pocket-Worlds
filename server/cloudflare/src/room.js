@@ -366,6 +366,7 @@ export class PocketWorldRoom {
         peer.socket.close(1008, "Private lobby invitation revoked");
       }
     }
+    await this.removeCoopParticipants(revoked);
     sendJson(socket, { type: "invite-revoked" });
   }
 
@@ -576,6 +577,7 @@ export class PocketWorldRoom {
 
     if (message.type === "leave") {
       await this.removeConnection(socket, meta);
+      if (meta.channel === "lobby") await this.removeCoopParticipants([meta.publicAccountId]);
       sendJson(socket, { type: "left" });
       return;
     }
@@ -1030,6 +1032,39 @@ export class PocketWorldRoom {
     this.sendCoopActionResult(socket, requestId, true, updated, meta);
   }
 
+  async removeCoopParticipants(accountIds) {
+    const removing = new Set(accountIds.filter((value) =>
+      typeof value === "string" && PUBLIC_ACCOUNT_ID_PATTERN.test(value)
+    ));
+    if (!removing.size) return;
+    const updated = await this.state.storage.transaction(async (txn) => {
+      const current = await txn.get(COOP_SESSION_KEY);
+      if (!current) return null;
+      const nextParticipants = current.participants.filter((participant) => !removing.has(participant.accountId));
+      if (nextParticipants.length === current.participants.length) return current;
+      if (removing.has(current.hostAccountId)) {
+        current.state = "cancelled";
+        current.updatedAt = Date.now();
+        current.version += 1;
+        await txn.put(COOP_SESSION_KEY, current);
+        return current;
+      }
+      current.participants = nextParticipants;
+      if (current.state === "active" && current.participants.length < 2) {
+        current.state = "recruiting";
+        current.startedAt = null;
+        for (const participant of current.participants) {
+          participant.checkedInAt = null;
+          participant.lastCheckInRequestId = null;
+        }
+      }
+      current.updatedAt = Date.now();
+      current.version += 1;
+      await txn.put(COOP_SESSION_KEY, current);
+      return current;
+    });
+    if (updated) this.broadcastCoopSession(updated);
+  }
   async expireCoopSession(now = Date.now()) {
     const session = await this.state.storage.get(COOP_SESSION_KEY);
     if (!session || !Number.isFinite(session.expiresAt) || session.expiresAt > now) return false;
