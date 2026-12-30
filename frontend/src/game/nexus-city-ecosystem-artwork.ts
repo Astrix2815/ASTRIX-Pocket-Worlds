@@ -130,5 +130,49 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     ecoPixel(g,0x574a66,x-10,y-18,20,27);ecoPixel(g,0xb49adf,x-7,y-15,14,21);
     ecoPixel(g,0xffe4a3,x-3,y-12,6,13);ecoPixel(g,0xf9d58d,x-14,y-22,28,4);return true;
   }
+
+  if(['songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'].includes(type)){
+    if(type==='songbird'){
+      ecoOval(g,0x293b37,x+1,y+5,22,7,.35);
+      ecoPixel(g,0x6b9a82,x-8,y-8,16,11);ecoPixel(g,0x9dc99a,x-5,y-11,10,8);
+      ecoPixel(g,0x4a6558,x-12,y-4,8,5);ecoPixel(g,0xd9b36b,x+7,y-6,7,3);
+      ecoPixel(g,0x2b3432,x+1,y-8,2,2);ecoPixel(g,0xb97862,x-2,y+2,2,5);return true;
+    }
+    if(type==='butterfly'){
+      ecoPixel(g,0x59465a,x-2,y-9,4,18);
+      ecoPixel(g,0xe7a4b4,x-15,y-11,13,12);ecoPixel(g,0xf0d08a,x+2,y-11,13,12);
+      ecoPixel(g,0x9b7bff,x-13,y+1,11,8);ecoPixel(g,0x65bfd0,x+2,y+1,11,8);
+      ecoPixel(g,0xffedbd,x-10,y-7,3,3);ecoPixel(g,0xffedbd,x+7,y-7,3,3);return true;
+    }
+    if(type==='rabbit'){
+      ecoOval(g,shadow,x+2,y+8,30,8,.3);ecoPixel(g,0xe4d6c2,x-11,y-2,23,14);
+      ecoPixel(g,0xf0e5d5,x-7,y-9,15,12);ecoPixel(g,0xe4d6c2,x-7,y-23,5,16);
+      ecoPixel(g,0xe4d6c2,x+3,y-22,5,15);ecoPixel(g,0xf0b8b5,x-6,y-20,2,8);
+      ecoPixel(g,0xf0b8b5,x+4,y-19,2,7);ecoPixel(g,0x423c3a,x+4,y-7,2,2);
+      ecoPixel(g,0xf8eee0,x+10,y+1,6,6);return true;
+    }
+    if(type==='squirrel'){
+      ecoOval(g,shadow,x+2,y+8,29,8,.3);ecoPixel(g,0x9a6848,x-10,y-3,20,14);
+      ecoPixel(g,0xb77c52,x-5,y-12,13,12);ecoPixel(g,0x9a6848,x-7,y-17,5,7);
+      ecoPixel(g,0x9a6848,x+3,y-17,5,7);ecoPixel(g,0x6c493b,x+5,y-8,2,2);
+      ecoOval(g,0xb77c52,x+13,y-4,15,17);ecoPixel(g,0xd49a6a,x+10,y-9,8,6);return true;
+    }
+    if(type==='pond-fish'){
+      ecoOval(g,0x28677b,x,y+3,38,13,.5);ecoPixel(g,0x5eafae,x-13,y-2,25,10);
+      ecoPixel(g,0x9ed8c8,x-9,y-4,15,4);ecoPixel(g,0x3d7e89,x+10,y-2,10,10);
+      ecoPixel(g,0xffe7bd,x-8,y-1,3,3);ecoPixel(g,0x344448,x-7,y,2,2);return true;
+    }
+    if(type==='bird-nest'){
+      ecoOval(g,0x554032,x,y+2,32,13);ecoOval(g,0xa47a4d,x,y-1,27,10);
+      for(let i=0;i<5;i++)ecoPixel(g,0x6f4c36,x-13+i*6,y-5+(i%2)*3,8,3);
+      ecoPixel(g,0xf0d8a0,x-5,y-8,10,5);ecoPixel(g,0xc78e62,x-2,y-12,5,5);return true;
+    }
+    for(let i=0;i<7;i++){
+      const dx=(i%3)*8-8,dy=Math.floor(i/3)*6-6;
+      ecoPixel(g,0xf7df91,x+dx,y+dy,4,4,.3+(i%2)*.12);
+      ecoPixel(g,0xfff2bc,x+dx,y+dy,2,2,.7);
+    }
+    return true;
+  }
   return false;
 }
