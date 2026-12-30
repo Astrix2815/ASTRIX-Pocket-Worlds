@@ -139,6 +139,17 @@ The mocked contract tests verify request shapes and polling logic; a completed l
 provider task is separate evidence. The provider accounts may have their own default
 integrations outside this Gateway; the Gateway does not configure or revoke those
 account-level permissions. Remote work can consume provider quota or credits.
+
+### Transient Gemini overload handling
+
+The Gemini research agent and supervisor use the Agents SDK's model-call retry
+policy for HTTP `503 UNAVAILABLE` only. Each model call may be retried at most
+twice, with 1-second then 2-second exponential backoff. This does not switch to
+another provider or model and does not retry authentication, invalid-request,
+quota, or other HTTP errors. The SDK applies replay-safety checks to streamed
+requests; it does not replay a request after response output has started in a
+way that would make the replay unsafe, and safe retries repeat only the failed
+model call rather than re-running earlier completed specialist tools.
 The default wait budget is 240 seconds per provider, adjustable with the two remote
 timeout/poll environment variables described above.
 
