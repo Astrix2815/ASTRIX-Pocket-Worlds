@@ -93,9 +93,11 @@ These are real provider task runs, not model-name aliases or mocked replies:
   expires. No confirmation is ever auto-submitted.
 - OpenHands Cloud V1 final text is read from `MessageEvent.kind` and
   `llm_message.content` blocks, including the provider's array-like JSON object
-  form with sequential numeric keys. Private `reasoning_content` is never used as
-  the assistant report. An `execution_status=finished` with no public assistant
-  text is reported as `no_assistant_response`, never as a successful review.
+  form with sequential numeric keys. Some completed conversations instead emit an
+  agent `ActionEvent` with `tool_name=finish`; its public `action.message` is
+  parsed as the final answer. Private `reasoning_content` and `thought` fields
+  are never used. A finished conversation with no public final text is reported as
+  `no_assistant_response`, never as a successful review.
 - Remote specialists receive only bounded text arguments. The Gateway does not
   send a selected repository/branch or attach a source-control connector, browser,
   or write-capable tool. Integration-name trigger words are normalized before

@@ -347,8 +347,29 @@ def _openhands_report(events: list[Any]) -> str:
     for event in events:
         if not isinstance(event, dict):
             continue
-        # OpenHands Cloud V1 uses kind, not type, and llm_message, not message.
         event_kind = str(event.get("kind") or event.get("type") or "").lower()
+        event_source = str(event.get("source") or event.get("sender") or event.get("role") or "").lower()
+
+        # OpenHands may finish a turn with a FinishAction instead of an assistant
+        # MessageEvent. Its public final answer is action.message (a string).
+        # Never use ActionEvent.thought, reasoning_content, or other private fields.
+        if (
+            event_kind == "actionevent"
+            and event_source == "agent"
+            and str(event.get("tool_name") or "").lower() == "finish"
+        ):
+            action = event.get("action")
+            finish_message = (
+                action.get("message")
+                if isinstance(action, dict)
+                else None
+            )
+            report = _extract_text(finish_message)
+            if report:
+                reports.append(report)
+            continue
+
+        # OpenHands Cloud V1 MessageEvent uses kind, not type, and llm_message.
         if "message" not in event_kind:
             continue
         sender = str(event.get("source") or event.get("sender") or event.get("role") or "").lower()
