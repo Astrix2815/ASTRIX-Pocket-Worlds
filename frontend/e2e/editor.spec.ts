@@ -2896,7 +2896,7 @@ test('captures the nineteen daytime Nexus City interiors in the live scene',asyn
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
   await expect(page.locator('html')).toHaveAttribute('data-world-projection-mode','isometric');
   await expect(page.locator('html')).toHaveAttribute('data-world-projection-tile-size','64x32');
-  if(testInfo.project.name==='mobile-chromium')await expect(page.locator('#play-touch-controls')).toBeVisible();
+  if(testInfo.project.name==='mobile-chromium')await expect(page.locator('.play-touch-controls')).toBeVisible();
   else await expect(page.locator('#play-mode-button')).toBeVisible();
   for(const building of NEXUS_CITY_INTERIOR_RUNTIME_TARGETS.filter((item)=>item.id!=='city-building-observatory-09')){
     await openAndCaptureNexusCityInterior(page,testInfo,building);
