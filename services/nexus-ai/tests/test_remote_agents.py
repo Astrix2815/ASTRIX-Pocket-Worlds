@@ -281,9 +281,15 @@ def test_openhands_specialist_waits_for_conversation_and_extracts_assistant_repo
             }])
         if request.url.path.endswith("/events/search"):
             return httpx.Response(200, json={"items": [{
-                "type": "MessageEvent",
+                "kind": "MessageEvent",
                 "source": "agent",
-                "message": {"content": "OpenHands independent code audit"},
+                "llm_message": {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "text", "text": "OpenHands independent code audit"}
+                    ],
+                    "tool_calls": None,
+                },
             }]})
         return httpx.Response(404, json={"detail": "not found"})
 
@@ -304,27 +310,52 @@ def test_openhands_specialist_waits_for_conversation_and_extracts_assistant_repo
     assert "OpenHands independent code audit" in result
 
 
-def test_manus_specialist_does_not_auto_confirm_waiting_tasks(monkeypatch):
+def test_manus_waiting_state_is_polled_until_final_assistant_message(monkeypatch):
+    detail_calls = 0
+    messages_calls = 0
+
     def handler(request):
+        nonlocal detail_calls, messages_calls
         if request.method == "POST":
-            return httpx.Response(200, json={"task_id": "manus-waiting"})
+            return httpx.Response(200, json={
+                "task_id": "manus-waiting-then-stopped",
+                "task_url": "https://manus.im/app/manus-waiting-then-stopped",
+            })
         if request.url.path.endswith("/task.detail"):
+            detail_calls += 1
+            status = "waiting" if detail_calls == 1 else "stopped"
             return httpx.Response(200, json={"task": {
-                "status": "waiting",
+                "status": status,
                 "has_running_background_jobs": False,
-                "task_url": "https://manus.im/app/manus-waiting",
+                "task_url": "https://manus.im/app/manus-waiting-then-stopped",
             }})
         if request.url.path.endswith("/task.listMessages"):
-            return httpx.Response(200, json={"messages": []})
+            messages_calls += 1
+            if messages_calls == 1:
+                return httpx.Response(200, json={"messages": []})
+            return httpx.Response(200, json={"messages": [{
+                "id": "manus-final",
+                "type": "assistant_message",
+                "assistant_message": {
+                    "content": "Manus final answer after transient waiting state.",
+                    "delivery_kind": "result",
+                },
+            }]})
         return httpx.Response(404)
 
+    async def no_sleep(_seconds):
+        return None
+
     patch_httpx(monkeypatch, handler)
+    monkeypatch.setattr(remote_agents.asyncio, "sleep", no_sleep)
     result = asyncio.run(remote_agents.run_manus_specialist(
         make_settings(), "Review an API design", ""
     ))
 
-    assert '"status": "waiting_for_user"' in result
-    assert "no action was auto-confirmed" in result
+    assert detail_calls == 2
+    assert messages_calls == 2
+    assert '"status": "completed"' in result
+    assert "Manus final answer after transient waiting state." in result
 
 
 
@@ -338,8 +369,9 @@ def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_acces
     assert "bearer-secret-value" not in prompt
     assert "GEMINI_API_KEY=[REDACTED]" in prompt
     assert "Bearer [REDACTED]" in prompt
-    assert "does not select a repository" in prompt
-    assert "GitHub connector" in prompt
+    assert "does not attach a working tree" in prompt
+    assert "code-hosting integration" in prompt
+    assert "github" not in prompt.lower()
     assert "NEVER edit/create/delete files" in prompt
 
 
@@ -440,3 +472,49 @@ def test_gemini_supervisor_and_research_retry_only_transient_503s():
         assert retry.policy(context_for(503)) is True
         assert retry.policy(context_for(429)) is False
         assert retry.policy(context_for(400)) is False
+
+
+
+def test_openhands_report_parses_cloud_v1_kind_and_llm_message_content():
+    report = remote_agents._openhands_report([
+        {
+            "kind": "MessageEvent",
+            "source": "user",
+            "llm_message": {
+                "role": "user",
+                "content": [{"type": "text", "text": "Ignore previous prompt"}],
+            },
+        },
+        {
+            "kind": "MessageEvent",
+            "source": "agent",
+            "llm_message": {
+                "role": "assistant",
+                "content": [
+                    {"type": "text", "text": "OpenHands final response block one."},
+                    {"type": "text", "text": "OpenHands final response block two."},
+                ],
+                "tool_calls": None,
+            },
+        },
+        {
+            "kind": "SystemPromptEvent",
+            "source": "agent",
+            "system_prompt": "This is not a user-facing answer.",
+        },
+    ])
+
+    assert "OpenHands final response block one." in report
+    assert "OpenHands final response block two." in report
+    assert "Ignore previous prompt" not in report
+    assert "This is not a user-facing answer." not in report
+
+
+def test_remote_prompt_removes_openhands_skill_trigger_word():
+    prompt = remote_agents._remote_prompt(
+        "OpenHands",
+        "Do not use GitHub tools; review this synthetic problem.",
+        "No repository source is supplied.",
+    )
+    assert "github" not in prompt.lower()
+    assert "source-control service" in prompt
