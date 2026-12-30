@@ -123,20 +123,86 @@ function migrateLegacyFarmState(inventory) {
   };
 }
 
+const WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION = 2;
+const WORLD_CLOCK_SERVER_MAX_TICK_GAP_MS = 10_000;
+const WORLD_CLOCK_SERVER_UTC_OFFSET_MS = 420 * 60_000;
+
 function isValidWorldClockState(value) {
   if (!isPlainObject(value) ||
-      Object.keys(value).some((key) =>
-        key !== "schemaVersion" && key !== "worldTimeMs" &&
-        key !== "realMsRemainder" && key !== "paused") ||
-      value.schemaVersion !== 1 ||
       !Number.isSafeInteger(value.worldTimeMs) ||
       Math.abs(value.worldTimeMs) > 8_640_000_000_000_000 ||
       !Number.isSafeInteger(value.realMsRemainder) ||
       value.realMsRemainder < 0 || value.realMsRemainder >= 1_000 ||
-      typeof value.paused !== "boolean") {
-    return false;
+      typeof value.paused !== "boolean") return false;
+
+  if (value.schemaVersion === 1) {
+    return Object.keys(value).every((key) =>
+      ["schemaVersion", "worldTimeMs", "realMsRemainder", "paused"].includes(key));
   }
-  return true;
+  return value.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION &&
+    Object.keys(value).every((key) =>
+      ["schemaVersion", "worldTimeMs", "realMsRemainder", "paused", "serverSyncAt"].includes(key)) &&
+    (value.serverSyncAt === null ||
+      (typeof value.serverSyncAt === "string" &&
+       Number.isFinite(Date.parse(value.serverSyncAt)) &&
+       new Date(value.serverSyncAt).toISOString() === value.serverSyncAt));
+}
+
+function migrateWorldClockForServer(value) {
+  if (!isValidWorldClockState(value)) return null;
+  if (value.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION) return { ...value };
+  return {
+    schemaVersion: WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION,
+    worldTimeMs: value.worldTimeMs,
+    realMsRemainder: value.realMsRemainder,
+    paused: value.paused,
+    serverSyncAt: null
+  };
+}
+
+function advanceServerWorldClock(clock, now) {
+  const nowMs = now.getTime();
+  const lastSyncMs = clock.serverSyncAt === null ? null : Date.parse(clock.serverSyncAt);
+  if (clock.paused || lastSyncMs === null || !Number.isFinite(lastSyncMs) || nowMs <= lastSyncMs) {
+    return { ...clock, serverSyncAt: now.toISOString() };
+  }
+
+  // No offline catch-up: even a long disconnect can advance at most 10 real seconds.
+  const boundedElapsed = Math.min(WORLD_CLOCK_SERVER_MAX_TICK_GAP_MS, nowMs - lastSyncMs);
+  const accumulated = clock.realMsRemainder + boundedElapsed;
+  const wholeSeconds = Math.floor(accumulated / 1_000);
+  const remainder = accumulated % 1_000;
+  const worldTimeMs = clock.worldTimeMs + wholeSeconds * 60_000;
+  if (!Number.isSafeInteger(worldTimeMs) || Math.abs(worldTimeMs) > 8_640_000_000_000_000) {
+    throw new RangeError("World clock advanced outside the supported calendar range.");
+  }
+  return {
+    ...clock,
+    worldTimeMs,
+    realMsRemainder: remainder,
+    serverSyncAt: now.toISOString()
+  };
+}
+
+function sleepServerWorldClock(clock, now) {
+  const townWallTime = new Date(clock.worldTimeMs + WORLD_CLOCK_SERVER_UTC_OFFSET_MS);
+  townWallTime.setUTCHours(6, 0, 0, 0);
+  townWallTime.setUTCDate(townWallTime.getUTCDate() + 1);
+  return {
+    ...clock,
+    worldTimeMs: townWallTime.getTime() - WORLD_CLOCK_SERVER_UTC_OFFSET_MS,
+    realMsRemainder: 0,
+    paused: false,
+    serverSyncAt: now.toISOString()
+  };
+}
+
+function isWorldClockV1ToV2Migration(current, next) {
+  return isPlainObject(current) && current.schemaVersion === 1 &&
+    isPlainObject(next) && next.schemaVersion === WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION &&
+    current.worldTimeMs === next.worldTimeMs &&
+    current.realMsRemainder === next.realMsRemainder &&
+    current.paused === next.paused && next.serverSyncAt === null;
 }
 
 const PLAYER_CHARACTER_ID_PATTERN = /^player_character_[0-9a-f]{16}$/;
@@ -587,7 +653,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
         !sameJsonValue(getNexusSkillProgress(currentDocument.worldSystems), getNexusSkillProgress(nextDocument.worldSystems)) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
-          !sameJsonValue(currentDocument.worldClock, nextDocument.worldClock)) {
+          !(sameJsonValue(currentDocument.worldClock, nextDocument.worldClock) || isWorldClockV1ToV2Migration(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
         ok: false,
         code: "PLAYER_SAVE_ECONOMY_SERVER_MANAGED",
@@ -1005,7 +1071,7 @@ const CITY_COIN_LIMIT = 2_000_000_000;
 const CITY_UTC_OFFSET_MINUTES = 420;
 
 function cityDayKey(now) {
-  return new Date(now.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
+  return new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
 }
 
 function cityDailyKey(kind, now, buildingId, interactionId) {
@@ -1039,7 +1105,7 @@ function upgradeNexusWorldSystemsForSkills(value) {
   };
 }
 
-function getNexusSkillAward(action, now, previousPlantedDay) {
+function getNexusSkillAward(action, townNow, previousPlantedDay) {
   const day = cityDayKey(now);
   if (action.action === "city-gather" && typeof action.buildingId === "string" && typeof action.interactionId === "string") {
     return { skillId: "foraging", xp: 20, actionId: "foraging:gather:" + day + ":" + action.buildingId + ":" + action.interactionId };
@@ -1190,6 +1256,15 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   const estate = next.estate;
   const items = next.inventory.items;
   const previousPlantedDay = next.farm?.planters?.[CITY_GARDEN_PLANTER_ID]?.plantedDay ?? null;
+  const townNow = next.schemaVersion === 8 && isValidWorldClockState(next.worldClock)
+    ? new Date(next.worldClock.worldTimeMs)
+    : now;
+  const clockDependentActions = new Set(["city-gather", "city-order", "city-festival", "city-crop", "city-craft"]);
+  if (clockDependentActions.has(action.action) &&
+      (!next.worldClock || next.worldClock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+       next.worldClock.paused || next.worldClock.serverSyncAt === null)) {
+    return estateFailure("WORLD_CLOCK_SYNC_REQUIRED", "Resume and synchronize the town clock before this activity.", 409);
+  }
 
   if (action.action === "buy-plot") {
     if (typeof action.plotId !== "string" ||
@@ -1274,7 +1349,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!drops) {
       return estateFailure("CITY_GATHER_NOT_FOUND", "This gathering spot is not available.", 400);
     }
-    const key = cityDailyKey("gather", now, buildingId, interactionId);
+    const key = cityDailyKey("gather", townNow, buildingId, interactionId);
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_GATHER_ALREADY_COLLECTED", "You have already gathered from this spot today.");
     }
@@ -1347,7 +1422,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     if (!order || order.buildingId !== action.buildingId || order.interactionId !== action.interactionId) {
       return estateFailure("CITY_ORDER_NOT_FOUND", "This town order is not available here.", 400);
     }
-    const key = "nexus-city:order:" + cityDayKey(now) + ":" + action.orderId;
+    const key = "nexus-city:order:" + cityDayKey(townNow) + ":" + action.orderId;
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_ORDER_ALREADY_COMPLETE", "This order is already complete for today.");
     }
@@ -1405,7 +1480,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
         hour < festival.startHour || hour >= festival.endHour) {
       return estateFailure("CITY_FESTIVAL_CLOSED", "This festival activity is not open right now.");
     }
-    const key = "nexus-city:festival:" + cityDayKey(now) + ":" + festivalId;
+    const key = "nexus-city:festival:" + cityDayKey(townNow) + ":" + festivalId;
     if (next.inventory.harvestedNodes.includes(key)) {
       return estateFailure("CITY_FESTIVAL_ALREADY_CLAIMED", "Today’s festival gift has already been claimed.");
     }
@@ -1422,7 +1497,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
         !["plant", "water", "harvest"].includes(action.step)) {
       return estateFailure("CITY_PLANTER_NOT_FOUND", "This planter is not available.", 400);
     }
-    const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, now);
+    const failure = applyCityPlanterStep(next.farm, next.inventory, action.step, townNow);
     if (failure) return failure;
   } else {
     return estateFailure("INVALID_ESTATE_ACTION", "Choose a valid estate action.", 400);
@@ -1460,6 +1535,99 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       })[action.step]
     })[action.action]
   };
+}
+
+async function handlePlayerWorldClockAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const action = body?.action;
+  if (!exactKeys(body, ["expectedVersion", "action"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      !exactKeys(action, ["type"]) ||
+      !["resume", "tick", "pause", "sleep"].includes(action.type)) {
+    return json({ error: "A valid versioned WorldClock action is required.", code: "INVALID_WORLD_CLOCK_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before synchronizing the town clock.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before updating the town clock.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const validated = validatePlayerSaveDocument(rows[0].document);
+  if (!validated.ok || rows[0].document.schemaVersion !== 8) {
+    return json({ error: "Upgrade your Player Save to v8 before synchronizing the town clock.", code: "PLAYER_SAVE_UPGRADE_REQUIRED" }, 409);
+  }
+  const next = JSON.parse(validated.serialized);
+  let clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock) return json({ error: "The saved town clock is invalid.", code: "INVALID_WORLD_CLOCK" }, 409);
+  const now = dependencies.now?.() ?? new Date();
+
+  if (action.type === "resume") {
+    clock = { ...clock, paused: false, serverSyncAt: now.toISOString() };
+  } else if (action.type === "tick") {
+    if (clock.paused) return json({ error: "The town clock is paused.", code: "WORLD_CLOCK_PAUSED" }, 409);
+    clock = advanceServerWorldClock(clock, now);
+  } else if (action.type === "pause") {
+    clock = advanceServerWorldClock(clock, now);
+    clock = { ...clock, paused: true, serverSyncAt: now.toISOString() };
+  } else if (action.type === "sleep") {
+    if (clock.paused) return json({ error: "Resume the town clock before sleeping.", code: "WORLD_CLOCK_PAUSED" }, 409);
+    clock = advanceServerWorldClock(clock, now);
+    clock = sleepServerWorldClock(clock, now);
+  }
+
+  next.worldClock = clock;
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return json({ error: nextValidation.message, code: "INVALID_PLAYER_SAVE" }, 500);
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [nextValidation.serialized, ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before trying again.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: JSON.parse(nextValidation.serialized),
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    message: ({
+      resume: "Town clock resumed.",
+      tick: "Town clock synchronized.",
+      pause: "Town clock paused.",
+      sleep: "You rested until the next town morning."
+    })[action.type]
+  });
 }
 
 async function handlePlayerEstateAction(request, sql, ownerId, dependencies = {}) {
@@ -1559,10 +1727,20 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/world-clock") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerWorldClockAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not synchronize the online town clock. The previous Player Save was preserved.", code: "WORLD_CLOCK_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/estate") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
