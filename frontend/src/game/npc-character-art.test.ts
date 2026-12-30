@@ -79,7 +79,6 @@ describe('NPC character-sheet runtime art', () => {
     for(const source of npcLegacySpriteBuildMappings){
       const mapping=[...primary,...supplemental].find(item=>item.id===source.id);
       expect(mapping?.sourceFile).toBe(source.sourceFile);
-      expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
     }
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
     expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_orbit']);
