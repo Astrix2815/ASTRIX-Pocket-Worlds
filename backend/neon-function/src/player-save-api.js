@@ -607,6 +607,14 @@ function isDefaultNexusSkillProgress(worldSystems) {
 }
 
 function validateInitialPlayerSaveEconomy(document) {
+  if (document.schemaVersion === 8 &&
+      !sameJsonValue(document.friendAdventure, DEFAULT_PLAYER_FRIEND_ADVENTURE)) {
+    return {
+      ok: false,
+      code: "PLAYER_SAVE_INITIAL_SOCIAL_MISMATCH",
+      message: "A new cloud save must start with server-defined friendship and gift balances. Existing offline social rewards cannot be imported into an online account."
+    };
+  }
   if (document.schemaVersion === 2) return { ok: true };
   if (document.schemaVersion === 3 &&
       sameJsonValue(document.inventory, DEFAULT_PLAYER_INVENTORY)) {
@@ -653,6 +661,8 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
         !sameJsonValue(currentDocument.inventory, nextDocument.inventory) ||
         !sameJsonValue(currentDocument.farm, nextDocument.farm) ||
         !sameJsonValue(getNexusSkillProgress(currentDocument.worldSystems), getNexusSkillProgress(nextDocument.worldSystems)) ||
+        (currentVersion === 8 && nextVersion === 8 &&
+          !sameJsonValue(currentDocument.friendAdventure, nextDocument.friendAdventure)) ||
         ((currentVersion === 6 && nextVersion >= 7) || (currentVersion >= 7 && nextVersion >= 8)) &&
           !(sameJsonValue(currentDocument.worldClock, nextDocument.worldClock) || isWorldClockV1ToV2Migration(currentDocument.worldClock, nextDocument.worldClock))) {
       return {
@@ -721,6 +731,43 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 }
 
 const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
+const DEFAULT_PLAYER_FRIEND_ADVENTURE = Object.freeze({
+  schemaVersion: 4,
+  seeds: 8,
+  activeQuest: null,
+  completedQuestIds: [],
+  friendship: {},
+  repliesUsed: {},
+  giftsGiven: 0,
+  dailyInteractions: { townDate: null, repliesUsed: {}, giftedFriendIds: [] }
+});
+const SOCIAL_RESIDENT_IDS = Object.freeze([
+  "npc_mira", "npc_pip", "npc_mochi", "npc_lumi", "npc_fern", "npc_bram", "npc_nori", "npc_tofu",
+  "npc_kiko", "npc_puddle", "npc_wisp", "npc_sunny", "npc_biscuit", "npc_pebble", "npc_berry", "npc_clover",
+  "npc_miso", "npc_button", "npc_sprout", "npc_bubbles", "npc_comet", "npc_maple", "npc_cocoa", "npc_daisy",
+  "npc_socks", "npc_marsh", "npc_tinsel", "npc_ginger", "npc_peko", "npc_soda", "npc_lilac", "npc_oreo",
+  "npc_moonie", "npc_rusty", "npc_poppy", "npc_sprinkles", "npc_kiwi", "npc_snowdrop", "npc_taffy", "npc_rocket",
+  "npc_mint", "npc_doodle", "npc_pancake", "npc_ripple", "npc_fable", "npc_coral", "npc_waffle", "npc_finch",
+  "npc_ember", "npc_mallow", "npc_sushi", "npc_tulip", "npc_zuzu", "npc_bean", "npc_captain", "npc_locket",
+  "npc_fizz", "npc_sable", "npc_momo", "npc_peep", "npc_acorn", "npc_moth", "npc_bloop", "npc_kumo",
+  "npc_aster", "npc_velvet", "npc_saffron", "npc_quill", "npc_iris", "npc_orbit", "npc_marina", "npc_thistle",
+  "npc_cinder", "npc_postmark", "npc_echo", "npc_fennel", "npc_sol", "npc_mistral", "npc_peri", "npc_emberly"
+]);
+const SOCIAL_GIFTS = Object.freeze([
+  { id: "pressed-flower", label: "Pressed-flower bookmark", cost: 2 },
+  { id: "berry-tart", label: "Cloudberry tart", cost: 2 },
+  { id: "polished-stone", label: "Polished lucky stone", cost: 2 },
+  { id: "star-charm", label: "Tiny star charm", cost: 2 },
+  { id: "clockwork-toy", label: "Wind-up toy", cost: 2 },
+  { id: "warm-tea", label: "Warm mint tea", cost: 2 },
+  { id: "sea-shell", label: "Shimmering seashell", cost: 2 },
+  { id: "soft-plush", label: "Cloud-soft plush", cost: 2 }
+]);
+const SOCIAL_REPLY_COPY = Object.freeze({
+  listen: "You gave them time to finish their story. They seem glad you listened.",
+  cheer: "You shared a little encouragement. Their shoulders look lighter already.",
+  joke: "You shared a small joke. The two of you end up laughing together."
+});
 const FRIEND_ADVENTURE_MAX_RESIDENTS = 128;
 
 function isCanonicalFriendTownDate(value) {
@@ -1540,6 +1587,219 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   };
 }
 
+function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
+  if (currentDocument?.schemaVersion !== 8 || nextDocument?.schemaVersion !== 8 ||
+      !isValidFriendAdventureV4(currentDocument.friendAdventure) ||
+      !isValidFriendAdventureV4(nextDocument.friendAdventure)) return nextDocument;
+
+  const currentSocial = currentDocument.friendAdventure;
+  const next = structuredClone(nextDocument);
+  next.friendAdventure = {
+    ...next.friendAdventure,
+    seeds: currentSocial.seeds,
+    activeQuest: currentSocial.activeQuest,
+    completedQuestIds: [...currentSocial.completedQuestIds],
+    friendship: { ...currentSocial.friendship },
+    repliesUsed: structuredClone(currentSocial.repliesUsed),
+    giftsGiven: currentSocial.giftsGiven,
+    dailyInteractions: structuredClone(currentSocial.dailyInteractions)
+  };
+
+  const residentIds = new Set([
+    ...Object.keys(currentSocial.friendship),
+    ...Object.keys(currentDocument.npcChat?.conversations ?? {}),
+    ...Object.keys(next.npcChat?.conversations ?? {})
+  ]);
+  for (const residentId of residentIds) {
+    const currentBond = currentSocial.friendship[residentId] ?? 0;
+    const currentRapport = currentDocument.npcChat?.conversations?.[residentId]?.rapport ?? 0;
+    const canonicalBond = Math.min(20, Math.max(currentBond, currentRapport));
+    if (Object.prototype.hasOwnProperty.call(next.friendAdventure.friendship, residentId) || canonicalBond > 0) {
+      next.friendAdventure.friendship[residentId] = canonicalBond;
+    }
+    const conversation = next.npcChat?.conversations?.[residentId];
+    if (conversation) conversation.rapport = canonicalBond;
+  }
+  return next;
+}
+
+function applyPlayerSocialAction(document, action, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
+  }
+  if (!isPlainObject(action) || !["gift", "reply"].includes(action.type) ||
+      !SOCIAL_RESIDENT_IDS.includes(action.residentId)) {
+    return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
+  }
+
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before visiting residents online." };
+  }
+  const socialNow = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(socialNow.worldTimeMs));
+  next.worldClock = socialNow;
+  const state = next.friendAdventure;
+  const currentDaily = state.dailyInteractions.townDate === townDate
+    ? state.dailyInteractions
+    : { townDate, repliesUsed: {}, giftedFriendIds: [] };
+  const friendship = { ...state.friendship };
+  const dailyReplies = { ...currentDaily.repliesUsed };
+  let seeds = state.seeds;
+  let giftsGiven = state.giftsGiven;
+  let message = "Resident interaction saved.";
+  let bondGain = 0;
+
+  if (action.type === "gift") {
+    const gift = typeof action.giftId === "string"
+      ? SOCIAL_GIFTS.find((item) => item.id === action.giftId)
+      : undefined;
+    if (!gift || Object.keys(action).some((key) => !["type", "residentId", "giftId"].includes(key))) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_GIFT", message: "Choose a valid friend and gift." };
+    }
+    if (currentDaily.giftedFriendIds.includes(action.residentId)) {
+      return { ok: false, status: 409, code: "FRIEND_GIFT_ALREADY_GIVEN", message: "You have already given this resident a gift today." };
+    }
+    if (seeds < gift.cost) {
+      return { ok: false, status: 409, code: "NOT_ENOUGH_STAR_SEEDS", message: "You need 2 Star Seeds to give this gift." };
+    }
+    const residentIndex = SOCIAL_RESIDENT_IDS.indexOf(action.residentId);
+    const favoriteGift = SOCIAL_GIFTS[residentIndex % SOCIAL_GIFTS.length];
+    const dislikedGift = SOCIAL_GIFTS[(residentIndex + 4) % SOCIAL_GIFTS.length];
+    bondGain = gift.id === favoriteGift.id ? 2 : gift.id === dislikedGift.id ? 0 : 1;
+    const nextBond = Math.min(20, (friendship[action.residentId] ?? 0) + bondGain);
+    if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || nextBond > 0) {
+      friendship[action.residentId] = nextBond;
+    }
+    seeds -= gift.cost;
+    giftsGiven = Math.min(10_000, giftsGiven + 1);
+    message = bondGain === 0
+      ? "Gift given. This resident appreciates the thought."
+      : bondGain === 2 ? "Gift given. This was one of their favorite gifts!"
+        : "Gift given. This resident liked the gift.";
+    next.friendAdventure = {
+      ...state, seeds, giftsGiven, friendship,
+      dailyInteractions: { ...currentDaily, giftedFriendIds: [...currentDaily.giftedFriendIds, action.residentId] }
+    };
+  } else {
+    const reply = typeof action.replyId === "string" ? action.replyId : "";
+    if (!FRIEND_ADVENTURE_REPLY_IDS.has(reply) ||
+        Object.keys(action).some((key) => !["type", "residentId", "replyId"].includes(key))) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_REPLY", message: "Choose a valid reply." };
+    }
+    const usedToday = currentDaily.repliesUsed[action.residentId] ?? [];
+    if (usedToday.includes(reply)) {
+      return { ok: false, status: 409, code: "FRIEND_REPLY_ALREADY_USED", message: "You have already shared that kind of reply today." };
+    }
+    bondGain = 1;
+    const nextBond = Math.min(20, (friendship[action.residentId] ?? 0) + bondGain);
+    if (Object.prototype.hasOwnProperty.call(friendship, action.residentId) || nextBond > 0) {
+      friendship[action.residentId] = nextBond;
+    }
+    const lifetime = { ...state.repliesUsed };
+    const lifetimeReplies = lifetime[action.residentId] ?? [];
+    if (!lifetimeReplies.includes(reply)) lifetime[action.residentId] = [...lifetimeReplies, reply];
+    dailyReplies[action.residentId] = [...usedToday, reply];
+    next.friendAdventure = {
+      ...state,
+      friendship,
+      repliesUsed: lifetime,
+      dailyInteractions: { ...currentDaily, repliesUsed: dailyReplies }
+    };
+    message = SOCIAL_REPLY_COPY[reply];
+  }
+
+  // Friend Adventure is canonical; NPC Chat's rapport is a compatibility projection.
+  const conversation = next.npcChat.conversations[action.residentId];
+  const canonicalBond = next.friendAdventure.friendship[action.residentId] ?? 0;
+  if (conversation) {
+    next.npcChat = {
+      ...next.npcChat,
+      conversations: {
+        ...next.npcChat.conversations,
+        [action.residentId]: { ...conversation, rapport: canonicalBond }
+      }
+    };
+  }
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: nextValidation.message };
+  return {
+    ok: true,
+    document: JSON.parse(nextValidation.serialized),
+    message,
+    townDate,
+    bondGain
+  };
+}
+
+async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  if (!exactKeys(body, ["expectedVersion", "action"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 || !isPlainObject(body.action)) {
+    return json({ error: "A valid versioned resident action is required.", code: "INVALID_SOCIAL_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before interacting with residents online.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before interacting with residents.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = applyPlayerSocialAction(rows[0].document, body.action, dependencies.now?.() ?? new Date());
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  const validated = validatePlayerSaveDocument(applied.document);
+  if (!validated.ok) return json({ error: validated.message, code: "INVALID_PLAYER_SAVE" }, 500);
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [validated.serialized, ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before trying again.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    message: applied.message,
+    townDate: applied.townDate,
+    bondGain: applied.bondGain
+  });
+}
+
 async function handlePlayerWorldClockAction(request, sql, ownerId, dependencies = {}) {
   if (request.method.toUpperCase() !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
@@ -1730,11 +1990,21 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
-  if (url.pathname === "/api/player-save/world-clock") {
+  if (url.pathname === "/api/player-save/social") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerSocialAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not save this resident interaction. Your previous Player Save was preserved.", code: "SOCIAL_API_UNAVAILABLE" }, 503);
+    }
+  }
+    if (url.pathname === "/api/player-save/world-clock") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
     const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
@@ -1797,6 +2067,7 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
       code: "INVALID_PLAYER_SAVE"
     }, 400);
 
+    let serializedForWrite = validated.serialized;
     if (body.expectedVersion === 0) {
       const initialEconomy = validateInitialPlayerSaveEconomy(body.document);
       if (!initialEconomy.ok) {
@@ -1821,9 +2092,16 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         }, 409);
       }
 
-      // Every generic cloud write is versioned and schema-aware. Economy
-      // fields remain server-managed across v2/v3 migration and after v4 exists.
-      const transition = validatePlayerSaveEconomyTransition(current.document, body.document);
+      // Social rewards and resident bonds are only changed by server-authored
+      // actions. Generic uploads may keep conversation text, but cannot mint
+      // Star Seeds, gifts, replies or friendship; rapport remains a projection.
+      const protectedDocument = preserveServerManagedSocialProgress(current.document, body.document);
+      const protectedValidation = validatePlayerSaveDocument(protectedDocument);
+      if (!protectedValidation.ok) {
+        return json({ error: protectedValidation.message, code: "INVALID_PLAYER_SAVE" }, 400);
+      }
+      serializedForWrite = protectedValidation.serialized;
+      const transition = validatePlayerSaveEconomyTransition(current.document, protectedDocument);
       if (!transition.ok) {
         return json({
           error: transition.message ?? "This Player Save schema transition is not allowed.",
@@ -1845,14 +2123,14 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
         "VALUES (?, ?::jsonb, 1) " +
         "ON CONFLICT (owner_id) DO NOTHING " +
         "RETURNING version, updated_at",
-        [user.sub, validated.serialized])
+        [user.sub, serializedForWrite])
       : await run(sql,
         "UPDATE pocket_player_saves SET document = ?::jsonb, " +
         "version = version + 1, " +
         "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
         "WHERE owner_id = ? AND version = ? " +
         "RETURNING version, updated_at",
-        [validated.serialized, user.sub, body.expectedVersion]);
+        [serializedForWrite, user.sub, body.expectedVersion]);
     if (rows[0]) {
       return json({
         ok: true,
