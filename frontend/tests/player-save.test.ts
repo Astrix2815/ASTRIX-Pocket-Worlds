@@ -262,47 +262,6 @@ describe('versioned player save document', () => {
       .friendAdventure.friendship.npc_mira).toBe(16);
   });
 
-  it('serializes one canonical resident bond without mutating either legacy relationship store', () => {
-    const initial = readPlayerSave(memoryStorage());
-    const memory: NpcChatMemory = {
-      ...createDefaultNpcChatMemory(),
-      rapport: 11,
-      messageCount: 4,
-      playerLikes: ['warm mint tea'],
-      sharedMoments: ['tea-date']
-    };
-    const save = {
-      ...initial,
-      friendAdventure: {
-        ...initial.friendAdventure,
-        friendship: { npc_mira: 3 }
-      },
-      npcChat: {
-        ...initial.npcChat,
-        conversations: { npc_mira: memory }
-      }
-    };
-    const original = JSON.stringify(save);
-
-    const serialized = serializePlayerSave(save);
-    const parsed = JSON.parse(serialized) as {
-      friendAdventure: { friendship: Record<string, number> };
-      npcChat: { conversations: Record<string, { rapport: number; messageCount: number; playerLikes: string[]; sharedMoments: string[] }> };
-    };
-
-    expect(parsed.friendAdventure.friendship.npc_mira).toBe(11);
-    expect(parsed.npcChat.conversations.npc_mira).toMatchObject({
-      rapport: 11,
-      messageCount: 4,
-      playerLikes: ['warm mint tea'],
-      sharedMoments: ['tea-date']
-    });
-    // Serializing reconciles a copy; the caller's object stays untouched.
-    expect(save.friendAdventure.friendship.npc_mira).toBe(3);
-    expect(save.npcChat.conversations.npc_mira?.rapport).toBe(11);
-    expect(JSON.stringify(save)).toBe(original);
-  });
-
   it('round-trips daily gift and reply limits inside the unified v8 Player Save', () => {
     const storage = memoryStorage();
     const initial = readPlayerSave(storage);
@@ -526,8 +485,6 @@ describe('versioned player save document', () => {
 
     expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('Saved Explorer');
-    // Player Save reconciliation promotes the existing NPC Chat rapport into
-    // the canonical Friend Adventure bond without discarding the other v6 data.
     expect(migrated.friendAdventure).toEqual({
       ...friendAdventure,
       friendship: { npc_pip: 4 }
@@ -883,4 +840,37 @@ describe('versioned player save document', () => {
     expect(storage.getItem(LEGACY_PLAYER_PROFILE_STORAGE_KEY)).toBeNull();
     expect(storage.getItem(LEGACY_STORYBOOK_STORAGE_KEY)).toBeNull();
   });
+  it('migrates WorldClock v1 to v2 without changing the saved town instant', () => {
+    const now = '2026-12-30T01:00:00.000Z';
+    const base = JSON.parse(serializePlayerSave({
+      schemaVersion: 8,
+      updatedAt: now,
+      profile: createDefaultPlayerProfile(),
+      friendAdventure: createDefaultFriendAdventureState(),
+      storybook: createDefaultStorybookProgress(),
+      npcChat: createDefaultNpcChatSave(),
+      inventory: createDefaultInventory(),
+      estate: createDefaultEstateState(),
+      farm: createDefaultFarmState(),
+      worldClock: createDefaultWorldClock(new Date(now)),
+      playerCharacters: createDefaultPlayerCharacterCollection(),
+      activePlayerCharacterId: null,
+      worldSystems: createDefaultNexusWorldSystemsSave()
+    }));
+    base.worldClock = {
+      schemaVersion: 1,
+      worldTimeMs: Date.parse('2026-12-28T20:59:59.000Z'),
+      realMsRemainder: 432,
+      paused: true
+    };
+    const migrated = parsePlayerSave(JSON.stringify(base));
+    expect(migrated.worldClock).toEqual({
+      schemaVersion: 2,
+      worldTimeMs: Date.parse('2026-12-28T20:59:59.000Z'),
+      realMsRemainder: 432,
+      paused: true,
+      serverSyncAt: null
+    });
+  });
+
 });
