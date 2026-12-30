@@ -58,17 +58,24 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     type.includes('reed')||type.includes('cattail')?ECOSYSTEM_PALETTES.reed:
     type.includes('moss')||type.includes('stone')?ECOSYSTEM_PALETTES.moss:
     type.includes('herb')?ECOSYSTEM_PALETTES.herb:ECOSYSTEM_PALETTES.fern;
+  const seasonalBotanical=['fern','herb-patch','wildflower-island','flower-bed','clover-patch','berry-bush','shrub','mushroom-cluster','reeds','cattails','mossy-stone','fallen-log','lily-pad'].includes(type);
+  const seasonPalette: EcosystemPalette = season==='autumn'
+    ? {shade:0x66503a,base:0xa66f43,light:0xd9a45f,accent:0xc76f55}
+    : season==='spring'
+      ? {shade:0x385a42,base:0x6fa85d,light:0xc3d98b,accent:0xe7a8b6}
+      : {shade:0x31563d,base:0x548b55,light:0xa7c978,accent:0xd8df9a};
+  const seasonalPalette = season==='winter' ? p : seasonalBotanical ? seasonPalette : p;
   const shadow=0x293c32;
   const ground=()=>ecoOval(g,shadow,x+2,y+9,34,11,.28);
   if(['fern','herb-patch','wildflower-island','flower-bed','clover-patch','berry-bush','shrub','mushroom-cluster','reeds','cattails','mossy-stone','fallen-log','lily-pad'].includes(type)){
     ground();
     if(type==='fallen-log'){
       ecoPixel(g,0x543f31,x-22,y-3,44,12);ecoPixel(g,0x8a6443,x-18,y-5,35,5);ecoPixel(g,0x3a302b,x+14,y-2,8,9);
-      ecoPixel(g,p.light,x-10,y-4,12,2);ecoPixel(g,0x6c5039,x-15,y-1,5,2);ecoPixel(g,0x6c5039,x+5,y+2,7,2);ecoPixel(g,0x3a302b,x-19,y-3,3,4);ecoPixel(g,0x3a302b,x+18,y-1,3,4);ecoPixel(g,0x755239,x-8,y+4,6,2);ecoPixel(g,0x755239,x+2,y+4,6,2);ecoPixel(g,0xb58a5a,x-2,y-6,4,2);ecoPixel(g,0x49372e,x+22,y+1,4,4);ecoPixel(g,0x49372e,x-24,y+1,4,4);return true;
+      ecoPixel(g,seasonalPalette.light,x-10,y-4,12,2);ecoPixel(g,0x6c5039,x-15,y-1,5,2);ecoPixel(g,0x6c5039,x+5,y+2,7,2);ecoPixel(g,0x3a302b,x-19,y-3,3,4);ecoPixel(g,0x3a302b,x+18,y-1,3,4);ecoPixel(g,0x755239,x-8,y+4,6,2);ecoPixel(g,0x755239,x+2,y+4,6,2);ecoPixel(g,0xb58a5a,x-2,y-6,4,2);ecoPixel(g,0x49372e,x+22,y+1,4,4);ecoPixel(g,0x49372e,x-24,y+1,4,4);return true;
     }
     if(type==='mossy-stone'){
-      ecoPixel(g,0x626b60,x-18,y-9,36,18);ecoPixel(g,0x9ba58b,x-12,y-9,24,8);ecoPixel(g,p.base,x-13,y-12,23,5);
-      ecoPixel(g,p.light,x-8,y-12,8,2);return true;
+      ecoPixel(g,0x626b60,x-18,y-9,36,18);ecoPixel(g,0x9ba58b,x-12,y-9,24,8);ecoPixel(g,seasonalPalette.base,x-13,y-12,23,5);
+      ecoPixel(g,seasonalPalette.light,x-8,y-12,8,2);return true;
     }
     if(type==='lily-pad'){
       ecoOval(g,0x367d75,x,y,34,15,.95);ecoPixel(g,0x9cc58a,x-4,y-5,10,2);ecoPixel(g,0xd4e6b0,x+7,y-2,8,2);
@@ -78,32 +85,32 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
       for(let i=0;i<3;i++){const dx=-12+i*12,dy=(i%2)*3;ecoPixel(g,0xe9d7b5,x+dx,y+dy-8,7,8);ecoPixel(g,0x986b62,x+dx-3,y+dy-12,13,5);ecoPixel(g,0xf0b7a7,x+dx,y+dy-12,4,2);}return true;
     }
     if(type==='berry-bush'){
-      ecoOval(g,p.shade,x,y-3,38,24);ecoOval(g,p.base,x-3,y-7,30,19);
+      ecoOval(g,seasonalPalette.shade,x,y-3,38,24);ecoOval(g,seasonalPalette.base,x-3,y-7,30,19);
       for(let i=0;i<7;i++){const bx=x-14+(i*13)%29,by=y-12+(i*7)%14;ecoPixel(g,0xb95c72,bx,by,5,5);ecoPixel(g,0xf0b7b5,bx,by,2,2);}return true;
     }
     if(type==='shrub'){
-      const spread=hash%4, crownWidth=24+spread*4, crownHeight=15+(spread%3)*2;ecoOval(g,p.shade,x,y-2,42,25);ecoOval(g,p.base,x-8+spread*4,y-7,crownWidth,crownHeight);ecoOval(g,p.light,x-13+spread*5,y-11,13+(spread%2)*4,6,.7);ecoPixel(g,p.accent,x-16+(hash%17),y-5,3,3,.9);ecoPixel(g,p.light,x+5-(hash%13),y-9,3,3,.8);ecoPixel(g,p.base,x-19+(spread*8),y-1,5,4);return true;
+      const spread=hash%4, crownWidth=24+spread*4, crownHeight=15+(spread%3)*2;ecoOval(g,seasonalPalette.shade,x,y-2,42,25);ecoOval(g,seasonalPalette.base,x-8+spread*4,y-7,crownWidth,crownHeight);ecoOval(g,seasonalPalette.light,x-13+spread*5,y-11,13+(spread%2)*4,6,.7);ecoPixel(g,seasonalPalette.accent,x-16+(hash%17),y-5,3,3,.9);ecoPixel(g,seasonalPalette.light,x+5-(hash%13),y-9,3,3,.8);ecoPixel(g,seasonalPalette.base,x-19+(spread*8),y-1,5,4);return true;
     }
     const count=type==='fern'?7:type==='reeds'||type==='cattails'?8:5;
     for(let i=0;i<count;i++){
       const dx=-15+i*5,lean=((hash>>(i%16))&1)?5:-4;
       const h=type==='fern'?12+(i%3)*4:type==='reeds'||type==='cattails'?22+(i%3)*5:10+(i%3)*3;
-      ecoPixel(g,p.shade,x+dx,y-h/2,3,h);
-      ecoPixel(g,p.base,x+dx+lean,y-h,4,Math.max(7,h-3));
-      ecoPixel(g,p.light,x+dx+lean,y-h,3,3,.9);
+      ecoPixel(g,seasonalPalette.shade,x+dx,y-h/2,3,h);
+      ecoPixel(g,seasonalPalette.base,x+dx+lean,y-h,4,Math.max(7,h-3));
+      ecoPixel(g,seasonalPalette.light,x+dx+lean,y-h,3,3,.9);
       if(type==='cattails'||type==='reeds')ecoPixel(g,0x89664b,x+dx+lean-1,y-h-4,5,7);
     }
     if(type==='wildflower-island'||type==='flower-bed')for(let i=0;i<5;i++){
-      const bx=x-14+i*7,by=y-12-(i%2)*5;ecoPixel(g,p.accent,bx,by,5,5);ecoPixel(g,0xffedbd,bx+2,by+2,2,2);
+      const bx=x-14+i*7,by=y-12-(i%2)*5;ecoPixel(g,seasonalPalette.accent,bx,by,5,5);ecoPixel(g,0xffedbd,bx+2,by+2,2,2);
     }
-    if(type==='clover-patch')for(let i=0;i<4;i++){ecoOval(g,p.light,x-12+i*8,y-4,8,6);ecoOval(g,p.base,x-8+i*8,y-7,8,6);}
+    if(type==='clover-patch')for(let i=0;i<4;i++){ecoOval(g,seasonalPalette.light,x-12+i*8,y-4,8,6);ecoOval(g,seasonalPalette.base,x-8+i*8,y-7,8,6);}
     return true;
   }
   if(['flower-arch','festival-bunting','pumpkin-crate','harvest-crate','snowman','star-map-table','star-lantern','astral-orrery'].includes(type)){
     ground();
     if(type==='flower-arch'){
       ecoPixel(g,0x70513b,x-22,y-1,7,23);ecoPixel(g,0x70513b,x+15,y-1,7,23);
-      ecoPixel(g,p.shade,x-22,y-24,44,8);ecoPixel(g,p.base,x-18,y-27,36,6);
+      ecoPixel(g,seasonalPalette.shade,x-22,y-24,44,8);ecoPixel(g,seasonalPalette.base,x-18,y-27,36,6);
       for(let i=0;i<7;i++)ecoPixel(g,[0xe9a8b6,0xf2d58e,0xb6c987][i%3]!,x-18+i*6,y-30-(i%2)*3,5,5);
       return true;
     }
