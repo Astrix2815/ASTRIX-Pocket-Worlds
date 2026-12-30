@@ -1677,6 +1677,42 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   const currentDaily = state.dailyInteractions.townDate === townDate
     ? state.dailyInteractions
     : { townDate, repliesUsed: {}, giftedFriendIds: [] };
+  if (action.type === "claim-daily-skill") {
+    const rules = {
+      foraging: { prefix: "foraging:gather:" + townDate + ":", goal: 3 },
+      crafting: { prefix: "crafting:recipe:" + townDate + ":", goal: 1 },
+      community: { prefix: "community:festival:" + townDate + ":", goal: 1 }
+    };
+    const rule = rules[action.skillId];
+    const skillProgress = getNexusSkillProgress(next.worldSystems);
+    const completedActions = skillProgress.awardedActionIds.filter((id) => id.startsWith(rule.prefix));
+    if (completedActions.length < rule.goal) {
+      return { ok: false, status: 409, code: "DAILY_SKILL_MISSION_INCOMPLETE", message: "Complete today's " + action.skillId + " activity before claiming this reward." };
+    }
+    const claimId = "quest-daily-" + action.skillId + "-" + townDate;
+    if (state.completedQuestIds.includes(claimId)) {
+      return { ok: false, status: 409, code: "DAILY_SKILL_REWARD_ALREADY_CLAIMED", message: "You have already claimed today's " + action.skillId + " reward." };
+    }
+    if (state.seeds > 9_998) {
+      return { ok: false, status: 409, code: "STAR_SEEDS_CAP_REACHED", message: "Make room in your Star Seed pouch before claiming this reward." };
+    }
+    next.friendAdventure = {
+      ...state,
+      seeds: state.seeds + 2,
+      completedQuestIds: [...state.completedQuestIds, claimId].slice(-512),
+      dailyInteractions: currentDaily
+    };
+    next.updatedAt = now.toISOString();
+    const claimValidation = validatePlayerSaveDocument(next);
+    if (!claimValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: claimValidation.message };
+    return {
+      ok: true,
+      document: JSON.parse(claimValidation.serialized),
+      message: "Daily " + action.skillId + " reward claimed: +2 Star Seeds.",
+      townDate,
+      bondGain: 0
+    };
+  }
   if (action.type === "claim-daily-social") {
     if (Object.keys(action).some((key) => key !== "type")) {
       return { ok: false, status: 400, code: "INVALID_DAILY_SOCIAL_CLAIM", message: "This daily reward request is invalid." };
@@ -1813,6 +1849,8 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
 function isValidPlayerSocialAction(action) {
   if (!isPlainObject(action)) return false;
   if (action.type === "claim-daily-social") return exactKeys(action, ["type"]);
+  if (action.type === "claim-daily-skill") return exactKeys(action, ["type", "skillId"]) &&
+    ["foraging", "crafting", "community"].includes(action.skillId);
   if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&
