@@ -593,16 +593,17 @@ test("server leaves pre-v8 relationship documents on their legacy schema unchang
   document.npcChat.conversations = {
     npc_mira: { rapport: 9, sharedMoments: ["tea-date"] }
   };
-  const database = fakeDatabase([[
-    { version: 1, updated_at: "2026-12-30T00:10:00.000Z" }
-  ]]);
+  const database = fakeDatabase([
+    [{ document, version: 1 }],
+    [{ version: 2, updated_at: "2026-12-30T00:10:00.000Z" }]
+  ]);
   const response = await handlePlayerSaveApi(request("PUT", {
-    expectedVersion: 0,
+    expectedVersion: 1,
     document
   }), env, { verifyToken: signedIn, createSql: database.createSql });
 
-  assert.equal(response.status, 201);
-  const persisted = JSON.parse(database.statements[0].values[1]);
+  assert.equal(response.status, 200);
+  const persisted = JSON.parse(database.statements[1].values[0]);
   assert.deepEqual(persisted.friendAdventure, document.friendAdventure);
   assert.deepEqual(persisted.npcChat, document.npcChat);
 });
