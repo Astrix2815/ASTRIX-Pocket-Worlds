@@ -246,3 +246,12 @@ Avoid parallel edits to the same files. Each agent must report an actual provide
 7. Public visual composition references (study only; do not reuse assets): https://steamcommunity.com/app/2013730/ ; https://wiki.walkscape.app/wiki/Granfiddich ; https://wiki.walkscape.app/wiki/Salsfirth ; https://artstyles.com/gallery/pixel-art
 
 **Current decision:** continue development on feature branches and PRs. PR #177 remains Draft and visual sign-off remains open.
+
+## Exact-head progress update — 30 December 2026, 20:xx ICT
+
+- PR #177 head `fc7e5421c441955bc23c3a307602a073d5c05ec5` adds a query-gated comparison path for the existing 2px code-blueprint architecture and a six-district desktop screenshot test. The normal raster renderer remains the default.
+- The same head adds a flexible mobile Preview workspace grid row and asserts that the mobile playfield uses at least 65% of the viewport height while preserving backing/display aspect ratio.
+- The prior head `e005a095a84d2241f741435503f2d92c110aec40` passed its four CI groups. Current head CI run #52764744627 has completed Neon Function, Cloudflare Durable Objects and Voice jobs successfully; the frontend job is still in Playwright desktop/mobile smoke at the last check. Do not call current-head CI green until the run is completed and all jobs pass.
+- Earlier screenshots from the prior head were visually reviewed. Meadow/Market/Woods remained too sparse; Riverside's shoreline/path read better; Central Atrium's camera target did not center Heartroot; Observatory's selected preview target did not make its architecture readable. Mobile playfield height was materially under-filled. Current head screenshots are required to judge the new fixes.
+- The existing Magnific building raster source crops and authored 2px blueprints are being compared, not silently remapped. No art winner has been selected.
+- No third-party AI agent is counted as newly dispatched in this update. GitHub issues #188/#191 and configured provider keys do not prove Manus/OpenHands execution; Railway cloud-agent quota previously returned 402. Provider participation requires a fresh task/session ID and returned deliverable.
