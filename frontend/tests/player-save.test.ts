@@ -526,7 +526,12 @@ describe('versioned player save document', () => {
 
     expect(migrated.schemaVersion).toBe(8);
     expect(migrated.profile.displayName).toBe('Saved Explorer');
-    expect(migrated.friendAdventure).toEqual(friendAdventure);
+    // Player Save reconciliation promotes the existing NPC Chat rapport into
+    // the canonical Friend Adventure bond without discarding the other v6 data.
+    expect(migrated.friendAdventure).toEqual({
+      ...friendAdventure,
+      friendship: { npc_pip: 4 }
+    });
     expect(migrated.friendAdventure.activeQuest).toEqual({
       questId: 'quest-npc_aster',
       friendId: 'npc_aster',
