@@ -226,7 +226,9 @@ async def get_openhands_task(settings: Settings, opaque_task_id: str) -> dict[st
             f"{OPENHANDS_BASE_URL}/app-conversations/start-tasks",
             headers=headers, params={"ids": start_task_id},
         )
-        if isinstance(start_data.get("start_tasks"), list) and start_data["start_tasks"]:
+        if isinstance(start_data, list):
+            start_task = start_data[0] if start_data else {}
+        elif isinstance(start_data.get("start_tasks"), list) and start_data["start_tasks"]:
             start_task = start_data["start_tasks"][0]
         else:
             start_task = start_data
@@ -260,12 +262,30 @@ async def get_openhands_task(settings: Settings, opaque_task_id: str) -> dict[st
         conversation = conversations
     if isinstance(conversation.get("items"), list) and conversation["items"]:
         conversation = conversation["items"][0]
-    return {
+    execution_status = conversation.get("execution_status") or conversation.get("status") or "unknown"
+    result: dict[str, Any] = {
         "provider": "openhands",
         "task_id": f"conversation:{conversation_id}",
-        "status": conversation.get("execution_status") or conversation.get("status") or "unknown",
+        "status": execution_status,
         "sandbox_status": conversation.get("sandbox_status"),
         "task_url": conversation.get("conversation_ui_url")
         or f"https://app.all-hands.dev/conversations/{conversation_id}",
         "start_task": start_task,
     }
+    if str(execution_status).lower() in {"finished", "completed", "complete", "stopped"}:
+        events = await _request_json(
+            "OpenHands", "GET",
+            f"{OPENHANDS_BASE_URL}/conversation/{conversation_id}/events/search",
+            headers=headers,
+            params={"limit": "20", "sort_order": "TIMESTAMP_DESC"},
+        )
+        if isinstance(events, list):
+            event_items = events
+        elif isinstance(events.get("items"), list):
+            event_items = events["items"]
+        elif isinstance(events.get("events"), list):
+            event_items = events["events"]
+        else:
+            event_items = []
+        result["events"] = event_items[:20]
+    return result
