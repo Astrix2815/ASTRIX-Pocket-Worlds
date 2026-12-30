@@ -171,7 +171,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_moth',name:'Moth',file:'npc_moth-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_bloop',name:'Bloop',file:'npc_bloop-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_kumo',name:'Kumo',file:'npc_kumo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Role-aligned Magnific replacement source added; exact-head rig QA and owner sign-off remain pending." },
+  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found only 3/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
   { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_quill',name:'Quill',file:'npc_quill-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -180,7 +180,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_marina',name:'Marina',file:'npc_marina-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Role-aligned Magnific replacement source added; exact-head rig QA and owner sign-off remain pending." },
+  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found 0/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
   { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sol',name:'Sol',file:'npc_sol-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
@@ -193,6 +193,11 @@ const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sh
 
 export const NPC_CHARACTER_ART_MAPPING_REVIEW_IDS: readonly string[] = Object.freeze([
   'npc_orbit'
+]);
+
+/** Correct-identity replacement sources that still lack a complete authored 26-frame rig. */
+export const NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS: readonly string[] = Object.freeze([
+  'npc_aster','npc_postmark'
 ]);
 
 export function getNpcCharacterArtMappingReview(id: string): string | undefined {

@@ -16,7 +16,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - The eight dedicated named PNG files replace provisional numbered-sheet matches for the eight residents listed above.
 - Sheets 61–72 remain unassigned alternates. Do not attach them to a resident by sequence guess.
 
-The seven remaining explicit mapping-review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark now have role-aligned Magnific replacement sources; their generated rigs still require exact-head CI review and owner sign-off. Their source-sheet themes visibly differ from the current roster roles; keep their review notes until the owner confirms the intended likeness.
+The seven remaining explicit identity-mapping review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark now have role-aligned replacement source candidates, but remain runtime-blocked: exact-head CI currently finds only 3/8 expressions + 2/8 actions for Aster, and 0/8 expressions + 2/8 actions for Postmark. These are frame-completeness blockers, distinct from identity mapping.
 
 ## Runtime art contract
 
