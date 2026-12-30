@@ -1598,3 +1598,27 @@ test("server-authoritative Workshop recipes consume fixed materials and unlock b
   assert.equal(wrongStation.ok, false);
   assert.equal(wrongStation.code, "CITY_CRAFT_RECIPE_NOT_FOUND");
 });
+
+test("server-authoritative crafted item buyback consumes one exact item at a fixed low price", () => {
+  const save = starterPlayerSave();
+  save.inventory.items = { petal_bookmark: 2 };
+  const sold = applyPlayerEstateAction(save, {
+    action: "city-sell-crafted", buildingId: "city-building-market-workshop-05",
+    interactionId: "ledger", itemId: "petal_bookmark", resalePrice: 999999, coins: 999999
+  }, new Date("2026-12-30T09:00:00.000Z"));
+  assert.equal(sold.ok, true);
+  assert.equal(sold.document.estate.coins, 2402);
+  assert.equal(sold.document.inventory.items.petal_bookmark, 1);
+  const wrongStation = applyPlayerEstateAction(save, {
+    action: "city-sell-crafted", buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table", itemId: "petal_bookmark"
+  });
+  assert.equal(wrongStation.ok, false);
+  assert.equal(wrongStation.code, "INVALID_CRAFTED_SALE");
+  const missing = applyPlayerEstateAction(starterPlayerSave(), {
+    action: "city-sell-crafted", buildingId: "city-building-market-workshop-05",
+    interactionId: "ledger", itemId: "petal_bookmark"
+  });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.code, "NOT_ENOUGH_CRAFTED_GOODS");
+});
