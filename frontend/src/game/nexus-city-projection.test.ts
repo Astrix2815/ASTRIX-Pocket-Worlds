@@ -91,7 +91,7 @@ describe('Nexus City soft-isometric projection', () => {
     const low=nexusGridToIso(4.5,5.5,0,20);
     const raised=nexusGridToIso(4.5,5.5,getWorldTerrainElevationLevel(4,5,'stone'),20);
     expect(low.y-raised.y).toBe(NEXUS_2_5D_STYLE.elevationStepPx);
-    const rects:Array<[number,number,number,number]>=[];
+    const rects:Array<[number,number,number,number,number]>=[];
     let color=0;
     const graphics={
       fillStyle:(next:number)=>{color=next;},
