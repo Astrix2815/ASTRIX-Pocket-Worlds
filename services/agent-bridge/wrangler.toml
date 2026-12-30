@@ -1,10 +1,15 @@
 name = "astrix-agent-bridge"
 main = "src/index.js"
 compatibility_date = "2026-12-30"
+compatibility_flags = ["nodejs_compat"]
 workers_dev = true
 
 [vars]
 ALLOWED_REPOSITORY = "Astrix2815/ASTRIX-Pocket-Worlds"
+AUTH_SERVER_URL = "https://astrix-agent-auth.chillchill1825.workers.dev"
+MCP_SERVER_URL = "https://astrix-agent-bridge.chillchill1825.workers.dev/mcp"
+# Optional: exact saved LLM profile name from OpenHands Cloud > Settings > LLM.
+# OPENHANDS_LLM_PROFILE = "your-saved-profile-name"
 
 [[durable_objects.bindings]]
 name = "TASK_LEDGER"
@@ -13,3 +18,8 @@ class_name = "TaskLedger"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["TaskLedger"]
+
+[[services]]
+binding = "AUTH_SERVER"
+service = "astrix-agent-auth"
+entrypoint = "AuthServer"
