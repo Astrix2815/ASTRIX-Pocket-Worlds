@@ -7,7 +7,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - **72 numbered PNG sheets** are preserved as the original production source library.
 - **Eight dedicated named PNG sheets** (Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly) override their provisional numbered-sheet matches and bind to those existing NPC IDs.
 - **Sixteen named JPEG review sheets** are retained as legacy visual references for the remaining residents. Berry, Bram, Puddle, Sprout and Wisp keep explicit approximation/review notes.
-- **Twenty separate Magnific NPC sheets** live in `images/npc-magnific-sheets/`. They use their own multi-view/action-expression extraction path; they are not treated as another set of 20 NPC records.
+- **Twenty-two separate Magnific NPC sheets** live in `images/npc-magnific-sheets/`. They use their own multi-view/action-expression extraction path; they are not treated as another set of 20 NPC records.
 
 ## Numbered-sheet mapping
 
@@ -16,7 +16,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - The eight dedicated named PNG files replace provisional numbered-sheet matches for the eight residents listed above.
 - Sheets 61–72 remain unassigned alternates. Do not attach them to a resident by sequence guess.
 
-The nine explicit mapping-review IDs are `npc_aster`, `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_postmark`, `npc_echo` and `npc_fennel`. Their source-sheet themes visibly differ from the current roster roles; keep their review notes until the owner confirms the intended likeness.
+The seven remaining explicit mapping-review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark now have role-aligned Magnific replacement sources; their generated rigs still require exact-head CI review and owner sign-off. Their source-sheet themes visibly differ from the current roster roles; keep their review notes until the owner confirms the intended likeness.
 
 ## Runtime art contract
 

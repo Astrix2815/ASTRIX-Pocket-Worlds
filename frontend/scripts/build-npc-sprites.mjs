@@ -81,7 +81,6 @@ const sources = [
   ['npc_moth','npc_sheet_46_input_file_45.png','standard'],
   ['npc_bloop','npc_sheet_47_input_file_46.png','standard'],
   ['npc_kumo','npc_sheet_48_input_file_47.png','standard'],
-  ['npc_aster','npc_sheet_49_input_file_48.png','petite'],
   ['npc_velvet','npc_sheet_61_input_file_60.png','standard'],
   ['npc_saffron','npc_sheet_62_input_file_61.png','tall'],
   ['npc_quill','npc_sheet_52_input_file_51.png','standard'],
@@ -90,7 +89,6 @@ const sources = [
   ['npc_marina','npc_sheet_72_input_file_71.png','tall'],
   ['npc_thistle','npc_sheet_57_input_file_56.png','tall'],
   ['npc_cinder','npc_sheet_50_input_file_49.png','standard'],
-  ['npc_postmark','npc_sheet_58_input_file_57.png','standard'],
   ['npc_echo','npc_sheet_51_input_file_50.png','standard'],
   ['npc_fennel','npc_sheet_71_input_file_70.png','standard'],
   ['npc_sol','npc_sol-character-sheet.png','tall'],
@@ -181,6 +179,16 @@ const legacySources = [
   [
     "npc_bubbles",
     "npc-magnific-sheets/npc_bubbles.jpg",
+    "standard"
+  ],
+  [
+    "npc_aster",
+    "npc-magnific-sheets/npc_aster.jpg",
+    "petite"
+  ],
+  [
+    "npc_postmark",
+    "npc-magnific-sheets/npc_postmark.jpg",
     "standard"
   ]
 ];
@@ -744,6 +752,8 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_pip:    {expression:[0,1,2,3,4,5], action:[]},
   npc_mochi:  {expression:[0,1,3], action:[2,5]},
   npc_lumi:   {expression:[], action:[0,1,2,3,4]},
+  // Aster's replacement sheet uses one chart pose, three expressions, and two telescope actions.
+  npc_aster:  {expression:[1,2,3], action:[0,4,5]},
   npc_fern:   {expression:[0,1,2,4], action:[3,5]},
   npc_bram:   {expression:[0,1,2], action:[3,5], detail:[4]},
   npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},

@@ -623,11 +623,11 @@
     {
       "id": "npc_aster",
       "name": "Aster",
-      "sourceFile": "npc_sheet_49_input_file_48.png",
+      "sourceFile": "npc-magnific-sheets/npc_aster.jpg",
       "bodyArchetype": "petite",
-      "status": "provisional-runtime-blocked",
-      "reviewNote": "Source identity does not match the canonical resident role; excluded from runtime until a verified existing source is identified.",
-      "runtimePreviewEligible": false
+      "status": "magnific-reviewed-source",
+      "reviewNote": "Role-aligned Magnific replacement source added; verify exact-head generated 26-frame rig and authored frame counts before owner sign-off.",
+      "runtimePreviewEligible": true
     },
     {
       "id": "npc_velvet",
@@ -739,11 +739,11 @@
     {
       "id": "npc_postmark",
       "name": "Postmark",
-      "sourceFile": "npc_sheet_58_input_file_57.png",
+      "sourceFile": "npc-magnific-sheets/npc_postmark.jpg",
       "bodyArchetype": "standard",
-      "status": "provisional-runtime-blocked",
-      "reviewNote": "Source identity does not match the canonical resident role; excluded from runtime until a verified existing source is identified.",
-      "runtimePreviewEligible": false
+      "status": "magnific-reviewed-source",
+      "reviewNote": "Role-aligned Magnific replacement source added; verify exact-head generated 26-frame rig and authored frame counts before owner sign-off.",
+      "runtimePreviewEligible": true
     },
     {
       "id": "npc_echo",

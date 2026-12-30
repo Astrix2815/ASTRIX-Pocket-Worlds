@@ -75,11 +75,11 @@ describe('NPC character-sheet runtime art', () => {
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
     expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
   });
-  it('loads every runtime-eligible art source and excludes the three provisional mappings', () => {
+  it('loads role-aligned replacement sheets and excludes the remaining provisional mapping', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(77);
-    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    expect(eligible).toHaveLength(79);
+    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual(['npc_orbit']);
     for(const sheet of flagged){
       expect(sheet.reviewNote).toBeTruthy();
       expect(getNpcCharacterArtSheet(sheet.id)).toBeUndefined();
@@ -277,7 +277,7 @@ describe('NPC character-sheet runtime art', () => {
   });
 
   it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
-    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_orbit']);
     for(const id of NPC_CHARACTER_ART_MAPPING_REVIEW_IDS){
       const mapping=NPC_CHARACTER_ART_SHEETS.find((sheet)=>sheet.id===id);
       expect(mapping?.id).toBe(id);

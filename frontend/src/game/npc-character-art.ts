@@ -171,7 +171,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_moth',name:'Moth',file:'npc_moth-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_bloop',name:'Bloop',file:'npc_bloop-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_kumo',name:'Kumo',file:'npc_kumo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Source sheet 49 depicts a fruit/harvest gatherer, not the rooftop astronomer; source mapping remains provisional; owner confirmation is still required." },
+  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Role-aligned Magnific replacement source added; exact-head rig QA and owner sign-off remain pending." },
   { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_quill',name:'Quill',file:'npc_quill-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -180,7 +180,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_marina',name:'Marina',file:'npc_marina-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Source sheet 58 depicts a garden keeper, not the keeper of lost letters; source mapping remains provisional; owner confirmation is still required." },
+  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Role-aligned Magnific replacement source added; exact-head rig QA and owner sign-off remain pending." },
   { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sol',name:'Sol',file:'npc_sol-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
@@ -192,7 +192,7 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
 const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sheet]));
 
 export const NPC_CHARACTER_ART_MAPPING_REVIEW_IDS: readonly string[] = Object.freeze([
-  'npc_aster','npc_orbit','npc_postmark'
+  'npc_orbit'
 ]);
 
 export function getNpcCharacterArtMappingReview(id: string): string | undefined {
