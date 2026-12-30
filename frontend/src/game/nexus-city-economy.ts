@@ -10,6 +10,12 @@ import {
   NEXUS_CITY_GARDEN_PLANTER_ID,
   type FarmState
 } from './farm-state';
+import {
+  createDefaultNexusSkillProgress,
+  getNexusSkillLevel,
+  isValidNexusSkillProgress,
+  type NexusSkillProgressState
+} from './nexus-skill-progress';
 
 export type NexusCityEconomyAction =
   | { action:'city-gather'; buildingId:string; interactionId:string }
@@ -17,7 +23,8 @@ export type NexusCityEconomyAction =
   | { action:'city-sell-stock'; buildingId:string; interactionId:string; materialId:EstateMaterialId }
   | { action:'city-order'; buildingId:string; interactionId:string; orderId:string }
   | { action:'city-festival'; buildingId:string; interactionId:string; festivalId:NexusCityFestivalId }
-  | { action:'city-crop'; buildingId:string; interactionId:string; step:NexusCityCropStep };
+  | { action:'city-crop'; buildingId:string; interactionId:string; step:NexusCityCropStep }
+  | { action:'city-craft'; buildingId:string; interactionId:string; recipeId:string };
 
 export type NexusCityCropStep='plant'|'water'|'harvest';
 
@@ -197,9 +204,30 @@ export const NEXUS_CITY_ORDERS:readonly CityOrder[]=Object.freeze([
     requirements:{leaf:3,petal:2},
     reward:38
   }
+ ]);
+
+export interface NexusCityCraftRecipe {
+  id:string;
+  title:string;
+  minCraftingLevel:number;
+  requirements:Readonly<Partial<Record<InventoryItemId,number>>>;
+  outputItemId:InventoryItemId;
+  xp:number;
+}
+
+export const NEXUS_CITY_CRAFT_STATION=Object.freeze({
+  buildingId:'city-building-artisan-guild-08',
+  interactionId:'craft-table'
+});
+
+export const NEXUS_CITY_CRAFT_RECIPES:readonly NexusCityCraftRecipe[]=Object.freeze([
+  {id:'petal-bookmark',title:'Petal bookmark',minCraftingLevel:0,requirements:{petal:2,thread:1},outputItemId:'petal_bookmark',xp:20},
+  {id:'woven-lantern',title:'Woven lantern',minCraftingLevel:2,requirements:{wood:2,thread:2,glass_bead:1},outputItemId:'woven_lantern',xp:30},
+  {id:'garden-stool',title:'Garden stool',minCraftingLevel:4,requirements:{wood:4,leaf:2,thread:1},outputItemId:'garden_stool',xp:40},
+  {id:'starwind-chime',title:'Starwind chime',minCraftingLevel:6,requirements:{glass_bead:2,thread:2,petal:1},outputItemId:'starwind_chime',xp:50}
 ]);
 
-const MATERIAL_IDS=new Set<InventoryItemId>(INVENTORY_ITEMS.map(item=>item.id));
+const MATERIAL_IDS=new Set<InventoryItemId>(ESTATE_MATERIALS.map(item=>item.id));
 const COIN_LIMIT=2_000_000_000;
 
 export function getNexusCityDayKey(date=new Date()):string{
@@ -274,9 +302,35 @@ export function getNexusCityEconomyOffers(
   coins:number,
   language:AppLanguage,
   now=new Date(),
-  farm:FarmState=createDefaultFarmState()
+  farm:FarmState=createDefaultFarmState(),
+  skillProgress:NexusSkillProgressState=createDefaultNexusSkillProgress()
 ):NexusCityEconomyOffer[]{
   const offers:NexusCityEconomyOffer[]=[];
+  if(buildingId===NEXUS_CITY_CRAFT_STATION.buildingId&&interactionId===NEXUS_CITY_CRAFT_STATION.interactionId){
+    const craftingLevel=isValidNexusSkillProgress(skillProgress)?getNexusSkillLevel(skillProgress.xp.crafting):0;
+    for(const recipe of NEXUS_CITY_CRAFT_RECIPES){
+      const locked=craftingLevel<recipe.minCraftingLevel;
+      const enough=Object.entries(recipe.requirements).every(([id,amount])=>
+        (inventory.items[id as InventoryItemId]??0)>=(amount??0)
+      );
+      const output=addInventoryItem(inventory,recipe.outputItemId,1);
+      const itemName=getInventoryItemCopy(recipe.outputItemId,language).name;
+      const ingredients=formatRequirements(recipe.requirements,language);
+      offers.push({
+        id:'craft-'+recipe.id,
+        label:translateNexusCityCopy('Craft {item} · {xp} XP',language,{item:translateNexusCityCopy(recipe.title,language),xp:recipe.xp}),
+        description:locked
+          ?translateNexusCityCopy('Requires Crafting level {level}.',language,{level:recipe.minCraftingLevel})
+          :!enough
+            ?translateNexusCityCopy('Needs {items}.',language,{items:ingredients})
+            :output.remaining>0
+              ?translateNexusCityCopy('The crafted item will not fit in your bag.',language)
+              :translateNexusCityCopy('Ready to craft · {items}.',language,{items:ingredients}),
+        enabled:!locked&&enough&&output.remaining===0,
+        action:{action:'city-craft',buildingId,interactionId,recipeId:recipe.id}
+      });
+    }
+  }
   const gatherDrops=DAILY_GATHER_DROPS[buildingId]?.[interactionId];
   if(gatherDrops){
     const key=dailyGatherKey(buildingId,interactionId,now);
@@ -409,9 +463,11 @@ export function applyNexusCityEconomyAction(
   inventory:InventoryState,
   action:NexusCityEconomyAction,
   now=new Date(),
-  farm:FarmState=createDefaultFarmState()
+  farm:FarmState=createDefaultFarmState(),
+  skillProgress:NexusSkillProgressState=createDefaultNexusSkillProgress()
 ):NexusCityEconomyResult{
-  if(!isValidEstateState(estate)||!isValidInventoryState(inventory)||!isValidFarmState(farm)||!action||
+  if(!isValidEstateState(estate)||!isValidInventoryState(inventory)||!isValidFarmState(farm)||
+     !isValidNexusSkillProgress(skillProgress)||!action||
      typeof action!=='object'||!Number.isFinite(now.getTime())){
     return fail(estate,inventory,'INVALID_CITY_ECONOMY_ACTION','This town service request is invalid.');
   }
@@ -480,6 +536,34 @@ export function applyNexusCityEconomyAction(
       ok:true,state:{...estate,coins:estate.coins+order.reward},
       inventory:appendDailyKey(next,key),
       message:'Town order fulfilled. Your reward was added to your wallet.'
+    };
+  }
+  if(action.action==='city-craft'){
+    if(action.buildingId!==NEXUS_CITY_CRAFT_STATION.buildingId||
+       action.interactionId!==NEXUS_CITY_CRAFT_STATION.interactionId){
+      return fail(estate,inventory,'CITY_CRAFT_STATION_NOT_FOUND','This crafting table is not available.',farm);
+    }
+    const recipe=NEXUS_CITY_CRAFT_RECIPES.find(item=>item.id===action.recipeId);
+    if(!recipe)return fail(estate,inventory,'CITY_CRAFT_RECIPE_NOT_FOUND','That recipe is not available.',farm);
+    const craftingLevel=getNexusSkillLevel(skillProgress.xp.crafting);
+    if(craftingLevel<recipe.minCraftingLevel){
+      return fail(estate,inventory,'CRAFTING_LEVEL_REQUIRED','You need Crafting level '+recipe.minCraftingLevel+' to use this recipe.',farm);
+    }
+    let next=inventory;
+    for(const [itemId,amount] of Object.entries(recipe.requirements)){
+      const removed=removeInventoryItem(next,itemId as InventoryItemId,amount??0);
+      if(removed.removed!==(amount??0)){
+        return fail(estate,inventory,'NOT_ENOUGH_MATERIALS','You do not have all the materials for this recipe.',farm);
+      }
+      next=removed.inventory;
+    }
+    const output=addInventoryItem(next,recipe.outputItemId,1);
+    if(output.remaining>0){
+      return fail(estate,inventory,'INVENTORY_FULL','Make room in your bag before crafting this item.',farm);
+    }
+    return {
+      ok:true,state:estate,inventory:output.inventory,
+      message:'Craft complete. Your item is in your Pocket Inventory.'
     };
   }
   if(action.action==='city-festival'){
