@@ -188,7 +188,7 @@ test("ledger listing omits provider secrets and retains selected profile metadat
     jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "agent_tasks", arguments: {} }
   }, env);
   const result = JSON.stringify(await response.json());
-  assert.match(result, /docs\\/art-direction/);
+  assert.ok(result.includes("docs/art-direction"));
   assert.match(result, /agent_profile/);
   assert.doesNotMatch(result, /do-not-return-this|also-private/);
 });
