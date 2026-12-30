@@ -1922,7 +1922,17 @@ test("daily skill rewards require server-recorded activity and are scoped to the
   ];
   for (const { skillId, ids } of cases) {
     const document = starterPlayerSave(at.toISOString());
-    document.worldSystems.skillProgress.awardedActionIds = ids;
+    document.worldSystems = {
+      ...document.worldSystems,
+      schemaVersion: 3,
+      worldLifeProgress: null,
+      legacyActivityProgress: null,
+      skillProgress: {
+        schemaVersion: 1,
+        xp: { gardening: 0, foraging: 0, crafting: 0, community: 0 },
+        awardedActionIds: ids
+      }
+    };
     const database = fakeDatabase([
       [{ document, version: 1 }],
       [{ version: 2, updated_at: at.toISOString() }]
