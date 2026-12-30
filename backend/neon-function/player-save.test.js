@@ -960,7 +960,23 @@ test("v8 generic writes cannot alter economy or the authoritative WorldClock", a
   forgedEconomy.estate.coins += 1000;
   const forgedClock = playerSave(8);
   forgedClock.worldClock.worldTimeMs += 60_000;
-  for (const document of [forgedEconomy, forgedClock]) {
+  const forgedSkills = playerSave(8);
+  forgedSkills.worldSystems = {
+    schemaVersion: 3,
+    activityProgress: null,
+    worldLifeProgress: null,
+    legacyActivityProgress: null,
+    worldseedGarden: structuredClone(current.worldSystems.worldseedGarden),
+    worldseedJournal: [],
+    creatorStudio: structuredClone(current.worldSystems.creatorStudio),
+    museumGalleryLayouts: [],
+    skillProgress: {
+      schemaVersion: 1,
+      xp: { gardening: 0, foraging: 100, crafting: 0, community: 0 },
+      awardedActionIds: ["foraging:gather:2026-12-30:city-building-greenhouse-02:seedling"]
+    }
+  };
+  for (const document of [forgedEconomy, forgedClock, forgedSkills]) {
     const database = fakeDatabase([[{ document: current, version: 9 }]]);
     const response = await handlePlayerSaveApi(request("PUT", {
       expectedVersion: 9, document
@@ -1193,6 +1209,11 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
     "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
   ]);
   assert.equal(payload.save.estate.coins, 2400);
+  assert.equal(payload.save.worldSystems.schemaVersion, 3);
+  assert.equal(payload.save.worldSystems.skillProgress.xp.foraging, 20);
+  assert.ok(payload.save.worldSystems.skillProgress.awardedActionIds.includes(
+    "foraging:gather:2026-12-27:city-building-greenhouse-02:seedling"
+  ));
   assert.equal(database.statements.length, 2);
 
   const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
@@ -1292,6 +1313,7 @@ test("online Nexus City sales and daily orders consume exact server-held invento
   assert.equal(order.status, 200);
   assert.equal(orderPayload.save.estate.coins, 2490);
   assert.deepEqual(orderPayload.save.inventory.items, {});
+  assert.equal(orderPayload.save.worldSystems.skillProgress.xp.crafting, 30);
   assert.ok(orderPayload.save.inventory.harvestedNodes.includes(
     "nexus-city:order:2026-12-27:guildhall-supply-delivery"
   ));
@@ -1345,6 +1367,7 @@ test("server validates all four Nexus City festival windows and grants fixed gif
       "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
     ]);
     assert.equal(payload.save.estate.coins, 2400);
+    assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
   }
 });
 
@@ -1508,6 +1531,8 @@ test("server grows the garden planter in Farm v1 over two UTC+7 town days", asyn
     save = payload.save;
   }
   assert.deepEqual(save.inventory.items, { petal: 3, leaf: 2, seed: 1 });
+  assert.equal(save.worldSystems.schemaVersion, 3);
+  assert.equal(save.worldSystems.skillProgress.xp.gardening, 56);
   assert.deepEqual(save.inventory.harvestedNodes, []);
   assert.deepEqual(save.farm.planters, {});
 });
