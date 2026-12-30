@@ -1309,7 +1309,7 @@ test("server rejects festival gifts outside the event window, at wrong stations 
   assert.equal(wrongStation.status, 400);
   assert.equal((await wrongStation.json()).code, "CITY_FESTIVAL_NOT_FOUND");
 
-  const save = starterPlayerSave();
+  const save = starterPlayerSave("2026-03-20T03:00:00.000Z");
   save.inventory.harvestedNodes = ["nexus-city:festival:2026-03-20:bloomlight"];
   setSyncedTownClock(save, "2026-03-20T03:00:00.000Z");
   const duplicateDatabase = fakeDatabase([[{ document: save, version: 2 }]]);
@@ -1334,7 +1334,7 @@ test("server grants the four seasonal festival gifts using only the event's fixe
   ];
   for (const event of events) {
     const database = fakeDatabase([
-      [{ document: starterPlayerSave(), version: 1 }],
+      [{ document: starterPlayerSave(event.at), version: 1 }],
       [{ version: 2, updated_at: event.at }]
     ]);
     const response = await handlePlayerSaveApi(request("POST", {
@@ -1366,7 +1366,7 @@ test("server rejects festival claims outside their window, at the wrong station 
     buildingId: "city-building-greenhouse-02",
     interactionId: "seed-box"
   };
-  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const closedDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T02:59:59.000Z"), version: 1 }]]);
   const closed = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1, action: baseAction
   }, "signed-token", "/api/player-save/estate"), env, {
@@ -1378,7 +1378,7 @@ test("server rejects festival claims outside their window, at the wrong station 
   assert.equal((await closed.json()).code, "CITY_FESTIVAL_CLOSED");
   assert.equal(closedDatabase.statements.length, 1);
 
-  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave(), version: 1 }]]);
+  const wrongStationDatabase = fakeDatabase([[{ document: starterPlayerSave("2026-03-20T03:00:00.000Z"), version: 1 }]]);
   const wrongStation = await handlePlayerSaveApi(request("POST", {
     expectedVersion: 1,
     action: { ...baseAction, buildingId: "city-building-observatory-09", interactionId: "telescope" }
