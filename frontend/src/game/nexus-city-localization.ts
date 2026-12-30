@@ -248,6 +248,13 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'You need Crafting level {level} to use this recipe.':['Bạn cần Chế tác cấp {level} để dùng công thức này.','このレシピにはクラフトレベル {level} が必要です。','需要制作等级 {level} 才能使用此配方。','इस रेसिपी के लिए कारीगरी स्तर {level} चाहिए।','이 레시피를 사용하려면 제작 레벨 {level}이 필요합니다.'],
   'You do not have all the materials for this recipe.':['Bạn chưa có đủ nguyên liệu cho công thức này.','このレシピに必要な素材が足りません。','制作此配方所需材料不足。','इस रेसिपी के लिए आपके पास पर्याप्त सामग्री नहीं है。','이 레시피에 필요한 재료가 부족합니다.'],
   'Make room in your bag before crafting this item.':['Hãy chừa chỗ trong túi trước khi chế tác món này.','制作する前にバッグに空きを作ってください。','制作前请先为背包腾出空间。','इस वस्तु को बनाने से पहले बैग में जगह बनाएँ。','제작하기 전에 가방에 공간을 확보하세요.'],
+  'Sell crafted {item} · {price} coins':['Bán {item} · {price} xu','{item}を売却 · {price}コイン','出售{item} · {price}金币','{item} बेचें · {price} सिक्के','{item} 판매 · {price} 코인'],
+  'Crafted keepsake · {count} owned.':['Vật phẩm thủ công · đang có {count}.','手作り品 · 所持数 {count}。','手工纪念品 · 持有 {count} 件。','हस्तनिर्मित वस्तु · {count} उपलब्ध।','수제 기념품 · {count}개 보유.'],
+  'You do not have this crafted item.':['Bạn không có món đồ chế tác này.','この手作り品を持っていません。','你没有这件制作物品。','आपके पास यह बनाई गई वस्तु नहीं है।','이 제작 아이템을 가지고 있지 않습니다.'],
+  'Crafted item sold. Coins were added to your wallet.':['Đã bán thành phẩm. Xu đã được cộng vào ví.','手作り品を売却しました。コインを追加しました。','已售出制作物品，金币已加入钱包。','बनी हुई वस्तु बेच दी गई। सिक्के आपके बटुए में जोड़ दिए गए।','제작품을 판매했어요. 코인이 지갑에 추가됐습니다.'],
+  'Choose the Market Hall ledger to sell a crafted item.':['Hãy dùng sổ giao dịch ở Market Hall để bán đồ chế tác.','手作り品を売るにはマーケットホールの台帳を使ってください。','请在市场大厅账簿处出售制作物品。','बनी वस्तु बेचने के लिए मार्केट हॉल के बहीखाते का उपयोग करें।','제작품을 판매하려면 마켓 홀 장부를 이용하세요.'],
+  'This crafted item cannot be sold here.':['Không thể bán món đồ chế tác này tại đây.','この手作り品はここでは売れません。','此制作物品无法在这里出售。','यह बनाई गई वस्तु यहाँ नहीं बेची जा सकती।','이 제작 아이템은 여기서 판매할 수 없습니다.'],
+
 
 });
 
