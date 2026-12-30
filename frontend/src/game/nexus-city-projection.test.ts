@@ -102,6 +102,20 @@ describe('Nexus City soft-isometric projection', () => {
     expect(rects.every(([,x,y,w,h])=>[x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
   });
 
+  it('routes every universe family through one gameplay projection while preserving editor grid mode',()=>{
+    const universes=[
+      'nexus-city','nexus-realm','genshin-impact','honkai-star-rail',
+      'zenless-zone-zero','wuthering-waves','arknights-endfield','local-world',
+      'player-created-world','custom-universe-alpha'
+    ];
+    for(const worldId of universes){
+      expect(getWorldProjectionMode('play'),worldId).toBe('isometric');
+    }
+    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+    expect(NEXUS_2_5D_STYLE.tileWidth/NEXUS_2_5D_STYLE.tileHeight).toBe(2);
+    expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
+  });
+
   it('keeps generic-world terrain tiers consistent across every playable map size',()=>{
     for(const height of [20,32,64,120,128]){
       for(const width of [20,32,64,120,128]){
