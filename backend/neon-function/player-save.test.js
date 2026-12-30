@@ -1843,6 +1843,72 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
   assert.equal((await duplicate.json()).code, "FRIEND_GIFT_ALREADY_GIVEN");
 });
 
+test("daily social reward requires three distinct residents and is claimable only once per town day", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  let document = starterPlayerSave(at.toISOString());
+  let version = 1;
+  const residentIds = ["npc_mira", "npc_pip", "npc_mochi"];
+  for (const residentId of residentIds) {
+    const database = fakeDatabase([
+      [{ document, version }],
+      [{ version: version + 1, updated_at: at.toISOString() }]
+    ]);
+    const response = await handlePlayerSaveApi(request("POST", {
+      expectedVersion: version,
+      action: { type: "reply", residentId, replyId: "listen" }
+    }, "signed-token", "/api/player-save/social"), env, {
+      verifyToken: signedIn, createSql: database.createSql, now: () => at
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    document = payload.save;
+    version = payload.version;
+  }
+
+  assert.equal(Object.keys(document.friendAdventure.dailyInteractions.repliesUsed).length, 3);
+  const claimDatabase = fakeDatabase([
+    [{ document, version }],
+    [{ version: version + 1, updated_at: at.toISOString() }]
+  ]);
+  const claim = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: version,
+    action: { type: "claim-daily-social" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: claimDatabase.createSql, now: () => at
+  });
+  const claimed = await claim.json();
+  assert.equal(claim.status, 200);
+  assert.equal(claimed.save.friendAdventure.seeds, 10);
+  assert.ok(claimed.save.friendAdventure.completedQuestIds.includes("quest-daily-social-2026-12-30"));
+  assert.equal(claimed.bondGain, 0);
+
+  const duplicateDatabase = fakeDatabase([[{ document: claimed.save, version: version + 1 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: version + 1,
+    action: { type: "claim-daily-social" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => at
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "DAILY_SOCIAL_REWARD_ALREADY_CLAIMED");
+  assert.equal(duplicateDatabase.statements.length, 1);
+});
+
+test("daily social reward cannot be claimed before three distinct resident interactions", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const document = starterPlayerSave(at.toISOString());
+  const database = fakeDatabase([[{ document, version: 1 }]]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "claim-daily-social" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: database.createSql, now: () => at
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).code, "DAILY_SOCIAL_MISSION_INCOMPLETE");
+  assert.equal(database.statements.length, 1);
+});
+
 test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {
   const at = new Date("2026-12-30T02:00:00.000Z");
   const save = starterPlayerSave(at.toISOString());

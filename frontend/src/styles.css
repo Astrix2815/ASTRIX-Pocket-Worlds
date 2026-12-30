@@ -2624,6 +2624,13 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([
 .play-life-progress-row progress::-moz-progress-bar { background: linear-gradient(90deg,#9b7bff,#55c8e8); border-radius: 99px; }
 .play-life-progress-note { color: #898ca8; font-size: 9px; line-height: 1.45; }
 
+.play-life-social-reward { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px; align-items:center; margin-top:8px; padding:9px 10px; border:1px solid rgba(155,123,255,.28); border-radius:10px; background:rgba(155,123,255,.07); }
+.play-life-social-reward .play-life-progress-label { font-weight:700; }
+.play-life-social-reward .play-life-progress-value { color:#a7a9c2; text-align:right; }
+.play-life-social-claim { grid-column:1 / -1; justify-self:start; min-height:30px; padding:5px 10px; border:1px solid rgba(85,200,232,.38); border-radius:8px; color:#f3f1ff; background:rgba(85,200,232,.1); font:inherit; font-size:10px; cursor:pointer; }
+.play-life-social-claim:disabled { opacity:.55; cursor:not-allowed; }
+
+
 
 /* Worldseed Garden — isolated from existing Farm v1 storage and controls. */
 .play-worldseed-dialog {

@@ -20,13 +20,15 @@ const COPY: Readonly<Record<AppLanguage, {
   title: string; residents: string; stroll: string; shops: string; discoveries: string;
   completed: string; progress: (current: number, goal: number) => string;
   note: string;
+  socialReward: string; socialRewardProgress: (count: number) => string;
+  socialRewardClaim: string; socialRewardClaimed: string;
 }>> = {
-  en: { title: 'Daily life progress', residents: 'Greet 3 different residents', stroll: 'Walk 10 steps around town', shops: 'Visit 2 different shops', discoveries: 'Collect 3 different finds', completed: 'Complete', progress: (a,b) => a + ' / ' + b, note: 'Progress is stored in your Player Save for the town date. Use the existing cloud Player Save upload/download to carry it between devices. These activities do not grant currency or items yet.' },
-  vi: { title: 'Tiến độ đời sống hôm nay', residents: 'Chào hỏi 3 cư dân khác nhau', stroll: 'Đi bộ 10 bước quanh thị trấn', shops: 'Ghé thăm 2 cửa hàng khác nhau', discoveries: 'Thu thập 3 vật phẩm khác nhau', completed: 'Hoàn thành', progress: (a,b) => a + ' / ' + b, note: 'Tiến độ được lưu trong Player Save theo ngày thị trấn. Dùng chức năng tải lên/tải xuống Player Save trên cloud hiện có để chuyển tiến độ giữa các thiết bị. Hoạt động hiện chưa phát tiền hoặc vật phẩm.' },
-  ja: { title: '今日の生活の進み具合', residents: '別々の住民に3回あいさつ', stroll: '街を10歩歩く', shops: '別々のお店を2軒訪れる', discoveries: '異なる発見を3つ集める', completed: '完了', progress: (a,b) => a + ' / ' + b, note: '進行状況は街の日付ごとにPlayer Saveへ保存されます。既存のクラウドPlayer Saveのアップロード／ダウンロードで端末間に引き継げます。通貨やアイテムの報酬はまだありません。' },
-  'zh-CN': { title: '今日生活进度', residents: '向 3 位不同居民问好', stroll: '在城镇步行 10 步', shops: '拜访 2 家不同商店', discoveries: '收集 3 种不同发现', completed: '已完成', progress: (a,b) => a + ' / ' + b, note: '进度按城镇日期保存在 Player Save 中。使用现有的云端 Player Save 上传/下载功能即可在设备间转移进度。目前这些活动不会发放货币或物品。' },
-  hi: { title: 'आज की जीवन प्रगति', residents: '3 अलग-अलग निवासियों का अभिवादन करें', stroll: 'शहर में 10 कदम चलें', shops: '2 अलग-अलग दुकानों पर जाएँ', discoveries: '3 अलग-अलग चीज़ें इकट्ठा करें', completed: 'पूरा', progress: (a,b) => a + ' / ' + b, note: 'प्रगति नगर की तारीख के अनुसार आपके Player Save में सहेजी जाती है। डिवाइसों के बीच इसे ले जाने के लिए मौजूदा क्लाउड Player Save अपलोड/डाउनलोड का उपयोग करें। अभी कोई मुद्रा या वस्तु इनाम नहीं मिलता।' },
-  ko: { title: '오늘의 생활 진행도', residents: '서로 다른 주민 3명에게 인사하기', stroll: '마을에서 10걸음 걷기', shops: '서로 다른 상점 2곳 방문하기', discoveries: '서로 다른 발견물 3개 모으기', completed: '완료', progress: (a,b) => a + ' / ' + b, note: '진행도는 마을 날짜별로 Player Save에 저장됩니다. 기기 간에 진행도를 옮기려면 기존 클라우드 Player Save 업로드/다운로드 기능을 사용하세요. 아직 재화나 아이템 보상은 없습니다.' }
+  en: { title: 'Daily life progress', residents: 'Greet 3 different residents', stroll: 'Walk 10 steps around town', shops: 'Visit 2 different shops', discoveries: 'Collect 3 different finds', completed: 'Complete', progress: (a,b) => a + ' / ' + b, note: 'Life progress is saved by town date. Only the verified online social mission grants 2 Star Seeds; other activities do not grant rewards yet.', socialReward: 'Social kindness · 3 residents', socialRewardProgress: (n) => n + ' / 3 different residents', socialRewardClaim: 'Claim 2 Star Seeds', socialRewardClaimed: 'Claimed today' },
+  vi: { title: 'Tiến độ đời sống hôm nay', residents: 'Chào hỏi 3 cư dân khác nhau', stroll: 'Đi bộ 10 bước quanh thị trấn', shops: 'Ghé thăm 2 cửa hàng khác nhau', discoveries: 'Thu thập 3 vật phẩm khác nhau', completed: 'Hoàn thành', progress: (a,b) => a + ' / ' + b, note: 'Tiến độ đời sống lưu theo ngày. Chỉ nhiệm vụ xã hội được xác thực online mới thưởng 2 Star Seeds; các hoạt động khác chưa có thưởng.', socialReward: 'Lòng tốt · 3 cư dân', socialRewardProgress: (n) => n + ' / 3 cư dân khác nhau', socialRewardClaim: 'Nhận 2 Star Seeds', socialRewardClaimed: 'Đã nhận hôm nay' },
+  ja: { title: '今日の生活の進み具合', residents: '別々の住民に3回あいさつ', stroll: '街を10歩歩く', shops: '別々のお店を2軒訪れる', discoveries: '異なる発見を3つ集める', completed: '完了', progress: (a,b) => a + ' / ' + b, note: '生活の進行状況は街の日付ごとに保存されます。オンラインで確認された交流ミッションのみStar Seedsを2個獲得できます。', socialReward: '親切 · 住民3人', socialRewardProgress: (n) => n + ' / 3人の異なる住民', socialRewardClaim: 'Star Seedsを2個受け取る', socialRewardClaimed: '本日受取済み' },
+  'zh-CN': { title: '今日生活进度', residents: '向 3 位不同居民问好', stroll: '在城镇步行 10 步', shops: '拜访 2 家不同商店', discoveries: '收集 3 种不同发现', completed: '已完成', progress: (a,b) => a + ' / ' + b, note: '生活进度按城镇日期保存。只有经过在线验证的社交任务会奖励 2 个 Star Seeds；其他活动暂不发放奖励。', socialReward: '友善行动 · 3 位居民', socialRewardProgress: (n) => n + ' / 3 位不同居民', socialRewardClaim: '领取 2 个 Star Seeds', socialRewardClaimed: '今日已领取' },
+  hi: { title: 'आज की जीवन प्रगति', residents: '3 अलग-अलग निवासियों का अभिवादन करें', stroll: 'शहर में 10 कदम चलें', shops: '2 अलग-अलग दुकानों पर जाएँ', discoveries: '3 अलग-अलग चीज़ें इकट्ठा करें', completed: 'पूरा', progress: (a,b) => a + ' / ' + b, note: 'जीवन प्रगति नगर की तारीख के अनुसार सहेजी जाती है। केवल ऑनलाइन सत्यापित सामाजिक मिशन से 2 Star Seeds मिलते हैं।', socialReward: 'दयालुता · 3 निवासी', socialRewardProgress: (n) => n + ' / 3 अलग निवासी', socialRewardClaim: '2 Star Seeds प्राप्त करें', socialRewardClaimed: 'आज प्राप्त किया' },
+  ko: { title: '오늘의 생활 진행도', residents: '서로 다른 주민 3명에게 인사하기', stroll: '마을에서 10걸음 걷기', shops: '서로 다른 상점 2곳 방문하기', discoveries: '서로 다른 발견물 3개 모으기', completed: '완료', progress: (a,b) => a + ' / ' + b, note: '생활 진행도는 마을 날짜별로 저장됩니다. 온라인에서 확인된 소셜 임무만 Star Seeds 2개를 보상합니다.', socialReward: '친절 · 주민 3명', socialRewardProgress: (n) => n + ' / 서로 다른 주민 3명', socialRewardClaim: 'Star Seeds 2개 받기', socialRewardClaimed: '오늘 수령 완료' }
 };
 function readState(date: string): NexusActivityProgressState {
   const save = readPlayerSave(window.localStorage);
@@ -101,6 +103,25 @@ function render(): void {
     fragment.append(row);
   });
   root.append(fragment, textNode('small', 'play-life-progress-note', copy.note));
+  const save = readPlayerSave(window.localStorage);
+  const daily = save.friendAdventure.dailyInteractions;
+  const residents = daily.townDate === progress.townDate
+    ? new Set([...Object.keys(daily.repliesUsed), ...daily.giftedFriendIds]).size
+    : 0;
+  const claimId = 'quest-daily-social-' + progress.townDate;
+  const claimed = save.friendAdventure.completedQuestIds.includes(claimId);
+  const rewardRow = document.createElement('div');
+  rewardRow.className = 'play-life-social-reward';
+  rewardRow.append(textNode('span', 'play-life-progress-label', copy.socialReward));
+  rewardRow.append(textNode('small', 'play-life-progress-value', claimed ? copy.socialRewardClaimed : copy.socialRewardProgress(residents)));
+  const claim = document.createElement('button');
+  claim.type = 'button';
+  claim.className = 'play-life-social-claim';
+  claim.textContent = claimed ? copy.socialRewardClaimed : copy.socialRewardClaim;
+  claim.disabled = claimed || residents < 3;
+  claim.addEventListener('click', () => window.dispatchEvent(new CustomEvent('astrix:claim-daily-social-reward')));
+  rewardRow.append(claim);
+  root.append(rewardRow);
 }
 function record(activityId: NexusActivityMissionDefinition['activityId'], targetId: string | undefined, actionId: string): void {
   const current = ensureState();
@@ -118,6 +139,7 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     render();
   } catch { /* Invalid event payloads never corrupt progress. */ }
 }
+window.addEventListener('astrix:daily-social-reward-updated', () => render());
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const detail = (event as CustomEvent<{ active?: unknown }>).detail;
   lobbyActive = detail?.active === true;
