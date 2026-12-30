@@ -655,6 +655,7 @@ export class LobbyPresenceClient {
   private resetPlayers(): void {
     this.playerId = null;
     this.lobbyRoomId = null;
+    this.coopSessionState = null;
     this.callbacks.onCoopSession?.(null);
     this.playersById.clear();
     this.cancelPendingMove();
