@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
 
@@ -28,7 +29,8 @@ export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 
 /** Match a 128px source rig's 116px foot-pivot height to a 16x32 native actor at 2x. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = (32 * 2) / NPC_CHARACTER_ART_FOOT_PIVOT.y;
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE =
+  NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NPC_CHARACTER_ART_FOOT_PIVOT.y;
 
 /** Align a cropped NPC body to the shared 128px rig's foot pivot. */
 export function getNpcCharacterArtRigTopOffset(drawHeight:number):number {

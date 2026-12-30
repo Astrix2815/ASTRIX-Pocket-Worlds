@@ -41,12 +41,13 @@ import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationF
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
 import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMultiverseDestinationWorld, createMultiverseLobbyWorld, isMultiverseDestinationId, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
-import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
+import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityBuildingDisplayScale, getNexusCityBuildingTextureKey, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
 import {
@@ -78,10 +79,30 @@ import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityE
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = WORLD_CHARACTER_PIXEL_SCALE;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -72;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -104;
+// Native voxel actors are authored at 28px tall; source rigs use their shared
+// 116px foot pivot. Both resolve to the same 72px gameplay display height.
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
+
+function getNexusCityProceduralFixtureDisplayScale(type:string):number {
+  switch(type) {
+    case 'flower-bed': case 'shrub': case 'planter': case 'rock': case 'reeds':
+    case 'fern': case 'mushroom-cluster': case 'mossy-stone': case 'herb-patch':
+    case 'wildflower-island': case 'clover-patch': case 'berry-bush':
+    case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
+      return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
+    case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
+    case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
+    case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':
+    case 'bird-nest': case 'firefly-cluster': case 'festival-bunting': case 'harvest-crate':
+    case 'pumpkin-crate': case 'star-map-table': case 'snowman':
+      return NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
+    default:
+      return 1;
+  }
+}
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
 interface PlaySceneData {
@@ -2117,7 +2138,7 @@ export class PlayScene extends Phaser.Scene {
 
     const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
     const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
-    const scale = Math.min(targetWidth / source.width, targetHeight / source.height);
+    const scale = getNexusCityBuildingDisplayScale(source.width, source.height, targetWidth, targetHeight);
     const sprite = this.add.image(ground.x, ground.y, textureKey)
       .setOrigin(0.5, 1)
       .setScale(scale)
@@ -2297,9 +2318,9 @@ export class PlayScene extends Phaser.Scene {
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
           const spriteScale=fixture.type==='tree'?getNexusCityTreeFixtureDisplayScale(fixture.id)
-            :fixture.type==='bridge'?1.20
-              :fixture.type==='waterfall'?1.16
-                :(fixture.type==='market-stall'||fixture.type==='flower-cart'?1.24:1.20);
+            :fixture.type==='bridge'||fixture.type==='waterfall'||fixture.type==='market-stall'||fixture.type==='flower-cart'
+              ?NEXUS_CITY_VISUAL_SCALE.fixtureLarge
+              :NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
           const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
             .setOrigin(0.5,1)
             .setScale(spriteScale)
@@ -2333,6 +2354,14 @@ export class PlayScene extends Phaser.Scene {
               .setScale(treeScale)
               .setDepth(this.getWorldRenderDepth(worldX,worldY)+2.25);
             this.cityTreeCanopyGraphics.set(fixture.id,canopy);
+          }else if(fixture.type!=='world-tree'){
+            // Larger secondary props keep the fixed city dressing readable
+            // beside the unified 72px resident scale, without moving anchors.
+            const fixtureScale=getNexusCityProceduralFixtureDisplayScale(fixture.type);
+            if(fixtureScale!==1){
+              graphic.setPosition(point.x*(1-fixtureScale),point.y*(1-fixtureScale))
+                .setScale(fixtureScale);
+            }
           }
           graphic.setDepth(this.getWorldRenderDepth(worldX,worldY)+1.5).setVisible(true);
         }

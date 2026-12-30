@@ -8,7 +8,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
-    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.5);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.42);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
@@ -24,7 +24,7 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     // A larger caller value cannot expand the landmark beyond its source-art bounds.
     expect(getWorldTreeHeroRenderBounds(1000,800,2))
       .toEqual({left:648,top:176,right:1352,bottom:896});
-    // Invalid scales fall back to the same 0.5× bounds used by the renderer.
+    // Invalid scales fall back to the same 0.42× bounds used by the renderer.
     expect(getWorldTreeHeroRenderBounds(1000,800,0))
       .toEqual({left:824,top:488,right:1176,bottom:848});
   });

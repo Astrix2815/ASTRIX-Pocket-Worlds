@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { DecorationType, TileType } from '../core/world';
 import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
@@ -102,7 +103,7 @@ export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,ca
  * source drawing swallow the player, gateways or the surrounding plaza.
  * Its art bounds remain unchanged; only the projected presentation is scaled.
  */
-export const WORLD_TREE_HERO_DISPLAY_SCALE = 0.5;
+export const WORLD_TREE_HERO_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.heartroot;
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
 /** Scaled canopy-to-buttress footprint, anchored at the tree's root point. */

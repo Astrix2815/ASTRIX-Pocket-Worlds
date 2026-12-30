@@ -177,13 +177,13 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
   it('fits landmark art below the full isometric footprint envelope',()=>{
-    expect(NEXUS_CITY_BUILDING_DISPLAY_SCALE).toBe(0.84);
+    expect(NEXUS_CITY_BUILDING_DISPLAY_SCALE).toBe(0.96);
     expect(NEXUS_CITY_TREE_DISPLAY_SCALE).toBe(1.38);
     expect(NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE).toBe(1.52);
     expect(getNexusCityTreeFixtureDisplayScale('woods-tree-01')).toBe(1.52);
     expect(getNexusCityTreeFixtureDisplayScale('meadow-tree-west-edge')).toBe(1.38);
-    expect(getNexusCityBuildingDisplayScale(72,80,280,272)).toBeCloseTo(2.856);
-    expect(getNexusCityBuildingDisplayScale(120,128,472,368)).toBeCloseTo(2.415);
+    expect(getNexusCityBuildingDisplayScale(72,80,280,272)).toBeCloseTo(3.264);
+    expect(getNexusCityBuildingDisplayScale(120,128,472,368)).toBeCloseTo(2.76);
     expect(getNexusCityBuildingDisplayScale(0,128,472,368)).toBe(0);
     expect(getNexusCityBuildingDisplayScale(120,128,Number.NaN,368)).toBe(0);
   });
