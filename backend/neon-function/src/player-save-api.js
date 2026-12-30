@@ -1702,12 +1702,14 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
     const rules = {
       foraging: { prefix: "foraging:gather:" + townDate + ":", goal: 3 },
       crafting: { prefix: "crafting:recipe:" + townDate + ":", goal: 1 },
-      community: { prefix: "community:festival:" + townDate + ":", goal: 1 }
+      community: { prefix: "community:festival:" + townDate + ":", goal: 1 },
+      shops: { prefix: "daily-shop:" + townDate + ":", goal: 2 }
     };
     const rule = rules[action.skillId];
     const skillProgress = getNexusSkillProgress(next.worldSystems);
     const completedActions = skillProgress.awardedActionIds.filter((id) => id.startsWith(rule.prefix));
-    if (completedActions.length < rule.goal) {
+    const completedCount = action.skillId === "shops" ? new Set(completedActions).size : completedActions.length;
+    if (completedCount < rule.goal) {
       return { ok: false, status: 409, code: "DAILY_SKILL_MISSION_INCOMPLETE", message: "Complete today's " + action.skillId + " activity before claiming this reward." };
     }
     const claimId = "quest-daily-" + action.skillId + "-" + townDate;
@@ -1871,7 +1873,7 @@ function isValidPlayerSocialAction(action) {
   if (!isPlainObject(action)) return false;
   if (action.type === "claim-daily-social") return exactKeys(action, ["type"]);
   if (action.type === "claim-daily-skill") return exactKeys(action, ["type", "skillId"]) &&
-    ["foraging", "crafting", "community"].includes(action.skillId);
+    ["foraging", "crafting", "community", "shops"].includes(action.skillId);
   if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&
