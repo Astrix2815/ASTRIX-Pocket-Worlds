@@ -26,7 +26,7 @@ import {
 } from '../src/core/player-profile';
 import { createDefaultFriendAdventureState } from '../src/game/friend-adventures';
 import { createDefaultStorybookProgress } from '../src/game/storybook';
-import { createDefaultNpcChatSave } from '../src/game/npc-chat';
+import { createDefaultNpcChatMemory, createDefaultNpcChatSave, type NpcChatMemory } from '../src/game/npc-chat';
 import { addInventoryItem, createDefaultInventory } from '../src/game/inventory';
 import { createDefaultEstateState } from '../src/game/estate';
 import { createDefaultFarmState } from '../src/game/farm-state';
@@ -162,6 +162,145 @@ describe('versioned player save document', () => {
     expect(migrated.friendAdventure.dailyInteractions).toEqual({
       townDate: null, repliesUsed: {}, giftedFriendIds: []
     });
+  });
+
+  it('reconciles legacy relationship counters to one bond without discarding NPC memories', () => {
+    const initial = readPlayerSave(memoryStorage());
+    const miraMemory: NpcChatMemory = {
+      ...createDefaultNpcChatMemory(),
+      messageCount: 6,
+      rapport: 12,
+      recentIntents: ['greeting', 'mood'],
+      playerLikes: ['mint tea'],
+      recentMessages: [
+        { role: 'player' as const, text: 'I like mint tea.' },
+        { role: 'npc' as const, text: 'I will remember that.' }
+      ],
+      sharedMoments: ['tea-date', 'picnic'],
+      dailyHangouts: { townDate: '2026-12-29', kinds: ['tea-date'] }
+    };
+    const pipMemory: NpcChatMemory = {
+      ...createDefaultNpcChatMemory(),
+      messageCount: 3,
+      rapport: 4,
+      recentMessages: [{ role: 'npc' as const, text: 'Welcome back.' }],
+      sharedMoments: ['stargazing']
+    };
+    const conflicting = {
+      ...initial,
+      friendAdventure: {
+        ...initial.friendAdventure,
+        friendship: { npc_mira: 7, npc_pip: 13 }
+      },
+      npcChat: {
+        ...initial.npcChat,
+        conversations: { npc_mira: miraMemory, npc_pip: pipMemory }
+      }
+    };
+
+    const parsed = parsePlayerSave(JSON.stringify(conflicting));
+
+    // The higher historical bond wins regardless of which legacy subsystem held it.
+    expect(parsed.friendAdventure.friendship).toMatchObject({ npc_mira: 12, npc_pip: 13 });
+    expect(parsed.npcChat.conversations.npc_mira?.rapport).toBe(12);
+    expect(parsed.npcChat.conversations.npc_pip?.rapport).toBe(13);
+    // Reconciliation changes only the compatibility bond field, not social history.
+    expect(parsed.npcChat.conversations.npc_mira).toMatchObject({
+      messageCount: 6,
+      recentIntents: ['greeting', 'mood'],
+      playerLikes: ['mint tea'],
+      recentMessages: miraMemory.recentMessages,
+      sharedMoments: ['tea-date', 'picnic'],
+      dailyHangouts: { townDate: '2026-12-29', kinds: ['tea-date'] }
+    });
+    expect(parsed.npcChat.conversations.npc_pip?.sharedMoments).toEqual(['stargazing']);
+    expect(parsed.friendAdventure.seeds).toBe(initial.friendAdventure.seeds);
+    expect(parsed.friendAdventure.completedQuestIds).toEqual(initial.friendAdventure.completedQuestIds);
+  });
+
+  it('keeps the canonical relationship bond aligned after Friend Adventure-only and NPC Chat-only writes', () => {
+    const storage = memoryStorage();
+    const initial = readPlayerSave(storage);
+    const firstMemory = {
+      ...createDefaultNpcChatMemory(),
+      rapport: 9,
+      sharedMoments: ['picnic']
+    };
+    const written = writePlayerSave(storage, {
+      ...initial,
+      friendAdventure: { ...initial.friendAdventure, friendship: { npc_mira: 4 } },
+      npcChat: { ...initial.npcChat, conversations: { npc_mira: firstMemory } }
+    });
+
+    expect(written.friendAdventure.friendship.npc_mira).toBe(9);
+    expect(written.npcChat.conversations.npc_mira?.rapport).toBe(9);
+    const friendAdventureUpdate = updatePlayerSave(storage, {
+      friendAdventure: {
+        ...written.friendAdventure,
+        friendship: { ...written.friendAdventure.friendship, npc_mira: 14 }
+      }
+    });
+    expect(friendAdventureUpdate.friendAdventure.friendship.npc_mira).toBe(14);
+    expect(friendAdventureUpdate.npcChat.conversations.npc_mira?.rapport).toBe(14);
+
+    const chatOnlyUpdate = updatePlayerSave(storage, {
+      npcChat: {
+        ...friendAdventureUpdate.npcChat,
+        conversations: {
+          ...friendAdventureUpdate.npcChat.conversations,
+          npc_mira: {
+            ...friendAdventureUpdate.npcChat.conversations.npc_mira!,
+            rapport: 16,
+            sharedMoments: ['picnic', 'stroll']
+          }
+        }
+      }
+    });
+    expect(chatOnlyUpdate.friendAdventure.friendship.npc_mira).toBe(16);
+    expect(chatOnlyUpdate.npcChat.conversations.npc_mira?.rapport).toBe(16);
+    expect(parsePlayerSave(storage.getItem(PLAYER_SAVE_STORAGE_KEY) ?? '')
+      .friendAdventure.friendship.npc_mira).toBe(16);
+  });
+
+  it('serializes one canonical resident bond without mutating either legacy relationship store', () => {
+    const initial = readPlayerSave(memoryStorage());
+    const memory: NpcChatMemory = {
+      ...createDefaultNpcChatMemory(),
+      rapport: 11,
+      messageCount: 4,
+      playerLikes: ['warm mint tea'],
+      sharedMoments: ['tea-date']
+    };
+    const save = {
+      ...initial,
+      friendAdventure: {
+        ...initial.friendAdventure,
+        friendship: { npc_mira: 3 }
+      },
+      npcChat: {
+        ...initial.npcChat,
+        conversations: { npc_mira: memory }
+      }
+    };
+    const original = JSON.stringify(save);
+
+    const serialized = serializePlayerSave(save);
+    const parsed = JSON.parse(serialized) as {
+      friendAdventure: { friendship: Record<string, number> };
+      npcChat: { conversations: Record<string, { rapport: number; messageCount: number; playerLikes: string[]; sharedMoments: string[] }> };
+    };
+
+    expect(parsed.friendAdventure.friendship.npc_mira).toBe(11);
+    expect(parsed.npcChat.conversations.npc_mira).toMatchObject({
+      rapport: 11,
+      messageCount: 4,
+      playerLikes: ['warm mint tea'],
+      sharedMoments: ['tea-date']
+    });
+    // Serializing reconciles a copy; the caller's object stays untouched.
+    expect(save.friendAdventure.friendship.npc_mira).toBe(3);
+    expect(save.npcChat.conversations.npc_mira?.rapport).toBe(11);
+    expect(JSON.stringify(save)).toBe(original);
   });
 
   it('round-trips daily gift and reply limits inside the unified v8 Player Save', () => {
