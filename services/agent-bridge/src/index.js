@@ -139,8 +139,8 @@ async function dispatch(provider, args, env) {
   }
 
   const message = buildTaskMessage(args);
+  let submitted;
   try {
-    let submitted;
     if (provider === "manus") {
       const apiKey = env[PROVIDER_SECRET_NAMES.manus];
       if (!apiKey) throw new Error("MANUS_API_KEY is not configured on this Worker.");
@@ -177,21 +177,27 @@ async function dispatch(provider, args, env) {
         provider_status: data.status || "UNKNOWN"
       };
     }
-    const saved = await ledgerCall(env, {
-      action: "complete", task_id: task.task_id,
-      provider_task_id: submitted.provider_task_id,
-      provider_start_task_id: submitted.provider_start_task_id,
-      task_url: submitted.task_url, status: submitted.status
-    });
-    return textResult({
-      ...saved.task, provider_status: submitted.provider_status || null,
-      share_url: submitted.share_url || null,
-      message: "Provider accepted the task. Its path lock remains active until completion is verified and released."
-    });
   } catch (error) {
-    await ledgerCall(env, { action: "fail", task_id: task.task_id, error: String(error?.message || "Provider dispatch failed.").slice(0, 500) }).catch(() => {});
+    await ledgerCall(env, {
+      action: "fail", task_id: task.task_id,
+      error: String(error?.message || "Provider dispatch failed.").slice(0, 500)
+    }).catch(() => {});
     throw error;
   }
+
+  // Keep the reservation locked if persisting the provider ID fails. Releasing it
+  // here could allow another agent to edit the same files while the first runs.
+  const saved = await ledgerCall(env, {
+    action: "complete", task_id: task.task_id,
+    provider_task_id: submitted.provider_task_id,
+    provider_start_task_id: submitted.provider_start_task_id,
+    task_url: submitted.task_url, status: submitted.status
+  });
+  return textResult({
+    ...saved.task, provider_status: submitted.provider_status || null,
+    share_url: submitted.share_url || null,
+    message: "Provider accepted the task. Its path lock remains active until completion is verified and released."
+  });
 }
 
 async function status(provider, bridgeTaskId, env) {
