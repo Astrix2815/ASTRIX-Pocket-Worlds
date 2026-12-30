@@ -641,6 +641,6 @@ The following baseline gaps remain intentionally open and must not be marked com
 To remove the divergent Skill Mastery base and keep the non-artwork implementation reviewable, a clean follow-up stack has been prepared:
 
 - [PR #178](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/178) rebases Skill Mastery onto the latest canonical resident-bond branch (#170); exact-head CI run 3093 passed 4/4.
-- [PR #179](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/179) integrates the Artisan Workshop, server WorldClock and authenticated resident gift/reply actions on top of #178; exact-head CI run 3100 is in progress after a first-save social-import regression was corrected.
-- Both are Draft and require their own exact-head CI. The older #172 and #174–#176 branches remain open until the replacement stack is fully validated; do not merge both copies of the same systems.
+- [PR #179](https://github.com/Astrix2815/ASTRIX-Pocket-Worlds/pull/179) integrates the Artisan Workshop, server WorldClock and authenticated resident gift/reply actions on top of #178; exact-head CI run 3100 passed 4/4. The first-save social-import regression was corrected; Neon, Cloudflare, Voice, typecheck, unit tests, production build and desktop/mobile smoke all passed.
+- Both are Draft and require their own exact-head CI. The superseded #172 and #174–#176 PRs are closed to prevent duplicate implementations; do not merge both copies of the same systems.
 - No artwork files are part of #178 or #179.
