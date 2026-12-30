@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 describe('Nexus City shared visual scale', () => {

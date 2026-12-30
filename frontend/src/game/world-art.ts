@@ -110,7 +110,7 @@ export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;
 export function getWorldTreeHeroRenderBounds(
   centerX:number,
   centerY:number,
-  displayScale = WORLD_TREE_HERO_DISPLAY_SCALE
+  displayScale:number = WORLD_TREE_HERO_DISPLAY_SCALE
 ):WorldTreeHeroRenderBounds{
   const scale=Number.isFinite(displayScale)&&displayScale>0
     ? Math.min(1,displayScale)
