@@ -1944,9 +1944,9 @@ test("generic cloud uploads cannot mint online Star Seeds, gifts or canonical fr
   const saved = JSON.parse(database.statements[1].values[0]);
   assert.equal(saved.friendAdventure.seeds, 4);
   assert.equal(saved.friendAdventure.giftsGiven, 1);
-  assert.equal(saved.friendAdventure.friendship.npc_mira, 4);
+  assert.equal(saved.friendAdventure.friendship.npc_mira, 3);
   assert.deepEqual(saved.friendAdventure.dailyInteractions.giftedFriendIds, ["npc_mira"]);
-  assert.equal(saved.npcChat.conversations.npc_mira.rapport, 4);
+  assert.equal(saved.npcChat.conversations.npc_mira.rapport, 3);
   assert.equal(payload.version, 6);
 });
 
