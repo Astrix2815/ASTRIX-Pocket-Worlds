@@ -201,7 +201,9 @@ export class TaskLedger {
       const ledger = await this.readLedger(tx);
       const task = ledger.tasks[input.task_id];
       if (!task) return { ok: false, error: "Unknown bridge task." };
-      if (!ACTIVE_STATUSES.has(task.status)) return { ok: true, task: compactTask(task), unchanged: true };
+      if (task.status !== "awaiting_release") {
+        return { ok: false, error: "Poll agent_status and verify provider completion before releasing this path lock." };
+      }
       task.status = "released";
       task.released_at = new Date().toISOString();
       task.updated_at = task.released_at;
