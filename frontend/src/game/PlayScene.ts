@@ -42,7 +42,7 @@ import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship,
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import { getNexusCityCameraZoom } from './nexus-city-camera';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth, nexusWorldToIso } from './nexus-city-projection';
+import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getNexusCityElevationLevel, getNexusIsoChunkBounds, getNexusIsoPathColor, getNexusIsoWorldBounds, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
@@ -2047,13 +2047,19 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private usesNexusIsoProjection(): boolean {
-    return this.pendingNexusCityAssets || this.pendingNexusRealmAssets;
+    // Every playable outdoor world shares the same display projection. The editor
+    // remains on its precise orthographic grid; saved coordinates never change.
+    return true;
   }
 
   private getWorldRenderPoint(worldX: number, worldY: number): { x: number; y: number } {
-    return this.usesNexusIsoProjection()
-      ? nexusWorldToIso(worldX, worldY, this.world.tiles, this.world.height)
-      : { x: worldX, y: worldY };
+    if (!this.usesNexusIsoProjection()) return { x: worldX, y: worldY };
+    const cellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(worldX / TILE_SIZE)));
+    const cellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(worldY / TILE_SIZE)));
+    const elevation = this.pendingNexusCityAssets
+      ? getNexusCityElevationLevel(cellX, cellY, this.world.tiles[cellY]?.[cellX])
+      : 0;
+    return nexusGridToIso(worldX / TILE_SIZE, worldY / TILE_SIZE, elevation, this.world.height);
   }
 
   private getWorldRenderDepth(worldX: number, worldY: number): number {
@@ -2267,12 +2273,12 @@ export class PlayScene extends Phaser.Scene {
             west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
           };
           if (isoProjection) {
-            const elevation = getNexusCityElevationLevel(x, y, tile);
+            const elevation = this.pendingNexusCityAssets ? getNexusCityElevationLevel(x, y, tile) : 0;
             const center = nexusGridToIso(x + 0.5, y + 0.5, elevation, this.world.height);
             const season=this.currentAtmosphere?.season??'summer';
-            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season);
+            drawNexusIsoTileTop(graphic, center.x, center.y, tile, x, y, neighbours, season, this.pendingNexusCityAssets);
             // Keep tall modular props separate from the continuous ground surface.
-            if (sideGraphic) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
+            if (sideGraphic && this.pendingNexusCityAssets) drawNexusIsoTileCliffs(sideGraphic, x, y, tile, neighbours.east, neighbours.south, this.world.height, this.currentAtmosphere?.season??'summer');
           } else {
             drawWorldTile(graphic, localX * TILE_SIZE, localY * TILE_SIZE, tile, x, y, neighbours);
           }
