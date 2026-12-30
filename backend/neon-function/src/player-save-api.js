@@ -1256,15 +1256,17 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
   const estate = next.estate;
   const items = next.inventory.items;
   const previousPlantedDay = next.farm?.planters?.[CITY_GARDEN_PLANTER_ID]?.plantedDay ?? null;
+  const clockDependentActions = new Set(["city-gather", "city-order", "city-festival", "city-crop", "city-craft"]);
+  if (clockDependentActions.has(action.action)) {
+    if (!next.worldClock || next.worldClock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+        next.worldClock.paused || next.worldClock.serverSyncAt === null) {
+      return estateFailure("WORLD_CLOCK_SYNC_REQUIRED", "Resume and synchronize the town clock before this activity.", 409);
+    }
+    next.worldClock = advanceServerWorldClock(next.worldClock, now);
+  }
   const townNow = next.schemaVersion === 8 && isValidWorldClockState(next.worldClock)
     ? new Date(next.worldClock.worldTimeMs)
     : now;
-  const clockDependentActions = new Set(["city-gather", "city-order", "city-festival", "city-crop", "city-craft"]);
-  if (clockDependentActions.has(action.action) &&
-      (!next.worldClock || next.worldClock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
-       next.worldClock.paused || next.worldClock.serverSyncAt === null)) {
-    return estateFailure("WORLD_CLOCK_SYNC_REQUIRED", "Resume and synchronize the town clock before this activity.", 409);
-  }
 
   if (action.action === "buy-plot") {
     if (typeof action.plotId !== "string" ||
