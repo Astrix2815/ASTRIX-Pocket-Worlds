@@ -22,7 +22,7 @@ export interface LobbyCityFixture {
   type: CityFixtureType;
   x: number;
   y: number;
-  /** Existing reviewed building art/blueprint reused by a non-interactive city-front fixture. */
+  /** Reviewed building art and blueprint used by a secondary city building. */
   buildingId?: string;
   /** Seasonal set dressing is rendered only on its matching town festival. */
   festival?: NexusCityFestivalId;
@@ -304,11 +304,9 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96},
 
 
-  // Compact visual-only infill closes the oversized gaps between canonical
-  // landmarks. Each small house uses the district's existing architectural
-  // family; it does not add collision, save records or new interior IDs.
-  // A second infill pass extends the street-facing blocks with the existing reviewed building atlas.
-  // These remain render-only frontage pieces: canonical IDs, interiors, collision and saved world data stay unchanged.
+  // Secondary buildings reuse the reviewed district architecture. Their
+  // frontage IDs provide collision and interior access while canonical
+  // building IDs and saved coordinates remain unchanged.
   ...NEXUS_CITY_FRONTAGES,
 ] as const;
 
@@ -528,7 +526,7 @@ export function createMultiverseLobbyWorld(): WorldDocument {
     return { id: item.id, x: item.x, y: item.y, footprint: blueprint.footprint };
   });
   const reservedFrontages = NEXUS_CITY_FIXTURES.filter(item => item.type !== 'bridge').map(item => ({
-    x: item.x, y: item.y, building: Boolean(item.buildingId),
+    id: item.id, x: item.x, y: item.y, building: Boolean(item.buildingId),
     footprint: NEXUS_BUILDING_BLUEPRINTS.find(entry => entry.id === item.buildingId)?.footprint ?? [1, 1] as const
   }));
   applyNexusCityStreetPlan(world, cityBuildings, NEXUS_CITY_PREVIEW_DISTRICTS, reservedFrontages);

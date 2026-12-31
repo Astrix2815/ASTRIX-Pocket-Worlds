@@ -46,7 +46,7 @@ function houseFootprint(id: string): { width: number; height: number } {
   return { width: 3, height: 3 };
 }
 
-/** Decorative fronts have solid footprints but do not open an interior. */
+/** Secondary building fronts share the solid footprint of their template. */
 export function isNexusCityFrontageCell(cell: GridCell): boolean {
   return NEXUS_CITY_FRONTAGES.some(front => {
     const footprint = houseFootprint(front.buildingId);

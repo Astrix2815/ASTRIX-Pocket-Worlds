@@ -2802,3 +2802,10 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
 
 #play-city-overview[hidden] { display: none !important; }
 #play-city-overview[aria-pressed="true"] { border-color: #55c8e8; }
+
+/* Keep the map toggle clear of the scrollable play controls in custom worlds. */
+html:not([data-preview-mode="city"]) .play-minimap-widget {
+  top: 0;
+  left: auto;
+  right: 0;
+}

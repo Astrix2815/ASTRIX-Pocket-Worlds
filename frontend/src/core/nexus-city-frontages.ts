@@ -1,6 +1,6 @@
 /**
- * Decorative building fronts share the same logical footprints as their
- * corresponding landmarks. They block movement and never have interiors.
+ * Secondary buildings share logical footprints with their architectural
+ * templates. Their stable frontage IDs also identify their entrances.
  */
 export const NEXUS_CITY_FRONTAGES = [
   { id:'meadow-townhouse-row-01', type:'residential-house', x: 16, y: 6, buildingId:'city-building-cottage-01' },

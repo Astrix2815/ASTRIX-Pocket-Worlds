@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { getNexusCityDistrict } from './nexus-city-block-plan';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
@@ -48,13 +49,13 @@ export type NexusIsoDistrictGroundAccent =
 
 /** Display regions follow the existing 120×120 district plan; they never edit tiles. */
 export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDistrictArtZone|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
-  if(cellX>=80&&cellY>=80)return 'whispering-woods';
-  if(cellX<40&&cellY>=80)return 'riverside-district';
-  if(cellX>=80)return 'observatory-hill';
-  if(cellX>=40&&cellX<80&&cellY<40)return 'market-street';
-  if(cellX>=40&&cellX<80)return 'central-atrium';
-  return 'meadow-homes';
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY))return undefined;
+  const district=getNexusCityDistrict(cellX,cellY);
+  const zones:Record<NonNullable<typeof district>,NexusIsoDistrictArtZone>={
+    residential:'meadow-homes',commercial:'market-street',creative:'observatory-hill',
+    nature:'whispering-woods',community:'riverside-district',heartroot:'central-atrium'
+  };
+  return district?zones[district]:undefined;
 }
 
 /** Stable district motifs use deliberate cluster rates; reeds stay beside existing water. */

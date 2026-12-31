@@ -1,4 +1,5 @@
-import { isNexusHomesteadLot, NEXUS_PUBLIC_COURTS, NEXUS_STREET_SECTIONS } from './nexus-city-block-plan';
+import { getNexusBuildingDoorstepCandidates } from './nexus-building-access';
+import { isNexusHomesteadLot, NEXUS_CITY_COURTS, NEXUS_STREET_SECTIONS } from './nexus-city-block-plan';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import type { WorldDocument } from '../core/world';
 import { NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
@@ -20,7 +21,7 @@ export function applyNexusCityStreetPlan(
   world: WorldDocument,
   buildings: readonly CityStreetBuilding[],
   hubs: readonly { x: number; y: number }[],
-  reserved: readonly { x: number; y: number; footprint: readonly [number, number]; building?: boolean }[]
+  reserved: readonly { id?: string; x: number; y: number; footprint: readonly [number, number]; building?: boolean }[]
 ): void {
   const grid = createAvatarWalkabilityGrid(world);
   const { width, height } = world;
@@ -35,8 +36,8 @@ export function applyNexusCityStreetPlan(
   }
   const index = (x: number, y: number) => y * width + x;
   const walkable = (x: number, y: number) => isAvatarCellWalkableInGrid(grid, { x, y });
-  const pave = (x: number, y: number) => {
-    if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = 'sand';
+  const pave = (x: number, y: number, surface: 'sand' | 'stone' = 'sand') => {
+    if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = surface;
   };
 
   // The two cross-town avenues have a three-cell carriageway. Side streets
@@ -58,7 +59,7 @@ export function applyNexusCityStreetPlan(
       const x = x0 + Math.sign(x1 - x0) * step;
       const y = y0 + Math.sign(y1 - y0) * step;
       if (!walkable(x, y) || isNexusHomesteadLot(x, y)) continue;
-      pave(x, y);
+      pave(x, y, section.surface);
       streetCells.push({ x, y, sidewalk: section.sidewalk });
     }
   }
@@ -72,19 +73,42 @@ export function applyNexusCityStreetPlan(
     }
   }
 
-  // Paved courts and building aprons form continuous blocks around the streets.
-  // Keep vegetation, water, existing carriageways and player lots intact.
-  const court = (left: number, top: number, w: number, h: number): void => {
+  // Market and civic courts are paved. Garden courts retain planted centers
+  // surrounded by walkable paths, and nature clearings retain a green core.
+  // Existing routes, water, homesteads and building footprints are preserved.
+  for (const { bounds: [left, top, w, h], kind } of NEXUS_CITY_COURTS) {
     for (let y = top; y < top + h; y++) for (let x = left; x < left + w; x++) {
-      if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') {
-        world.tiles[y]![x] = 'stone';
+      if (!walkable(x, y) || isNexusHomesteadLot(x, y)) continue;
+      const u = (x - left + 0.5 - w / 2) / (w / 2);
+      const v = (y - top + 0.5 - h / 2) / (h / 2);
+      const radius = Math.hypot(u, v);
+      let surface: 'sand' | 'stone' | undefined;
+      if (kind === 'garden' || kind === 'clearing') {
+        if (radius >= 0.65 && radius <= 1.06) surface = 'sand';
+        if (kind === 'clearing' && Math.abs(u - v) < 0.19 && radius < 0.8) surface = 'sand';
+      } else if (kind === 'terrace') {
+        if (radius <= 1.06) surface = radius > 0.8 ? 'sand' : 'stone';
+      } else if (kind === 'market') {
+        surface = (x === left || x === left + w - 1 || y === top || y === top + h - 1) ? 'sand' : 'stone';
+      } else {
+        // The civic square has planted corners, with a broad paved center.
+        if (!(Math.abs(u) > 0.69 && Math.abs(v) > 0.65)) surface = 'stone';
       }
+      if (!surface) continue;
+      pave(x, y, surface);
+      streetCells.push({ x, y, sidewalk: false });
     }
-  };
-  for (const [x, y, w, h] of NEXUS_PUBLIC_COURTS) court(x, y, w, h);
+  }
+
+  // A narrow apron defines the street-facing foundations without turning the
+  // surrounding gardens into a continuous paved sheet.
   for (const item of [...buildings, ...reserved.filter(item => item.building)]) {
     const [w, h] = item.footprint;
-    court(item.x - Math.floor(w / 2) - 2, item.y - Math.floor(h / 2) - 2, w + 4, h + 5);
+    const left = item.x - Math.floor(w / 2), top = item.y - Math.floor(h / 2);
+    for (let y = top - 1; y < top + h + 2; y++) for (let x = left - 1; x < left + w + 1; x++) {
+      const front = y >= top + h;
+      if (front || x === left - 1 || x === left + w || y === top - 1) pave(x, y, 'stone');
+    }
   }
 
   const network = new Uint8Array(width * height);
@@ -162,16 +186,11 @@ export function applyNexusCityStreetPlan(
     candidates.sort((a, b) => Math.hypot(a.x-hub.x,a.y-hub.y) - Math.hypot(b.x-hub.x,b.y-hub.y));
     if (candidates[0]) connect([candidates[0]]);
   }
-  for (const building of buildings) {
-    const [w, h] = building.footprint;
-    const front = building.y - Math.floor(h / 2) + h;
-    // The front edge is the pedestrian approach to each canonical interior.
-    const doorstep = Array.from({length:w}, (_,i) => ({ x: building.x-Math.floor(w/2)+i, y: front }));
-    connect(doorstep);
-    for (const point of doorstep) {
-      if (walkable(point.x, point.y) && world.tiles[point.y]?.[point.x] === 'grass') {
-        world.tiles[point.y]![point.x] = 'stone';
-      }
-    }
+  for (const building of [...buildings, ...reserved.filter(item => item.building)]) {
+    const doorstep = getNexusBuildingDoorstepCandidates(building, building.footprint);
+    const door = doorstep.find(point => walkable(point.x, point.y));
+    // Use the same selected doorway as interaction and return-to-city logic.
+    if (door) connect([door]);
+    for (const point of doorstep) pave(point.x, point.y, 'stone');
   }
 }

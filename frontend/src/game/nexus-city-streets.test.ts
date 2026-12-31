@@ -1,3 +1,5 @@
+import { getNexusBuildingDoorstepCandidates } from './nexus-building-access';
+import { getNexusCityDistrict, NEXUS_CITY_DISTRICT_PLANS, NEXUS_CITY_COURTS } from './nexus-city-block-plan';
 import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
@@ -24,15 +26,19 @@ describe('unified Nexus City streets', () => {
       const near = queue.some(p => Math.abs(p.x-district.x)+Math.abs(p.y-district.y)<=3);
       expect(near, district.id).toBe(true);
     }
-    const missing: unknown[] = [];
-    for (const building of world.decorations.filter(d => d.id.startsWith('city-building-'))) {
-      const blueprint = NEXUS_BUILDING_BLUEPRINTS.find(b => b.id === building.id)!;
-      const front = building.y - Math.floor(blueprint.footprint[1]/2) + blueprint.footprint[1];
-      const w = blueprint.footprint[0];
-      const cells=Array.from({length:w}, (_,i) => building.x-Math.floor(w/2)+i);
-      if (!cells.some(x => visited.has(x+','+front))) missing.push({id:building.id,x:building.x,y:building.y,front,cells:cells.map(x=>[x,world.tiles[front]?.[x],isAvatarCellWalkableInGrid(grid,{x,y:front})])});
+    for (const [x,y] of [[17,68],[32,74],[100,74],[112,64],[48,109],[60,114],[73,109]]) {
+      expect(visited.has(x+','+y), 'greenway ' + x + ',' + y).toBe(true);
     }
-
+    const missing: unknown[] = [];
+    const canonical = world.decorations.filter(d => d.id.startsWith('city-building-'))
+      .map(d => ({ id:d.id, x:d.x, y:d.y, templateId:d.id }));
+    const secondary = NEXUS_CITY_FRONTAGES.map(d => ({ ...d, templateId:d.buildingId }));
+    for (const building of [...canonical, ...secondary]) {
+      const blueprint = NEXUS_BUILDING_BLUEPRINTS.find(b => b.id === building.templateId)!;
+      const candidates = getNexusBuildingDoorstepCandidates(building, blueprint.footprint);
+      const door = candidates.find(p => isAvatarCellWalkableInGrid(grid, p));
+      if (!door || !visited.has(door.x + ',' + door.y)) missing.push({ id:building.id, door, candidates });
+    }
     expect(missing).toEqual([]);
   });
 
@@ -49,4 +55,38 @@ describe('unified Nexus City streets', () => {
     }
   });
 
+
+  it('assigns all six connected neighborhoods and curves their boundaries', () => {
+    expect(new Set(NEXUS_CITY_DISTRICT_PLANS.map(plan => plan.id)).size).toBe(6);
+    for (const plan of NEXUS_CITY_DISTRICT_PLANS) {
+      expect(getNexusCityDistrict(...plan.center)).toBe(plan.id);
+      expect(NEXUS_CITY_COURTS.some(court => court.district === plan.id)).toBe(true);
+    }
+    expect(getNexusCityDistrict(-1, 20)).toBeUndefined();
+    expect(getNexusCityDistrict(120, 20)).toBeUndefined();
+    const boundary = Array.from({ length: 35 }, (_, y) =>
+      Array.from({ length: 120 }, (_, x) => x).find(x => getNexusCityDistrict(x, y) === 'commercial')
+    );
+    expect(new Set(boundary).size).toBeGreaterThan(1);
+  });
+
+  it('retains planted cores in garden courts and paved surfaces in civic courts', () => {
+    const world = createMultiverseLobbyWorld();
+    const counts = (kind: 'garden' | 'square' | 'market' | 'clearing') => {
+      let grass = 0, stone = 0, sand = 0;
+      for (const { bounds: [left, top, w, h] } of NEXUS_CITY_COURTS.filter(c => c.kind === kind)) {
+        for (let y = top; y < top + h; y++) for (let x = left; x < left + w; x++) {
+          const tile = world.tiles[y]?.[x];
+          if (tile === 'grass') grass++;
+          if (tile === 'stone') stone++;
+          if (tile === 'sand') sand++;
+        }
+      }
+      return { grass, stone, sand };
+    };
+    expect(counts('garden').grass).toBeGreaterThan(10);
+    expect(counts('clearing').grass).toBeGreaterThan(10);
+    expect(counts('square').stone).toBeGreaterThan(100);
+    expect(counts('market').stone).toBeGreaterThan(100);
+  });
 });
