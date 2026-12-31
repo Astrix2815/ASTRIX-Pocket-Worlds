@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid, type AvatarDirection, type AvatarPosition } from '../src/core/world-avatar';
@@ -6,6 +6,7 @@ import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
 import { getNexusBuildingBlueprint } from '../src/game/nexus-building-art';
 import { getNexusBuildingDoorstepCandidates } from '../src/game/nexus-building-access';
 import { getNexusCityBusinessHours } from '../src/game/nexus-city-life';
+import { NEXUS_SECONDARY_BUILDINGS } from '../src/game/nexus-secondary-buildings';
 
 const world = createMultiverseLobbyWorld();
 const grid = createAvatarWalkabilityGrid(world);
@@ -101,6 +102,118 @@ for (const [label, instant] of [
       await page.keyboard.press('Escape');
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
       position=door!;
+    }
+  });
+}
+
+
+async function readNexusCityPlayerPosition(page: Page): Promise<AvatarPosition> {
+  const text = await page.locator('#play-position').textContent();
+  const match = /Position\s+(\d+),\s*(\d+)/i.exec(text ?? '');
+  if (!match) throw new Error('Nexus Preview did not publish a player position.');
+  return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+}
+
+const SECONDARY_DAYTIME = new Date('2026-12-31T03:30:00Z');
+const SECONDARY_EVENING = new Date('2026-12-31T11:30:00Z');
+const SECONDARY_DAYTIME_BUILDINGS = NEXUS_SECONDARY_BUILDINGS.filter(building => {
+  const hours = getNexusCityBusinessHours(building.templateId, SECONDARY_DAYTIME);
+  return !hours || hours.open;
+});
+const SECONDARY_EVENING_ONLY_BUILDINGS = NEXUS_SECONDARY_BUILDINGS.filter(building => {
+  const daytime = getNexusCityBusinessHours(building.templateId, SECONDARY_DAYTIME);
+  const evening = getNexusCityBusinessHours(building.templateId, SECONDARY_EVENING);
+  return Boolean(evening?.open && !daytime?.open);
+});
+
+test('all secondary frontage IDs are covered by deterministic open-hour windows', () => {
+  const covered = new Set([
+    ...SECONDARY_DAYTIME_BUILDINGS.map(building => building.id),
+    ...SECONDARY_EVENING_ONLY_BUILDINGS.map(building => building.id)
+  ]);
+  expect(SECONDARY_DAYTIME_BUILDINGS.length).toBeGreaterThan(0);
+  expect(covered).toEqual(new Set(NEXUS_SECONDARY_BUILDINGS.map(building => building.id)));
+  expect(covered.size).toBe(38);
+});
+
+for (const [label, instant, buildings] of [
+  ['daytime', SECONDARY_DAYTIME, SECONDARY_DAYTIME_BUILDINGS],
+  ['evening', SECONDARY_EVENING, SECONDARY_EVENING_ONLY_BUILDINGS]
+] as const) {
+  test('secondary frontages open and return to their exact city doorstep during ' + label, async ({ page }, testInfo) => {
+    test.setTimeout(900_000);
+    await page.clock.setFixedTime(instant);
+    await page.goto('/?preview=city');
+    await expect(page.locator('#play-position')).toBeVisible();
+
+    let position = await readNexusCityPlayerPosition(page);
+    expect(buildings.length, 'secondary frontages assigned to ' + label).toBeGreaterThan(0);
+
+    for (const [index, building] of buildings.entries()) {
+      const blueprint = getNexusBuildingBlueprint(building.templateId);
+      expect(blueprint, building.id + ' canonical room template').toBeDefined();
+
+      const door = getNexusBuildingDoorstepCandidates(building, blueprint!.footprint)
+        .find(point => isAvatarCellWalkableInGrid(grid, point));
+      expect(door, building.id + ' has a walkable frontage doorstep').toBeDefined();
+
+      const temporarilyBlocked = new Set<number>();
+      for (let attempt = 0; attempt < 40 && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
+        const path = route(position, door!, temporarilyBlocked);
+        const result = await page.evaluate(steps => {
+          const read = (): AvatarPosition => {
+            const text = document.querySelector('#play-position')?.textContent ?? '';
+            const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
+            if (!match) throw new Error('Nexus Preview did not publish a player position.');
+            return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+          };
+          const deltas: Record<AvatarDirection, { x: number; y: number }> = {
+            up: { x: 0, y: -1 }, right: { x: 1, y: 0 },
+            down: { x: 0, y: 1 }, left: { x: -1, y: 0 }
+          };
+          for (const direction of steps) {
+            const before = read();
+            const delta = deltas[direction];
+            const attempted = { x: before.x + delta.x, y: before.y + delta.y };
+            window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+            const after = read();
+            if (after.x === before.x && after.y === before.y) {
+              return { position: after, blocked: attempted };
+            }
+          }
+          return { position: read(), blocked: null };
+        }, path);
+        position = result.position;
+        if (result.blocked) {
+          temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+        }
+      }
+      expect(position, building.id + ' reachable doorstep').toEqual(door);
+
+      const opened = await page.evaluate(() => {
+        window.dispatchEvent(new CustomEvent('astrix:play-interact'));
+        return {
+          interior: document.documentElement.dataset.nexusInterior ?? null,
+          layoutKind: document.documentElement.dataset.nexusInteriorLayoutKind ?? null
+        };
+      });
+      expect(opened.interior, building.id + ' opens its own frontage interior').toBe(building.id);
+      expect(opened.layoutKind, building.id + ' resolves a room layout').toBeTruthy();
+
+      if (process.env.ASTRIX_EVIDENCE_DIR &&
+        [0, Math.floor(buildings.length / 2), buildings.length - 1].includes(index)) {
+        const output = join(process.env.ASTRIX_EVIDENCE_DIR, testInfo.project.name, 'secondary-' + label);
+        await mkdir(output, { recursive: true });
+        await page.locator('#game-canvas canvas').screenshot({
+          path: join(output, building.id + '.png')
+        });
+      }
+
+      await page.keyboard.press('Escape');
+      await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+      const returnedPosition = await readNexusCityPlayerPosition(page);
+      expect(returnedPosition, building.id + ' exit preserves the exact city doorstep').toEqual(door);
+      position = returnedPosition;
     }
   });
 }
