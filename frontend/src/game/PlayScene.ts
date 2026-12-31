@@ -927,10 +927,22 @@ export class PlayScene extends Phaser.Scene {
         let expectedVersion = remote.version;
 
         if (remote.save === null) {
-          // The first upload establishes an account-owned baseline. The server
-          // derives the account from the verified JWT, not a client owner ID.
-          const created = await cloudClient.put(0, localSave);
+          // Offline XP is local-only. A new cloud account starts with clean,
+          // server-owned skill progression rather than importing unverifiable XP.
+          const initialCloudSave = {
+            ...localSave,
+            worldSystems: {
+              ...localSave.worldSystems,
+              skillProgress: createDefaultNexusSkillProgress()
+            }
+          };
+          const created = await cloudClient.put(0, initialCloudSave);
           expectedVersion = created.version;
+          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+          expectedVersion = initializedClock.version;
+          const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
+          writePlayerSave(window.localStorage, initializedSave);
+          this.worldClock = initializedSave.worldClock;
           const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
           expectedVersion = initializedClock.version;
           const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
@@ -957,11 +969,21 @@ export class PlayScene extends Phaser.Scene {
           if (localEconomy !== cloudEconomy) {
             throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
           }
-          if (rawCloudVersion !== 6 || serializePlayerSave(cloudSave) !== serializePlayerSave(localSave)) {
-            // A v2-v5 cloud save needs a versioned schema upgrade even when its
-            // migrated in-memory contents already match localStorage. The backend
-            // verifies that existing Farm v1 and economy data remain unchanged.
-            const synchronized = await cloudClient.put(remote.version, localSave);
+          // The cloud copy owns the authoritative clock and verified skill XP.
+          // Preserve local social/creator state, but do not upload device-only XP.
+          // This also prevents an offline-only skill change from blocking normal play.
+          const localForCloudSync = {
+            ...localSave,
+            worldClock: cloudSave.worldClock,
+            worldSystems: {
+              ...localSave.worldSystems,
+              skillProgress: cloudSave.worldSystems.skillProgress
+            }
+          };
+          if (rawCloudVersion !== 8 || serializePlayerSave(cloudSave) !== serializePlayerSave(localForCloudSync)) {
+            // Upgrade older save versions and sync non-authoritative progress while
+            // keeping economy, WorldClock and skill progression server-controlled.
+            const synchronized = await cloudClient.put(remote.version, localForCloudSync);
             expectedVersion = synchronized.version;
           }
           if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
