@@ -70,7 +70,7 @@ def test_status_is_gemini_only_even_when_legacy_provider_keys_are_set(monkeypatc
     assert agents["remote_agents_read_only"] is True
     assert agents["independent_qa_reviewer"] is True
     assert agents["independent_qa_review_channels"] == ["manus", "openhands"]
-    assert "only model provider" in data["note"]
+    assert "only LLM/model provider" in data["note"]
     assert "legacy-paid-key" not in response.text
 
 
