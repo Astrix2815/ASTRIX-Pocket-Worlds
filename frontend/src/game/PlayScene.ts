@@ -956,14 +956,9 @@ export class PlayScene extends Phaser.Scene {
           const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
           writePlayerSave(window.localStorage, initializedSave);
           this.worldClock = initializedSave.worldClock;
-          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-          expectedVersion = initializedClock.version;
-          const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
-          writePlayerSave(window.localStorage, initializedSave);
-          this.worldClock = initializedSave.worldClock;
         } else {
-          // parsePlayerSave migrates v2-v5 documents to the current in-memory v6
-          // shape, including moving v4 planter markers into Farm v1 and adding WorldClock.
+          // parsePlayerSave migrates supported v2-v7 documents to the current Player Save v8
+          // shape, preserving existing Farm, world-life and UTC+7 clock state.
           // Read the raw server version so the migration is committed before actions.
           const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
           const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
