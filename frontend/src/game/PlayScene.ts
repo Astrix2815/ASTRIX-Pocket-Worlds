@@ -82,6 +82,12 @@ import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigu
 import type { PlayerEstateCloudAction } from './player-save-cloud';
 import { serializeFarmState } from './farm-state';
 import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
+import {
+  createDefaultNexusSkillProgress,
+  getNexusSkillAwardForEstateAction,
+  recordNexusSkillXp,
+  type NexusSkillActionInput
+} from './nexus-skill-progress';
 
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
@@ -1015,10 +1021,25 @@ export class PlayScene extends Phaser.Scene {
           throw new Error('Choose a valid estate or town service action.');
         }
         if (actionResult.ok) {
+          const award = getNexusSkillAwardForEstateAction(
+            detail as NexusSkillActionInput,
+            this.getSimulationDate(),
+            localSave.farm.planters['garden-planter']?.plantedDay ?? undefined
+          );
+          const worldSystems = award ? {
+            ...localSave.worldSystems,
+            skillProgress: recordNexusSkillXp(
+              localSave.worldSystems.skillProgress,
+              award.skillId,
+              award.xp,
+              award.actionId
+            )
+          } : localSave.worldSystems;
           updatePlayerSave(window.localStorage, {
             estate: actionResult.state,
             inventory: actionResult.inventory,
-            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm
+            farm: ('farm' in actionResult && actionResult.farm) ? actionResult.farm : localSave.farm,
+            worldSystems
           });
         }
         result = actionResult;
