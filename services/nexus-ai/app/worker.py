@@ -131,8 +131,10 @@ async def run_agent_task(
         + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
         + "\n\nUse the configured Gemini model as the only LLM/model provider. Manus and OpenHands are direct-API read-only agent tools, not model-provider fallbacks. For substantial work, inspect relevant "
-        "repository files using available read tools, consult Gemini research, and call each configured "
-        "Manus/OpenHands specialist. Ask each for a proposed unified diff when the supplied source context "
+        "repository files using available read tools and consult Gemini research. Call both configured "
+        "Manus/OpenHands specialist tools in parallel in the same turn (issue both tool calls before "
+        "awaiting either); do not serialize independent reviews. Ask each for a proposed unified diff "
+        "when the supplied source context "
         "is sufficient; require them to label it NOT APPLIED and never claim they changed files or ran tests. "
         "Compare proposals with the exact current branch files, reject invented context and unsafe paths, "
         "resolve conflicts, then apply only the reviewed changes through restricted GitHub writer tools on "
