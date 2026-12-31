@@ -18,6 +18,8 @@ def auth():
 def test_health_does_not_expose_secrets_and_marks_other_providers_disabled(monkeypatch):
     monkeypatch.setenv("NEXUS_AI_API_TOKEN", TOKEN)
     monkeypatch.setenv("GEMINI_API_KEY", "gemini-secret")
+    monkeypatch.setenv("MANUS_API_KEY", "manus-health-secret")
+    monkeypatch.setenv("OPENHAND_API_KEY", "openhands-health-secret")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
     monkeypatch.setenv("OPENAI_API_KEY", "leftover-paid-key")
     get_settings.cache_clear()
@@ -26,9 +28,13 @@ def test_health_does_not_expose_secrets_and_marks_other_providers_disabled(monke
     body = response.json()
     assert body["status"] == "ok"
     assert body["gemini"] == "configured"
+    assert body["manus"] == "configured"
+    assert body["openhands"] == "configured"
     assert body["ollama"] == "disabled"
     assert body["openai_qa_reviewer"] == "disabled"
     assert "gemini-secret" not in response.text
+    assert "manus-health-secret" not in response.text
+    assert "openhands-health-secret" not in response.text
     assert "leftover-paid-key" not in response.text
     assert TOKEN not in response.text
 
