@@ -1558,6 +1558,46 @@ test("server rejects planter shortcuts and stale-device duplicate actions", asyn
   assert.equal(staleDatabase.statements.length, 1);
 });
 
+test("daily shops count distinct trading buildings, not crafting or town orders", () => {
+  const at = new Date("2026-12-30T09:00:00.000Z");
+  const starter = starterPlayerSave(at);
+  starter.inventory.items = { petal: 2, thread: 1, petal_bookmark: 2, wood: 10 };
+  const craft = applyPlayerEstateAction(starter, {
+    action: "city-craft", buildingId: "city-building-artisan-guild-08",
+    interactionId: "craft-table", recipeId: "petal-bookmark"
+  }, at);
+  assert.equal(craft.ok, true);
+  const shops = save => save.worldSystems.skillProgress.awardedActionIds.filter(id => id.startsWith("daily-shop:"));
+  assert.deepEqual(shops(craft.document), []);
+  const market = applyPlayerEstateAction(craft.document, {
+    action: "city-buy-stock", buildingId: "city-building-market-workshop-05",
+    interactionId: "counter", materialId: "wood", packs: 1
+  }, at);
+  assert.equal(market.ok, true);
+  const guildSale = {
+    action: "city-sell-crafted", buildingId: "city-building-artisan-guild-08",
+    interactionId: "display", itemId: "petal_bookmark"
+  };
+  const guild = applyPlayerEstateAction(market.document, guildSale, at);
+  assert.equal(guild.ok, true);
+  assert.deepEqual(shops(guild.document), [
+    "daily-shop:2026-12-30:city-building-market-workshop-05",
+    "daily-shop:2026-12-30:city-building-artisan-guild-08"
+  ]);
+  const repeat = applyPlayerEstateAction(guild.document, guildSale, at);
+  assert.equal(repeat.ok, true);
+  assert.equal(shops(repeat.document).length, 2);
+
+  const orderSave = starterPlayerSave(at);
+  orderSave.inventory.items = { wood: 8, thread: 2 };
+  const order = applyPlayerEstateAction(orderSave, {
+    action: "city-order", buildingId: "city-building-artisan-guild-08",
+    interactionId: "guild-board", orderId: "guildhall-supply-delivery"
+  }, at);
+  assert.equal(order.ok, true);
+  assert.deepEqual(shops(order.document), []);
+});
+
 test("server-authoritative Workshop recipes consume fixed materials and unlock by Crafting level", () => {
   const at = new Date("2026-12-30T09:00:00.000Z");
   const starter = starterPlayerSave(at);
@@ -1576,6 +1616,7 @@ test("server-authoritative Workshop recipes consume fixed materials and unlock b
   assert.deepEqual(crafted.document.inventory.items, { petal_bookmark: 1 });
   assert.equal(crafted.document.worldSystems.schemaVersion, 3);
   assert.equal(crafted.document.worldSystems.skillProgress.xp.crafting, 20);
+  assert.equal(crafted.document.worldSystems.skillProgress.awardedActionIds.some(id => id.startsWith("daily-shop:")), false);
   assert.deepEqual(crafted.document.worldSystems.skillProgress.awardedActionIds, [
     "crafting:recipe:2026-12-30:petal-bookmark"
   ]);
