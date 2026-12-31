@@ -192,10 +192,10 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
-  it('adds fourteen visual-only raster house fronts while preserving routes, interiors and the saved world',()=>{
+  it('adds thirty-eight visual-only raster house fronts while preserving routes, interiors and the saved world',()=>{
     const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
-    expect(NEXUS_CITY_FIXTURES).toHaveLength(223);
-    expect(infill).toHaveLength(14);
+    expect(NEXUS_CITY_FIXTURES).toHaveLength(247);
+    expect(infill).toHaveLength(38);
     expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(14);
     const districtCounts={
       meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
@@ -205,7 +205,7 @@ describe('Nexus City world template', () => {
       woods:infill.filter(fixture=>fixture.id.startsWith('forest-')).length,
       atrium:infill.filter(fixture=>fixture.id.startsWith('atrium-')).length
     };
-    expect(districtCounts).toEqual({meadow:2,market:2,observatory:2,riverside:2,woods:2,atrium:4});
+    expect(districtCounts).toEqual({meadow:6,market:10,observatory:5,riverside:4,woods:6,atrium:7});
     const world=createMultiverseLobbyWorld();
     expect(world.width).toBe(120);
     expect(world.height).toBe(120);
