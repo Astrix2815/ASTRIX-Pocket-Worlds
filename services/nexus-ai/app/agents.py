@@ -204,3 +204,51 @@ def build_agents(settings: Settings) -> tuple[Agent | None, Agent | None, Agent 
         tools=supervisor_tools,
     )
     return research_agent, engineering_agent, qa_reviewer_agent, supervisor
+
+
+def build_qwen_fallback_supervisor(
+    settings: Settings,
+    qa_reviewer_agent: Agent | None,
+) -> Agent | None:
+    """Build a free local Qwen supervisor when Gemini is temporarily unavailable.
+
+    Qwen is the fallback supervisor itself, so it is deliberately not exposed
+    as a tool to itself. The independent QA reviewer and restricted GitHub
+    tools remain available; all existing write-path restrictions still apply.
+    """
+    if not settings.ollama_enabled:
+        return None
+
+    fallback_tools = []
+    if qa_reviewer_agent is not None:
+        fallback_tools.append(
+            qa_reviewer_agent.as_tool(
+                tool_name="ask_independent_qa_review",
+                tool_description=(
+                    "Independently review the implementation, actual changes, "
+                    "available validation evidence, and release risks."
+                ),
+            )
+        )
+    fallback_tools.extend(build_github_tools(settings))
+
+    return Agent(
+        name="Nexus Qwen Fallback Supervisor",
+        instructions=(
+            "You are the fallback engineering coordinator for ASTRIX Pocket Worlds. "
+            "Gemini is temporarily unavailable, so you are acting as both supervisor "
+            "and local Qwen engineering lead. Inspect supplied repository context, "
+            "make only minimal reviewable changes through the restricted GitHub tools, "
+            "and ask the independent Gemma QA reviewer to inspect actual changes and "
+            "test evidence before reporting completion. Never claim an uncalled model "
+            "was consulted. Never write to main or feat/*, protected infrastructure, "
+            "secrets, workflows or player data. Never merge or deploy. Never claim "
+            "tests passed without CI evidence."
+        ),
+        model=LitellmModel(
+            model=f"ollama_chat/{settings.ollama_model}",
+            base_url=settings.ollama_base_url,
+            api_key=settings.ollama_api_key,
+        ),
+        tools=fallback_tools,
+    )

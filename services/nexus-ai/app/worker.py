@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import socket
 import uuid
 from collections.abc import Awaitable, Callable
@@ -41,10 +42,68 @@ def specialist_called_by_event(event: Any) -> str | None:
     return SPECIALIST_TOOL_NAMES.get(tool_name)
 
 
+def is_transient_gemini_failure(error: BaseException) -> bool:
+    """Recognize temporary Gemini capacity/rate failures without masking other bugs."""
+    fragments: list[str] = []
+    current: BaseException | None = error
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        fragments.append(type(current).__name__.lower())
+        fragments.append(str(current).lower())
+        for attribute in ("status_code", "status", "code"):
+            value = getattr(current, attribute, None)
+            if value is not None:
+                fragments.append(str(value).lower())
+        response = getattr(current, "response", None)
+        response_status = getattr(response, "status_code", None)
+        if response_status is not None:
+            fragments.append(str(response_status).lower())
+        current = current.__cause__ or current.__context__
+
+    message = " ".join(fragments)
+    is_gemini_provider_error = any(
+        marker in message
+        for marker in ("gemini", "vertex_ai", "vertexai", "google")
+    )
+    is_transient = any(
+        marker in message
+        for marker in (
+            "429",
+            "503",
+            "resource_exhausted",
+            "rate limit",
+            "rate_limit",
+            "overloaded",
+            "temporarily unavailable",
+            "service unavailable",
+            "midstreamfallbackerror",
+        )
+    )
+    return is_gemini_provider_error and is_transient
+
+
+def gemini_retry_delay_seconds(error: BaseException) -> float | None:
+    """Return Google's explicit retry delay when present in the exception chain."""
+    current: BaseException | None = error
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        message = str(current)
+        match = re.search(r"""retryDelay["']?\s*:\s*["']?(\d+(?:\.\d+)?)s""", message, re.IGNORECASE)
+        if match:
+            return float(match.group(1))
+        current = current.__cause__ or current.__context__
+    return None
+
+
+GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS = 30
+
+
 async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, Any]:
     from agents import Runner, set_tracing_disabled
 
-    from .agents import build_agents
+    from .agents import build_agents, build_qwen_fallback_supervisor
 
     research_agent, engineering_agent, qa_reviewer_agent, supervisor = build_agents(settings)
     if supervisor is None:
@@ -76,24 +135,77 @@ async def run_agent_task(settings: Settings, job: dict[str, Any]) -> dict[str, A
     )
 
     set_tracing_disabled(True)
-    streamed = Runner.run_streamed(
-        supervisor,
-        prompt,
-        max_turns=settings.agent_max_turns,
-    )
-    async for event in streamed.stream_events():
-        # Consuming every event is required for streamed LiteLLM model calls,
-        # including nested specialist-tool runs. Track only tools that the
-        # supervisor actually invoked, not merely agents that were configured.
-        specialist = specialist_called_by_event(event)
-        if specialist:
-            specialists_consulted.add(specialist)
-    if not streamed.is_complete or streamed.final_output is None:
-        raise RuntimeError("The Agents SDK run ended without a final result.")
+
+    async def execute(agent: Any, task_prompt: str = prompt) -> str:
+        streamed = Runner.run_streamed(
+            agent,
+            task_prompt,
+            max_turns=settings.agent_max_turns,
+        )
+        async for event in streamed.stream_events():
+            # Consume nested specialist calls and record only tools actually invoked.
+            specialist = specialist_called_by_event(event)
+            if specialist:
+                specialists_consulted.add(specialist)
+        if not streamed.is_complete or streamed.final_output is None:
+            raise RuntimeError("The Agents SDK run ended without a final result.")
+        return str(streamed.final_output)
+
+    actual_supervisor = settings.effective_supervisor_model
+    try:
+        result_text = await execute(supervisor)
+    except Exception as primary_error:
+        # Gemini remains first choice. Respect an explicit long provider retry
+        # delay instead of spending another request against an exhausted quota.
+        can_fallback = (
+            actual_supervisor.startswith("gemini/")
+            and settings.ollama_enabled
+            and is_transient_gemini_failure(primary_error)
+        )
+        if not can_fallback:
+            raise
+
+        fallback_error = primary_error
+        retry_delay = gemini_retry_delay_seconds(primary_error)
+        if retry_delay is None or retry_delay <= GEMINI_MAX_INLINE_RETRY_DELAY_SECONDS:
+            logger.warning(
+                "Gemini supervisor temporarily unavailable; retrying once before Qwen fallback (%s)",
+                type(primary_error).__name__,
+            )
+            try:
+                await asyncio.sleep(1)
+                result_text = await execute(supervisor)
+                fallback_error = None
+            except Exception as retry_error:
+                if not is_transient_gemini_failure(retry_error):
+                    raise
+                fallback_error = retry_error
+        else:
+            logger.warning(
+                "Skipping Gemini retry because the provider requested %.0f seconds; using local Qwen fallback (%s)",
+                retry_delay,
+                type(primary_error).__name__,
+            )
+
+        if fallback_error is not None:
+            fallback = build_qwen_fallback_supervisor(settings, qa_reviewer_agent)
+            if fallback is None:
+                raise fallback_error
+            logger.warning(
+                "Gemini supervisor unavailable; switching to local Qwen supervisor (%s)",
+                type(fallback_error).__name__,
+            )
+            fallback_prompt = prompt.replace(
+                "Consult Gemini research and Qwen engineering before substantial implementation. ",
+                "Gemini is unavailable. You are the local Qwen fallback supervisor and must "
+                "perform the engineering work directly; do not attempt to call Gemini or yourself. ",
+            )
+            result_text = await execute(fallback, fallback_prompt)
+            actual_supervisor = f"ollama_chat/{settings.ollama_model}"
 
     return {
-        "result": str(streamed.final_output),
-        "supervisor": settings.effective_supervisor_model,
+        "result": result_text,
+        "supervisor": actual_supervisor,
         "specialists_consulted": [
             specialist for specialist in SPECIALIST_ORDER
             if specialist in specialists_consulted

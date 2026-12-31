@@ -12,6 +12,18 @@ Private multi-agent orchestration service for ASTRIX Pocket Worlds / Nexus City.
 - OpenAI Agents SDK coordinates the agents; it is an orchestration framework, not a model provider. Paid OpenAI requests are disabled by default even when `OPENAI_API_KEY` exists; they require explicit `NEXUS_AI_ALLOW_PAID_OPENAI=true`.
 - GitHub repository tools can read the allowlisted repository and, when explicitly enabled, write only to `ai/*` branches and open Draft PRs. They have no merge, deploy, secret-management, or player-data capability.
 
+## Supervisor resilience
+
+Gemini remains the first-choice supervisor. If its streamed run fails with a
+recognized transient capacity/rate error (HTTP 429/503, resource exhaustion,
+overload, or the Agents SDK mid-stream fallback error), the worker retries
+Gemini once and then starts a separate local Qwen supervisor through the
+authenticated Ollama relay. The Qwen fallback retains restricted GitHub tools
+and the independent QA reviewer; it does not call itself as an engineering
+specialist. The completed task records the model that actually supervised it.
+Non-transient errors are surfaced rather than silently retried or masked, and
+paid OpenAI is never enabled by this fallback.
+
 ## Environment
 
 Set these in the Railway service variables (never commit secrets):
