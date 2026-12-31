@@ -125,6 +125,15 @@ if (worldSelect) worldSelect.disabled = true;
 
 let game: Phaser.Game | undefined;
 
+/** Re-read the actual parent bounds after Preview mode changes the page layout. */
+function refreshGameCanvasAfterLayout(): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      game?.scale.refresh();
+    });
+  });
+}
+
 async function bootGame(): Promise<void> {
   try {
     const [{ default: PhaserRuntime }, { WorldScene }, { PlayScene }] = await Promise.all([
@@ -249,6 +258,7 @@ const playInventoryEmpty = document.querySelector<HTMLElement>('#play-inventory-
 const playInventoryClose = document.querySelector<HTMLButtonElement>('#play-inventory-close');
 const playMinimapToggle = document.querySelector<HTMLButtonElement>('#play-minimap-toggle');
 const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-panel');
+const playCityOverview = document.querySelector<HTMLButtonElement>('#play-city-overview');
 const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
 const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
 const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
@@ -1187,6 +1197,11 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playCityOverview) {
+    playCityOverview.hidden = !active;
+    playCityOverview.setAttribute('aria-pressed', 'false');
+    playCityOverview.textContent = 'City overview';
+  }
   if (playWorldClockTools) playWorldClockTools.hidden = !active;
   if (playVoiceSection) {
     playVoiceSection.hidden = !active;
@@ -1748,6 +1763,15 @@ playInventoryClose?.addEventListener('click', () => {
   inventoryPanelOpen = false;
   renderInventory();
 });
+playCityOverview?.addEventListener('click', () => {
+  dispatch('astrix:city-overview-request', { enabled: playCityOverview.getAttribute('aria-pressed') !== 'true' });
+});
+window.addEventListener('astrix:city-overview-state', event => {
+  const enabled = (event as CustomEvent<{ enabled: boolean }>).detail.enabled;
+  playCityOverview?.setAttribute('aria-pressed', String(enabled));
+  if (playCityOverview) playCityOverview.textContent = enabled ? 'Return to player' : 'City overview';
+});
+
 playMinimapToggle?.addEventListener('click', () => {
   const opening = Boolean(playMinimapPanel?.hidden);
   if (playMinimapPanel) playMinimapPanel.hidden = !opening;
@@ -2395,6 +2419,7 @@ window.addEventListener('astrix:play-state', (event) => {
   if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  if (active) refreshGameCanvasAfterLayout();
   dispatch('astrix:play-map-request', {
     open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
   });
@@ -3680,6 +3705,7 @@ window.addEventListener('astrix:workspace-state', (event) => {
   if (cityPreviewRequested && !cityPreviewStarted) {
     cityPreviewStarted = true;
     document.documentElement.dataset.previewMode = 'city';
+    refreshGameCanvasAfterLayout();
     dispatch('astrix:lobby-start', true);
   }
 

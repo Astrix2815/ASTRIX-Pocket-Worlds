@@ -1,3 +1,4 @@
+import { getNexusBuildingGridOrigin } from './nexus-building-art';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_BUILDING_BLUEPRINTS,
@@ -140,4 +141,9 @@ describe('Nexus City authored architecture', () => {
       expect(Math.max(...ys) - Math.min(...ys), blueprint.id + ' height envelope').toBeLessThanOrEqual(blueprint.footprint[1] * 32 + 60);
     }
   });
+});
+
+it('aligns building origins with centered collision footprints', () => {
+  expect(getNexusBuildingGridOrigin({x: 10, y: 12}, [4, 5])).toEqual({x: 8, y: 10});
+  expect(getNexusBuildingGridOrigin({x: 10, y: 12}, [7, 6])).toEqual({x: 7, y: 9});
 });

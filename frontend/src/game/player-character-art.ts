@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import type { ActorFacingDirection } from './actor-motion';
 import { drawFineVoxelCharacter, type FineVoxelCharacter, type FineVoxelCharacterPose } from './fine-voxel-character';
 
@@ -10,9 +11,9 @@ import { drawFineVoxelCharacter, type FineVoxelCharacter, type FineVoxelCharacte
  */
 /**
  * Imported full-colour player portraits are fitted into a 128px rig whose
- * maximum body crop is 108px tall. Match the 28px native actor height at 2×.
+ * maximum body crop is 108px tall. Match the shared 84px visible Nexus City actor height.
  */
-export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_HEIGHT = 56;
+export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_HEIGHT = NEXUS_CITY_VISUAL_SCALE.actorHeightPx;
 export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_RIG_HEIGHT = 108;
 export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_SCALE =
   NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_HEIGHT / NEXUS_CITY_IMPORTED_PLAYER_AVATAR_RIG_HEIGHT;

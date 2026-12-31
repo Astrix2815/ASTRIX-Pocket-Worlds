@@ -1590,12 +1590,18 @@ html[data-preview-mode="city"] .topbar #play-mode-button {
   pointer-events:auto;
 }
 html[data-preview-mode="city"] .workspace {
+  /* The fullscreen city preview must not inherit the editor's mobile
+     intrinsic/min-content sizing. Anchor the game surface to the viewport. */
+  position:fixed;
+  inset:0;
+  z-index:0;
   display:grid !important;
   grid-template-columns:minmax(0,1fr);
-  width:100%;
-  height:100%;
+  grid-template-rows:minmax(0,1fr);
+  width:100vw;
+  height:100dvh;
   min-height:0;
-  flex:1;
+  margin:0;
   gap:0;
   padding:0;
 }
@@ -1607,19 +1613,29 @@ html[data-preview-mode="city"] .canvas-help {
   display:none !important;
 }
 html[data-preview-mode="city"] .editor {
-  grid-column:1;
-  width:100%;
-  height:100%;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  width:100vw;
+  height:100dvh;
   min-height:0;
+  display:flex;
+  flex-direction:column;
   border:0;
   border-radius:0;
   box-shadow:none;
+  overflow:hidden;
 }
 html[data-preview-mode="city"] .canvas-wrap {
-  width:100%;
-  height:100%;
+  /* Give Phaser's RESIZE parent the real portrait viewport, not the old
+     editor flex row's intrinsic height. The HUD remains an overlay here. */
+  position:fixed;
+  inset:0;
+  z-index:0;
+  width:100vw;
+  height:100dvh;
   min-height:0 !important;
-  flex:1;
+  flex:none;
 }
 html[data-preview-mode="city"] .play-hud {
   inset:0;
@@ -2834,4 +2850,14 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([
   .play-connected-systems { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .play-connected-systems button { min-width:0; width:100%; }
   .play-connected-systems #play-museum-open { grid-column:1 / -1; }
+}
+
+#play-city-overview[hidden] { display: none !important; }
+#play-city-overview[aria-pressed="true"] { border-color: #55c8e8; }
+
+/* Keep the map toggle clear of the scrollable play controls in custom worlds. */
+html:not([data-preview-mode="city"]) .play-minimap-widget {
+  top: 0;
+  left: auto;
+  right: 0;
 }

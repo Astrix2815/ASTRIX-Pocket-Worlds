@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { DecorationType, TileType } from '../core/world';
 import { drawPixelCharacter, isWorldCharacterId } from './world-characters';
 import { drawFineVoxelHouse } from './fine-voxel-house';
 import { drawNexusBuilding, getNexusBuildingBlueprint } from './nexus-building-art';
 import type { WorldAtmosphere } from './world-atmosphere';
+import { drawNexusEcosystemFixture } from './nexus-city-ecosystem-artwork';
 
 export const WORLD_TERRAIN_CHUNK_SIZE = 16;
 
@@ -56,8 +58,8 @@ export const WORLD_ART_STYLE = Object.freeze({
   renderTileWidth: 64,
   renderTileHeight: 32,
   depthSortAnchor: 'projected-ground-contact',
-  elevationStepPx: 18,
-  maximumVisualElevationPx: 36,
+  elevationStepPx: 20,
+  maximumVisualElevationPx: 40,
   structureSideFacePx: 12,
   tileBevelPx: 2,
   lighting: Object.freeze({
@@ -75,7 +77,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'residential-house' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
 export interface CityFixtureAmbientMotion {
   offsetX: number;
   offsetY: number;
@@ -97,16 +99,30 @@ export function getCityFixtureAmbientMotion(type: CityFixtureType): CityFixtureA
   return CITY_FIXTURE_AMBIENT_MOTION[type];
 }
 export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
+/**
+ * Render Heartroot as a clear town landmark without letting its raw 704×720
+ * source drawing swallow the player, gateways or the surrounding plaza.
+ * Its art bounds remain unchanged; only the projected presentation is scaled.
+ */
+export const WORLD_TREE_HERO_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.heartroot;
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
-/** Full canopy-to-buttress footprint, anchored at the tree's root point. */
-export function getWorldTreeHeroRenderBounds(centerX:number,centerY:number):WorldTreeHeroRenderBounds{
-  const lowerExtent=96;
-  const topExtent=WORLD_TREE_HERO_ART_BOUNDS.height-lowerExtent;
+/** Scaled canopy-to-buttress footprint, anchored at the tree's root point. */
+export function getWorldTreeHeroRenderBounds(
+  centerX:number,
+  centerY:number,
+  displayScale:number = WORLD_TREE_HERO_DISPLAY_SCALE
+):WorldTreeHeroRenderBounds{
+  const scale=Number.isFinite(displayScale)&&displayScale>0
+    ? Math.min(1,displayScale)
+    : WORLD_TREE_HERO_DISPLAY_SCALE;
+  const lowerExtent=96*scale;
+  const topExtent=(WORLD_TREE_HERO_ART_BOUNDS.height-96)*scale;
+  const width=WORLD_TREE_HERO_ART_BOUNDS.width*scale;
   return {
-    left:centerX-WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    left:centerX-width/2,
     top:centerY-topExtent,
-    right:centerX+WORLD_TREE_HERO_ART_BOUNDS.width/2,
+    right:centerX+width/2,
     bottom:centerY+lowerExtent
   };
 }
@@ -1168,11 +1184,21 @@ export function drawCityFixture(
   type: CityFixtureType,
   centerX: number,
   centerY: number,
-  identity = ''
+  identity = '',
+  atmosphere?: Pick<WorldAtmosphere, 'season'>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
+
+  if (drawNexusEcosystemFixture(graphics, type, x, y, identity, atmosphere?.season)) return;
+
+  if(type==='residential-house'){
+    // Secondary neighbourhood fronts are visual-only infill. Reuse the same
+    // grounded pixel-house painter and identity seed as the canonical buildings.
+    drawWorldDecoration(graphics,'house',x,y,identity);
+    return;
+  }
 
   if(type==='world-tree'){
     const season=identity.split(':').pop();

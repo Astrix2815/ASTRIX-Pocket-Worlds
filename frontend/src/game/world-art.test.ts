@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TREE_HERO_DISPLAY_SCALE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
@@ -8,13 +8,31 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.3);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds).toEqual({left:648,top:176,right:1352,bottom:896});
-    expect(bounds.right-bounds.left).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth);
-    expect(bounds.bottom-bounds.top).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.height);
+    expect(bounds.left).toBeCloseTo(894.4,8);
+    expect(bounds.top).toBeCloseTo(612.8,8);
+    expect(bounds.right).toBeCloseTo(1105.6,8);
+    expect(bounds.bottom).toBeCloseTo(828.8,8);
+    expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
+    expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
+  });
+
+  it('uses the exact Heartroot display scale for alternate camera-culling bounds',()=>{
+    expect(getWorldTreeHeroRenderBounds(1000,800,0.25))
+      .toEqual({left:912,top:644,right:1088,bottom:824});
+    // A larger caller value cannot expand the landmark beyond its source-art bounds.
+    expect(getWorldTreeHeroRenderBounds(1000,800,2))
+      .toEqual({left:648,top:176,right:1352,bottom:896});
+    // Invalid scales fall back to the same 0.30× bounds used by the renderer.
+    const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
+    expect(fallback.left).toBeCloseTo(894.4,8);
+    expect(fallback.top).toBeCloseTo(612.8,8);
+    expect(fallback.right).toBeCloseTo(1105.6,8);
+    expect(fallback.bottom).toBeCloseTo(828.8,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
@@ -31,8 +49,8 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.renderTileWidth).toBe(64);
     expect(WORLD_ART_STYLE.renderTileHeight).toBe(32);
     expect(WORLD_ART_STYLE.depthSortAnchor).toBe('projected-ground-contact');
-    expect(WORLD_ART_STYLE.elevationStepPx).toBe(18);
-    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(36);
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(20);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(40);
     expect(WORLD_ART_STYLE.structureSideFacePx).toBe(12);
     expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
     expect(WORLD_ART_STYLE.lighting).toMatchObject({
@@ -418,6 +436,23 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(plotWidth).toBeGreaterThanOrEqual(180);
   });
 
+  it('renders the full new outdoor dressing set with deterministic 2px geometry and no vector ellipses', () => {
+    const types = ['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','astral-orrery'] as const;
+    for (const type of types) {
+      let color=0,alpha=1,ellipses=0;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,w:number,h:number)=>pixels.push([color,x,y,w,h,alpha]),
+        fillEllipse:()=>{ellipses+=1;}
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'district-fixture-'+type);
+      expect(pixels.length,type).toBeGreaterThan(12);
+      expect(ellipses,type).toBe(0);
+      expect(pixels.every(([c,x,y,w,h,a])=>Number.isInteger(c)&&[x,y,w,h].every(v=>Number.isInteger(v)&&v%2===0)&&w>0&&h>0&&a>=0&&a<=1),type).toBe(true);
+    }
+  });
+
   it('renders the expanded botanical and four-season festival fixture family', () => {
     const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
     for (const type of types) {
@@ -434,6 +469,41 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
 
+  it('changes botanical pixel palettes across all four seasons',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'fern',128,96,'seasonal-fern:'+season);
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>12)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    const dominantColors=seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','));
+    expect(new Set(dominantColors).size).toBe(4);
+  });
+
+
+  it('uses the live world atmosphere season for fixed city fixtures, not only identity suffixes',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'fern',128,96,'fixed-riverside-fern',{season});
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>12)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    expect(new Set(seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','))).size).toBe(4);
+  });
   it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
     const render = (identity: string) => {
       const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];
