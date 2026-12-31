@@ -1,6 +1,6 @@
 # Nexus AI Gateway
 
-Private FastAPI task gateway for ASTRIX Pocket Worlds. **Gemini is the only AI model provider.** The Gateway does not configure or call local models, model relays, OpenRouter, OpenAI, or external agent providers, and has no automatic provider fallback. Legacy provider environment variables are ignored.
+Private FastAPI task gateway for ASTRIX Pocket Worlds. **Gemini is the only LLM/model provider.** Configured Manus and OpenHands accounts are optional direct-API read-only agent services, not alternate models or model fallbacks. Local models, OpenRouter and paid OpenAI model routes remain disabled.
 
 The `openai-agents` package is used as the orchestration framework; all configured model roles are explicitly constructed with the `gemini/` LiteLLM provider and the configured Gemini API key. Research and QA roles use the same Gemini provider. A Gemini QA pass is not represented as an independent-provider review.
 
@@ -13,6 +13,11 @@ Set secrets only in the service environment; never commit them.
 | `NEXUS_AI_API_TOKEN` | Yes | Private API bearer token; must be at least 32 characters |
 | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | Yes for task execution | Google Gemini API key |
 | `GEMINI_MODEL` | No | Gemini model ID; default `gemini-3.8-flash` |
+| `MANUS_API_KEY` | Optional | Private Manus API v2 key for the read-only specialist |
+| `MANUS_AGENT_PROFILE` | No | Manus profile; defaults to `lite` and is restricted to supported profiles |
+| `OPENHAND_API_KEY` | Optional | OpenHands Cloud API V1 bearer key for the read-only specialist |
+| `NEXUS_AI_REMOTE_AGENT_TIMEOUT_SECONDS` | No | Remote specialist wait budget; default 240 seconds, bounded to 30–600 |
+| `NEXUS_AI_REMOTE_AGENT_POLL_INTERVAL_SECONDS` | No | Remote task polling interval; default 8 seconds, bounded to 2–20 |
 | `NEXUS_AI_DATABASE_URL` | Yes for tasks | Pooled Neon URL for the dedicated `nexus_ai_worker` role |
 | `NEXUS_AI_AGENT_MAX_TURNS` | No | Agent loop cap; default 8, maximum 20 |
 | `NEXUS_AI_TASK_TIMEOUT_SECONDS` | No | Task deadline; default 720 seconds, bounded to 60–1200 |
@@ -21,7 +26,7 @@ Set secrets only in the service environment; never commit them.
 | `GITHUB_BASE_BRANCH` | No | Default `main` |
 | `GITHUB_WRITE_ENABLED` | No | `false` by default; explicitly enable only after reviewing token permissions |
 
-Only Gemini environment settings affect model selection. Retained `OLLAMA_*`, `OPENAI_*`, `MANUS_*`, or `OPENHAND_*` values do not enable an alternate provider. Do not configure them for this service.
+Only Gemini environment settings affect model selection. `MANUS_API_KEY` and `OPENHAND_API_KEY` configure separate read-only remote agent services that Gemini may call as tools; they do not select or replace the Gemini model. `OLLAMA_*` and `OPENAI_*` settings do not enable local or paid model routes.
 
 ## Quota, retry and failure behavior
 
@@ -54,10 +59,13 @@ python -m pytest -q
 ## API
 
 - `GET /health`: non-secret service and provider readiness.
-- `GET /v1/agents/status`: protected model/GitHub configuration status; reports Gemini as the only model provider.
+- `GET /v1/agents/status`: protected model/GitHub configuration status; reports Gemini as the only LLM/model provider and reports configured read-only specialists.
+- `GET /v1/agents/remote/status`: protected Manus/OpenHands key-presence status; never returns credentials.
+- `POST /v1/agents/remote/smoke-test`: starts one small private connectivity task for each configured specialist. This may consume provider quota/credits; invoke deliberately.
+- `GET /v1/agents/remote/tasks/manus/{task_id}` and `GET /v1/agents/remote/tasks/openhands/{task_id}`: protected task/conversation status.
 - `POST /v1/tasks`: protected durable task submission; returns HTTP 202 and a task ID.
 - `GET /v1/tasks/{id}`: protected owner-scoped task/result polling; set `X-Requester-ID` to the verified Neon Auth subject.
-- Legacy `/v1/agents/remote/*` paths remain as inert compatibility routes: the status endpoint reports disabled; execution/polling endpoints return HTTP 410. No remote-provider requests are made.
+- Remote specialist prompts receive only bounded, redacted assignment/context text. They are not given a working tree, repository connector, browser, write tool, database access or deployment access. Their account-level integrations remain controlled by the Manus/OpenHands accounts.
 
 The browser must not call these private routes directly. Use the authenticated backend-to-backend Neon Function proxy and enforce requester identity, timeouts, request limits, and audit logging there.
 
@@ -65,7 +73,7 @@ The browser must not call these private routes directly. Use the authenticated b
 
 The Gateway accepts tasks asynchronously. `POST /v1/tasks` writes a durable job and returns HTTP 202; `GET /v1/tasks/{id}` returns status/result. Before task endpoints accept jobs, apply the existing `backend/migrations/0007_nexus_ai_tasks.sql`, create a unique password for the dedicated `nexus_ai_worker` role, and configure `NEXUS_AI_DATABASE_URL` with that role’s pooled Neon connection. Do not use the database owner URL.
 
-Completed, failed and cancelled tasks are pruned after 30 days. Expired worker leases are retried only when no external-action marker has been recorded.
+Completed, failed and cancelled tasks are pruned after 30 days. Expired worker leases are retried only when no external-action marker has been recorded. Actual Gemini, Manus and OpenHands specialist tool calls are recorded in `specialists_consulted`; configured-but-unused agents are not reported as consulted.
 
 ## GitHub repository access
 
