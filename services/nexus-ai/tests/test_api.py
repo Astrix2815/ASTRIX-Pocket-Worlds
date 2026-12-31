@@ -65,9 +65,11 @@ def test_status_is_gemini_only_even_when_legacy_provider_keys_are_set(monkeypatc
     assert agents["ollama_gemma_qa_reviewer"] is False
     assert agents["openai_qa_reviewer"] is False
     assert agents["paid_openai_enabled"] is False
-    assert agents["manus_remote_agent"] is False
-    assert agents["openhands_remote_agent"] is False
-    assert agents["independent_qa_reviewer"] is False
+    assert agents["manus_remote_agent"] is True
+    assert agents["openhands_remote_agent"] is True
+    assert agents["remote_agents_read_only"] is True
+    assert agents["independent_qa_reviewer"] is True
+    assert agents["independent_qa_review_channels"] == ["manus", "openhands"]
     assert "only model provider" in data["note"]
     assert "legacy-paid-key" not in response.text
 
@@ -97,18 +99,16 @@ def test_gateway_rejects_short_api_token(monkeypatch):
     assert client.get("/v1/agents/status").status_code == 503
 
 
-def test_remote_provider_routes_are_inert_compatibility_responses(monkeypatch):
+def test_remote_provider_routes_are_active_and_do_not_expose_secrets(monkeypatch):
     monkeypatch.setenv("NEXUS_AI_API_TOKEN", TOKEN)
-    monkeypatch.setenv("MANUS_API_KEY", "must-not-be-used")
-    monkeypatch.setenv("OPENHAND_API_KEY", "must-not-be-used")
+    monkeypatch.setenv("MANUS_API_KEY", "must-not-be-returned")
+    monkeypatch.setenv("OPENHAND_API_KEY", "must-not-be-returned")
     get_settings.cache_clear()
     status_response = client.get("/v1/agents/remote/status", headers=auth())
     assert status_response.status_code == 200
-    assert status_response.json()["available"] is False
-    assert "Gemini only" in status_response.json()["message"]
-    assert "must-not-be-used" not in status_response.text
-    assert client.post("/v1/agents/remote/smoke-test", headers=auth()).status_code == 410
-    assert client.get("/v1/agents/remote/tasks/manus/task-123", headers=auth()).status_code == 410
+    assert status_response.json()["manus"]["configured"] is True
+    assert status_response.json()["openhands"]["configured"] is True
+    assert "must-not-be-returned" not in status_response.text
 
 
 def test_remote_provider_compatibility_routes_still_require_token(monkeypatch):
