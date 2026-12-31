@@ -33,7 +33,7 @@ def tool_event(name):
     )
 
 
-def test_run_agent_task_uses_streamed_runner_and_records_only_gemini_roles(monkeypatch):
+def test_run_agent_task_records_only_specialists_that_were_actually_called(monkeypatch):
     calls = {}
 
     class FakeStreamingResult:
@@ -42,6 +42,8 @@ def test_run_agent_task_uses_streamed_runner_and_records_only_gemini_roles(monke
 
         async def stream_events(self):
             yield tool_event("ask_gemini_research")
+            yield tool_event("ask_manus_specialist")
+            yield tool_event("ask_openhands_specialist")
             yield tool_event("ask_gemini_qa_review")
             yield tool_event("ask_gemini_research")
             yield tool_event("github_commit_file")
@@ -67,7 +69,12 @@ def test_run_agent_task_uses_streamed_runner_and_records_only_gemini_roles(monke
     assert "Audit NPC schedules" in calls["prompt"]
     assert result["result"] == "Gemini completed the task."
     assert result["supervisor"] == "gemini/gemini-3.8-flash"
-    assert result["specialists_consulted"] == ["gemini_research", "gemini_qa_review"]
+    assert result["specialists_consulted"] == [
+        "gemini_research",
+        "manus_remote_specialist",
+        "openhands_remote_specialist",
+        "gemini_qa_review",
+    ]
 
 
 def test_run_agent_task_does_not_claim_uncalled_gemini_roles(monkeypatch):
