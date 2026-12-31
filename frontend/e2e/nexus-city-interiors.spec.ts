@@ -112,7 +112,7 @@ for (const [label, instant] of [
 
 
 async function readNexusCityPlayerPosition(page: Page): Promise<AvatarPosition> {
-  await expect(page.locator('#play-position')).toHaveText(/Position\\s+\\d+,\\s*\\d+/i);
+  await expect(page.locator('#play-position')).toHaveText(/Position\s+\d+,\s*\d+/i);
   const text = await page.locator('#play-position').textContent();
   const match = /Position\s+(\d+),\s*(\d+)/i.exec(text ?? '');
   if (!match) throw new Error('Nexus Preview did not publish a player position.');
