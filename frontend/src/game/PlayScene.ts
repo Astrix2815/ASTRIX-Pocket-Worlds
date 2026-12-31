@@ -24,7 +24,7 @@ import {
   type PlayerProfile
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
-import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
+import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, shouldCheckpointWorldClock, sleepUntilNextTownMorning, tickWorldClock, type WorldClockState } from '../core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
@@ -532,12 +532,19 @@ export class PlayScene extends Phaser.Scene {
     });
   };
 
+  private worldClockUncheckpointedMs = 0;
+
   private advanceWorldClock(elapsedRealMs: number): void {
     if (document.hidden || this.worldClock.paused) return;
     const previousWorldTime = this.worldClock.worldTimeMs;
     this.worldClock = tickWorldClock(this.worldClock, elapsedRealMs);
     if (this.worldClock.worldTimeMs !== previousWorldTime) {
-      this.persistWorldClock();
+      this.worldClockUncheckpointedMs += this.worldClock.worldTimeMs - previousWorldTime;
+      if (shouldCheckpointWorldClock(this.worldClockUncheckpointedMs)) {
+        this.persistWorldClock();
+      } else {
+        this.publishWorldClock();
+      }
     }
   }
 
@@ -547,21 +554,27 @@ export class PlayScene extends Phaser.Scene {
       if (save.worldClock.worldTimeMs === this.worldClock.worldTimeMs &&
           save.worldClock.realMsRemainder === this.worldClock.realMsRemainder &&
           save.worldClock.paused === this.worldClock.paused) {
+        this.worldClockUncheckpointedMs = 0;
         return;
       }
       writePlayerSave(window.localStorage, {
         ...save,
         worldClock: this.worldClock
       });
-      dispatchWindowEvent('astrix:world-clock', {
-        worldTimeMs: this.worldClock.worldTimeMs,
-        townDate: getWorldClockDate(this.worldClock).toISOString(),
-        economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
-      worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
-      });
+      this.worldClockUncheckpointedMs = 0;
+      this.publishWorldClock();
     } catch {
       // Keep the in-memory clock moving; the next tick or visibility transition retries persistence.
     }
+  }
+
+  private publishWorldClock(): void {
+    dispatchWindowEvent('astrix:world-clock', {
+      worldTimeMs: this.worldClock.worldTimeMs,
+      townDate: getWorldClockDate(this.worldClock).toISOString(),
+      economyTimeSource: isOnlineAccountConfigured() ? 'live' : 'simulation',
+      worldId: getNexusRealmIdForWorldDocument(this.world.id) ?? (this.world.id === 'astrix-multiverse-lobby' ? 'nexus-city' : this.world.id)
+    });
   }
 
   /** Fixed 60 Hz player simulation with interpolated, pixel-aligned presentation. */
