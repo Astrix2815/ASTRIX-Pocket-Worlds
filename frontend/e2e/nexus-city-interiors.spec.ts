@@ -7,6 +7,7 @@ import { getNexusBuildingBlueprint } from '../src/game/nexus-building-art';
 import { getNexusBuildingDoorstepCandidates } from '../src/game/nexus-building-access';
 import { getNexusCityBusinessHours } from '../src/game/nexus-city-life';
 import { NEXUS_SECONDARY_BUILDINGS } from '../src/game/nexus-secondary-buildings';
+import { getNexusInteriorLayout } from '../src/game/nexus-city-interiors';
 
 const world = createMultiverseLobbyWorld();
 const grid = createAvatarWalkabilityGrid(world);
@@ -132,6 +133,7 @@ test('all secondary frontage IDs are covered by deterministic open-hour windows'
     ...SECONDARY_EVENING_ONLY_BUILDINGS.map(building => building.id)
   ]);
   expect(SECONDARY_DAYTIME_BUILDINGS.length).toBeGreaterThan(0);
+  expect(SECONDARY_EVENING_ONLY_BUILDINGS.length).toBeGreaterThan(0);
   expect(covered).toEqual(new Set(NEXUS_SECONDARY_BUILDINGS.map(building => building.id)));
   expect(covered.size).toBe(38);
 });
@@ -142,16 +144,23 @@ for (const [label, instant, buildings] of [
 ] as const) {
   test('secondary frontages open and return to their exact city doorstep during ' + label, async ({ page }, testInfo) => {
     test.setTimeout(900_000);
+    expect(['desktop-chromium', 'mobile-chromium']).toContain(testInfo.project.name);
     await page.clock.setFixedTime(instant);
     await page.goto('/?preview=city');
     await expect(page.locator('#play-position')).toBeVisible();
 
     let position = await readNexusCityPlayerPosition(page);
     expect(buildings.length, 'secondary frontages assigned to ' + label).toBeGreaterThan(0);
+    const openedFrontages: string[] = [];
 
     for (const [index, building] of buildings.entries()) {
       const blueprint = getNexusBuildingBlueprint(building.templateId);
       expect(blueprint, building.id + ' canonical room template').toBeDefined();
+      const frontageLayout = getNexusInteriorLayout(building.id);
+      const templateLayout = getNexusInteriorLayout(building.templateId);
+      expect(frontageLayout, building.id + ' frontage room layout').toMatchObject({
+        buildingId: building.id, title: building.title, kind: templateLayout?.kind
+      });
 
       const door = getNexusBuildingDoorstepCandidates(building, blueprint!.footprint)
         .find(point => isAvatarCellWalkableInGrid(grid, point));
@@ -198,7 +207,7 @@ for (const [label, instant, buildings] of [
         };
       });
       expect(opened.interior, building.id + ' opens its own frontage interior').toBe(building.id);
-      expect(opened.layoutKind, building.id + ' resolves a room layout').toBeTruthy();
+      expect(opened.layoutKind, building.id + ' resolves its mapped room layout').toBe(frontageLayout?.kind);
 
       if (process.env.ASTRIX_EVIDENCE_DIR &&
         [0, Math.floor(buildings.length / 2), buildings.length - 1].includes(index)) {
@@ -214,6 +223,76 @@ for (const [label, instant, buildings] of [
       const returnedPosition = await readNexusCityPlayerPosition(page);
       expect(returnedPosition, building.id + ' exit preserves the exact city doorstep').toEqual(door);
       position = returnedPosition;
+      openedFrontages.push(building.id);
     }
+    expect(openedFrontages).toHaveLength(buildings.length);
+    expect(new Set(openedFrontages)).toEqual(new Set(buildings.map(building => building.id)));
   });
 }
+
+
+const SECONDARY_AFTER_HOURS = new Date('2026-12-31T16:30:00Z');
+const SECONDARY_AFTER_HOURS_BUILDING = NEXUS_SECONDARY_BUILDINGS.find(building =>
+  Boolean(getNexusCityBusinessHours(building.templateId, SECONDARY_AFTER_HOURS))
+);
+
+test('secondary venue template hours prevent entry after closing', async ({ page }) => {
+  test.setTimeout(900_000);
+  await page.clock.setFixedTime(SECONDARY_AFTER_HOURS);
+  await page.goto('/?preview=city');
+  await expect(page.locator('#play-position')).toBeVisible();
+
+  const building = SECONDARY_AFTER_HOURS_BUILDING;
+  expect(building, 'at least one secondary frontage uses business hours').toBeDefined();
+  const hours = getNexusCityBusinessHours(building!.templateId, SECONDARY_AFTER_HOURS);
+  expect(hours?.open).toBe(false);
+  const blueprint = getNexusBuildingBlueprint(building!.templateId);
+  expect(blueprint).toBeDefined();
+  const door = getNexusBuildingDoorstepCandidates(building!, blueprint!.footprint)
+    .find(point => isAvatarCellWalkableInGrid(grid, point));
+  expect(door).toBeDefined();
+
+  let position = await readNexusCityPlayerPosition(page);
+  const temporarilyBlocked = new Set<number>();
+  for (let attempt = 0; attempt < 40 && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
+    const path = route(position, door!, temporarilyBlocked);
+    const result = await page.evaluate(steps => {
+      const read = (): AvatarPosition => {
+        const text = document.querySelector('#play-position')?.textContent ?? '';
+        const match = /Position\s+(\d+),\s*(\d+)/i.exec(text);
+        if (!match) throw new Error('Nexus Preview did not publish a player position.');
+        return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+      };
+      const deltas: Record<AvatarDirection, { x: number; y: number }> = {
+        up: { x: 0, y: -1 }, right: { x: 1, y: 0 },
+        down: { x: 0, y: 1 }, left: { x: -1, y: 0 }
+      };
+      for (const direction of steps) {
+        const before = read();
+        const delta = deltas[direction];
+        const attempted = { x: before.x + delta.x, y: before.y + delta.y };
+        window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+        const after = read();
+        if (after.x === before.x && after.y === before.y) return { position: after, blocked: attempted };
+      }
+      return { position: read(), blocked: null };
+    }, path);
+    position = result.position;
+    if (result.blocked) temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+  }
+  expect(position).toEqual(door);
+
+  const result = await page.evaluate(() => {
+    let message = '';
+    const onInteraction = (event: Event) => {
+      message = String((event as CustomEvent<{ message?: string }>).detail?.message ?? '');
+    };
+    window.addEventListener('astrix:play-interaction', onInteraction);
+    window.dispatchEvent(new CustomEvent('astrix:play-interact'));
+    window.removeEventListener('astrix:play-interaction', onInteraction);
+    return { interior: document.documentElement.dataset.nexusInterior ?? null, message };
+  });
+  expect(result.interior, 'closed venue must not open an interior').toBeNull();
+  expect(result.message, 'closed venue emits its opening-hours explanation')
+    .toContain(String(hours!.opensAt).padStart(2, '0') + ':00');
+});
