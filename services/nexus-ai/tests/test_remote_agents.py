@@ -367,6 +367,9 @@ def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_acces
     assert "code-hosting integration" in prompt
     assert "github" not in prompt.lower()
     assert "NEVER edit/create/delete files" in prompt
+    assert "unified diff" in prompt.lower()
+    assert "proposed patch" in prompt.lower()
+    assert "not applied" in prompt.lower()
 
 
 def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_as_qa():
@@ -384,6 +387,7 @@ def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_a
     tool_names = {tool.name for tool in supervisor.tools}
     assert "ask_manus_specialist" in tool_names
     assert "ask_openhands_specialist" in tool_names
+    assert "proposed unified diff" in supervisor.instructions.lower()
     assert "ask_independent_qa_review" not in tool_names
 
 
