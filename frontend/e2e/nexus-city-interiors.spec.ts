@@ -45,6 +45,7 @@ for (const [label, instant] of [
 ] as const) {
   test('canonical interiors open and return during '+label, async ({ page }, testInfo) => {
     test.setTimeout(900_000);
+    expect(['desktop-chromium', 'mobile-chromium']).toContain(testInfo.project.name);
     const date=new Date(instant);
     await page.clock.setFixedTime(date);
     await page.goto('/?preview=city');
@@ -100,9 +101,11 @@ for (const [label, instant] of [
         await mkdir(output,{recursive:true});
         await page.locator('#game-canvas canvas').screenshot({path:join(output,'interior-'+label+'-'+building.id+'.png')});
       }
-      await page.keyboard.press('Escape');
+      await closeNexusCityInteriorWithPointer(page, testInfo.project.name);
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
-      position=door!;
+      const returnedPosition = await readNexusCityPlayerPosition(page);
+      expect(returnedPosition, building.id + ' exit preserves the canonical city doorstep').toEqual(door);
+      position = returnedPosition;
     }
   });
 }
