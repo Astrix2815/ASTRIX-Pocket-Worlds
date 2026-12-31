@@ -116,3 +116,130 @@ def test_failed_checkpoint_prevents_github_write():
     with pytest.raises(RuntimeError, match="lease lost"):
         asyncio.run(client.create_branch("ai/checkpoint-test", "main"))
     assert events == ["GET", "checkpoint"]
+
+
+
+def test_successful_branch_creation_is_cached_instead_of_replayed():
+    events = []
+
+    async def checkpoint(operation):
+        events.append(("checkpoint", operation))
+
+    client = GitHubClient(
+        settings(github_token="test-token", github_write_enabled=True),
+        before_external_action=checkpoint,
+    )
+
+    async def request(method, _path, **_kwargs):
+        events.append(("request", method))
+        if method == "GET":
+            return {"object": {"sha": "base-sha"}}
+        return {"object": {"sha": "created-sha"}}
+
+    client.request = request
+
+    async def run():
+        first = await client.create_branch("ai/no-replay-test", "main")
+        second = await client.create_branch("ai/no-replay-test", "main")
+        return first, second
+
+    first, second = asyncio.run(run())
+    assert first == second
+    assert events.count(("request", "POST")) == 1
+    assert events.count(("checkpoint", "create_branch")) == 1
+
+
+def test_uncertain_github_mutation_blocks_replay_and_all_later_writes():
+    events = []
+
+    async def checkpoint(operation):
+        events.append(("checkpoint", operation))
+
+    client = GitHubClient(
+        settings(github_token="test-token", github_write_enabled=True),
+        before_external_action=checkpoint,
+    )
+
+    async def request(method, _path, **_kwargs):
+        events.append(("request", method))
+        if method == "GET":
+            return {"object": {"sha": "base-sha"}}
+        if method == "POST":
+            raise TimeoutError("connection dropped after request dispatch")
+        raise AssertionError("No later mutation should be sent.")
+
+    client.request = request
+
+    async def run():
+        with pytest.raises(RuntimeError, match="outcome is uncertain"):
+            await client.create_branch("ai/uncertain-write-test", "main")
+        with pytest.raises(RuntimeError, match="previous GitHub mutation"):
+            await client.create_branch("ai/uncertain-write-test", "main")
+        with pytest.raises(RuntimeError, match="previous GitHub mutation"):
+            await client.commit_file(
+                "ai/uncertain-write-test",
+                "services/nexus-ai/app/example.py",
+                "print('not sent')",
+                "must remain blocked",
+            )
+
+    asyncio.run(run())
+    assert events.count(("request", "POST")) == 1
+    assert events.count(("request", "PUT")) == 0
+
+
+def test_sequential_distinct_file_updates_are_allowed_but_duplicate_content_is_cached():
+    events = []
+    current_sha = {"value": "initial-sha"}
+    put_count = {"value": 0}
+
+    async def checkpoint(operation):
+        events.append(("checkpoint", operation))
+
+    client = GitHubClient(
+        settings(github_token="test-token", github_write_enabled=True),
+        before_external_action=checkpoint,
+    )
+
+    async def request(method, _path, **_kwargs):
+        if method == "GET":
+            return {"sha": current_sha["value"]}
+        if method == "PUT":
+            put_count["value"] += 1
+            current_sha["value"] = f"updated-sha-{put_count['value']}"
+            return {
+                "commit": {
+                    "sha": f"commit-{put_count['value']}",
+                    "html_url": f"https://github.com/example/commit-{put_count['value']}",
+                }
+            }
+        raise AssertionError(f"Unexpected request method: {method}")
+
+    client.request = request
+
+    async def run():
+        first = await client.commit_file(
+            "ai/file-update-test", "services/nexus-ai/app/example.py",
+            "version one", "write version one",
+        )
+        duplicate = await client.commit_file(
+            "ai/file-update-test", "services/nexus-ai/app/example.py",
+            "version one", "retry version one",
+        )
+        second = await client.commit_file(
+            "ai/file-update-test", "services/nexus-ai/app/example.py",
+            "version two", "write version two",
+        )
+        return first, duplicate, second
+
+    first, duplicate, second = asyncio.run(run())
+    assert first == duplicate
+    assert first != second
+    assert put_count["value"] == 2
+    assert events.count(("checkpoint", "commit_file")) == 2
+
+
+def test_create_branch_refuses_mutation_when_write_flag_is_disabled():
+    client = GitHubClient(settings(github_token="test-token", github_write_enabled=False))
+    with pytest.raises(RuntimeError, match="write tools are disabled"):
+        asyncio.run(client.create_branch("ai/disabled-write-test", "main"))
