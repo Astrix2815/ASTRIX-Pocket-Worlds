@@ -35,6 +35,13 @@ export const NEXUS_BUILDING_BLUEPRINTS: readonly NexusBuildingBlueprint[] = Obje
   { id: 'city-building-cottage-20', name: 'Whisperwood Cottage', family: 'whisperwood-cottage', footprint: [4, 4], silhouette: 'low-mossed-hip-roof', signature: ['low broad hip roof', 'moss and vine edging', 'deep-set round door', 'woodland path'] }
 ] as const);
 
+/** Convert a saved building center to the top-left corner of its grid footprint. */
+export function getNexusBuildingGridOrigin(
+  center: { x: number; y: number }, footprint: readonly [number, number]
+): { x: number; y: number } {
+  return { x: center.x - Math.floor(footprint[0] / 2), y: center.y - Math.floor(footprint[1] / 2) };
+}
+
 export function getNexusBuildingBlueprint(identity: string): NexusBuildingBlueprint | undefined {
   return NEXUS_BUILDING_BLUEPRINTS.find((blueprint) => blueprint.id === identity);
 }

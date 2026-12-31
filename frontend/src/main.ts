@@ -258,6 +258,7 @@ const playInventoryEmpty = document.querySelector<HTMLElement>('#play-inventory-
 const playInventoryClose = document.querySelector<HTMLButtonElement>('#play-inventory-close');
 const playMinimapToggle = document.querySelector<HTMLButtonElement>('#play-minimap-toggle');
 const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-panel');
+const playCityOverview = document.querySelector<HTMLButtonElement>('#play-city-overview');
 const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
 const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
 const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
@@ -1196,6 +1197,11 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playCityOverview) {
+    playCityOverview.hidden = !active;
+    playCityOverview.setAttribute('aria-pressed', 'false');
+    playCityOverview.textContent = 'City overview';
+  }
   if (playWorldClockTools) playWorldClockTools.hidden = !active;
   if (playVoiceSection) {
     playVoiceSection.hidden = !active;
@@ -1757,6 +1763,15 @@ playInventoryClose?.addEventListener('click', () => {
   inventoryPanelOpen = false;
   renderInventory();
 });
+playCityOverview?.addEventListener('click', () => {
+  dispatch('astrix:city-overview-request', { enabled: playCityOverview.getAttribute('aria-pressed') !== 'true' });
+});
+window.addEventListener('astrix:city-overview-state', event => {
+  const enabled = (event as CustomEvent<{ enabled: boolean }>).detail.enabled;
+  playCityOverview?.setAttribute('aria-pressed', String(enabled));
+  if (playCityOverview) playCityOverview.textContent = enabled ? 'Return to player' : 'City overview';
+});
+
 playMinimapToggle?.addEventListener('click', () => {
   const opening = Boolean(playMinimapPanel?.hidden);
   if (playMinimapPanel) playMinimapPanel.hidden = !opening;

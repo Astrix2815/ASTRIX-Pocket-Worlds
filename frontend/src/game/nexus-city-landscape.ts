@@ -1,0 +1,83 @@
+import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
+import type { WorldDocument } from '../core/world';
+import { getNexusCityDistrict, type NexusCityDistrictId } from './nexus-city-block-plan';
+import type { LobbyCityFixture } from './multiverse-lobby';
+
+type Plant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush';
+const PLANTS: Record<NexusCityDistrictId, readonly Plant[]> = {
+  residential:['flower-bed','herb-patch','shrub'],
+  commercial:['flower-bed','shrub'],
+  creative:['mossy-stone','flower-bed','shrub'],
+  nature:['fern','berry-bush','mossy-stone'],
+  community:['fern','flower-bed','shrub'],
+  heartroot:['flower-bed','shrub','herb-patch']
+};
+
+/** Low planted borders fill greenways while leaving roads, doorways and saves unchanged. */
+export function getNexusCityLandscapeFixtures(
+  world: WorldDocument, existing: readonly LobbyCityFixture[]
+): LobbyCityFixture[] {
+  if (world.id !== 'astrix-multiverse-lobby') return [];
+  const grid=createAvatarWalkabilityGrid(world);
+  const occupied=existing.map(({x,y})=>({x,y}));
+  const result:LobbyCityFixture[]=[];
+  const beds:readonly (readonly [number,number])[]=[
+    [5,58],[16,62],[29,58],[35,70],[7,74], // residential lanes
+    [43,37],[58,36],[76,37],               // market edges
+    [87,53],[99,59],[111,67],[88,73],       // artisan terraces
+    [45,91],[56,94],[70,95],[75,107],[51,112],[61,116], // civic greenway
+    [48,50],[72,50],[48,70],[72,70],[60,84],[60,92],[60,100],
+    [5,88],[25,93],[32,111],               // waterfront banks
+    [84,97],[100,89],[104,110],[89,112]     // woodland
+  ];
+  // Small public groves give the broad greenway parcels a clear use. Trees
+  // occupy grass clearings and benches sit beside them, away from doorsteps.
+  const groves:readonly (readonly [number,number])[]=[
+    [8,49],[26,52],[10,70],[26,71],             // residential gardens
+    [43,31],[73,33],                           // market courtyards
+    [86,48],[105,61],[96,72],                 // artisan gardens
+    [43,92],[55,103],[68,111],[31,109],       // waterfront parks
+    [84,87],[102,94],[86,110],                 // woodland clearings
+    [52,51],[64,51],[78,62],[46,77]                            // civic gardens
+  ];
+  const isClearGrass=(x:number,y:number,radius:number):boolean=>{
+    for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+      if(world.tiles[y+dy]?.[x+dx]!=='grass'||!isAvatarCellWalkableInGrid(grid,{x:x+dx,y:y+dy}))return false;
+    }
+    return !occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<radius+2);
+  };
+  const groveOffsets:readonly (readonly [number,number])[]=[
+    [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,-4],[-2,4]
+  ];
+  for(let grove=0;grove<groves.length;grove++){
+    const [cx,cy]=groves[grove]!;
+    let trees=0,bench=false;
+    for(const [dx,dy] of groveOffsets){
+      const x=cx+dx,y=cy+dy;
+      if(trees<3&&isClearGrass(x,y,1)){
+        result.push({id:'city-grove-'+grove+'-tree-'+trees,type:'tree',x,y});
+        occupied.push({x,y});trees++;
+      }else if(trees>0&&!bench&&isClearGrass(x,y,0)){
+        result.push({id:'city-grove-'+grove+'-bench',type:'bench',x,y});
+        occupied.push({x,y});bench=true;
+      }
+    }
+  }
+  const offsets:readonly (readonly [number,number])[]=[
+    [0,0],[2,0],[-2,1],[1,2],[-1,-2],[3,2],[-3,-1]
+  ];
+  for (let bed=0;bed<beds.length;bed++) {
+    const [cx,cy]=beds[bed]!;
+    for (let i=0;i<offsets.length;i++) {
+      const [dx,dy]=offsets[i]!,x=cx+dx,y=cy+dy;
+      if (!isAvatarCellWalkableInGrid(grid,{x,y})||world.tiles[y]?.[x]!=='grass') continue;
+      if (occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2)) continue;
+      const district=getNexusCityDistrict(x,y);
+      if (!district) continue;
+      const choices=PLANTS[district],type=choices[(bed+i)%choices.length]!;
+      result.push({id:'city-greenway-'+bed+'-'+i,type,x,y});
+      occupied.push({x,y});
+    }
+  }
+  return result;
+}

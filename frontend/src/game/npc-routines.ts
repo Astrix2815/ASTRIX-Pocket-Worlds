@@ -7,6 +7,7 @@ import {
   type AvatarDirection
 } from '../core/world-avatar';
 import type { PlacedDecoration, WorldDocument } from '../core/world';
+import { isWorldCharacterId, type WorldCharacterId } from './world-characters';
 
 const DIRECTIONS: readonly AvatarDirection[] = ['up', 'right', 'down', 'left'];
 const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
@@ -15,6 +16,12 @@ const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 }
 };
+/** Decoration IDs identify world instances, while schedules and relationships use character IDs. */
+export function getNpcCharacterId(npc: Pick<PlacedDecoration, 'type'>): WorldCharacterId | null {
+  if (npc.type === 'npc') return 'npc_mira';
+  return isWorldCharacterId(npc.type) ? npc.type : null;
+}
+
 export const NPC_WANDER_RADIUS = 3;
 export const NPC_PLAYER_COMFORT_DISTANCE = 1;
 
@@ -118,38 +125,69 @@ export function getNpcStepTowardTarget(
 
   const walkability = sharedWalkability ?? createAvatarWalkabilityGrid(world);
   const offset = (stableHash(npc.id) + Math.max(0, Math.floor(step))) % DIRECTIONS.length;
-  const maxVisited = Math.min(world.width * world.height, 4_096);
+  const cellCount = world.width * world.height;
+  const estimate = (point: AvatarPosition): number => Math.max(0, manhattan(point, target) - 1);
 
   const findFirstStep = (avoidReverse: boolean): AvatarPosition | undefined => {
-    const queue: Array<{ position: AvatarPosition; firstStep: AvatarPosition }> = [
-      { position: current, firstStep: current }
-    ];
-    const visited = new Set<number>([current.y * world.width + current.x]);
-    let cursor = 0;
-    while (cursor < queue.length && visited.size <= maxVisited) {
-      const node = queue[cursor++];
-      if (!node) continue;
+    // A* prefers progress toward the station and can traverse the entire city.
+    // The previous 4,096-cell limit could reject valid routes on the 120×120 map.
+    type Node = { index: number; first: number; distance: number; priority: number; order: number };
+    const heap: Node[] = [];
+    const precedes = (a: Node, b: Node): boolean => a.priority !== b.priority
+      ? a.priority < b.priority : a.distance !== b.distance ? a.distance > b.distance : a.order < b.order;
+    const push = (node: Node): void => {
+      heap.push(node);
+      let index = heap.length - 1;
+      while (index > 0) {
+        const parent = (index - 1) >> 1;
+        if (!precedes(node, heap[parent]!)) break;
+        heap[index] = heap[parent]!;
+        index = parent;
+      }
+      heap[index] = node;
+    };
+    const pop = (): Node => {
+      const first = heap[0]!;
+      const last = heap.pop()!;
+      if (heap.length) {
+        let index = 0;
+        while (true) {
+          const left = index * 2 + 1;
+          if (left >= heap.length) break;
+          const right = left + 1;
+          const child = right < heap.length && precedes(heap[right]!, heap[left]!) ? right : left;
+          if (!precedes(heap[child]!, last)) break;
+          heap[index] = heap[child]!;
+          index = child;
+        }
+        heap[index] = last;
+      }
+      return first;
+    };
+    const distances = new Int32Array(cellCount).fill(-1);
+    const startIndex = current.y * world.width + current.x;
+    distances[startIndex] = 0;
+    let order = 0;
+    push({ index: startIndex, first: startIndex, distance: 0, priority: estimate(current), order: order++ });
+    while (heap.length) {
+      const node = pop();
+      if (distances[node.index] !== node.distance) continue;
+      const position = { x: node.index % world.width, y: Math.floor(node.index / world.width) };
+      if (estimate(position) === 0) return { x: node.first % world.width, y: Math.floor(node.first / world.width) };
       for (let attempt = 0; attempt < DIRECTIONS.length; attempt += 1) {
-        const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length];
-        if (!direction) continue;
+        const direction = DIRECTIONS[(offset + attempt) % DIRECTIONS.length]!;
         const delta = DIRECTION_DELTAS[direction];
-        const candidate = {
-          x: node.position.x + delta.x,
-          y: node.position.y + delta.y
-        };
+        const candidate = { x: position.x + delta.x, y: position.y + delta.y };
         if (!isAvatarCellWalkableInGrid(walkability, candidate)) continue;
         if (candidate.x === player.x && candidate.y === player.y) continue;
-        if (avoidReverse && node.position.x === current.x && node.position.y === current.y &&
-            previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) continue;
-        const key = candidate.y * world.width + candidate.x;
-        if (visited.has(key)) continue;
-        visited.add(key);
-        const firstStep = node.position.x === current.x && node.position.y === current.y
-          ? candidate
-          : node.firstStep;
-        if (manhattan(candidate, target) <= 1) return firstStep;
-        queue.push({ position: candidate, firstStep });
-        if (visited.size >= maxVisited) break;
+        if (avoidReverse && node.index === startIndex && previousPosition &&
+            candidate.x === previousPosition.x && candidate.y === previousPosition.y) continue;
+        const index = candidate.y * world.width + candidate.x;
+        const distance = node.distance + 1;
+        if (distances[index] !== -1 && distances[index]! <= distance) continue;
+        distances[index] = distance;
+        push({ index, first: node.index === startIndex ? index : node.first,
+          distance, priority: distance + estimate(candidate), order: order++ });
       }
     }
     return undefined;

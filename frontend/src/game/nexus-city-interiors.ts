@@ -1,3 +1,4 @@
+import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
 export type NexusInteriorDirection='up'|'right'|'down'|'left';
 export type NexusInteriorRoomKind=
   | 'shop'|'workshop'|'bakery'|'cottage'|'greenhouse'|'inn'
@@ -214,7 +215,11 @@ const layouts=new Map<string,NexusInteriorLayout>(BUILDING_IDS.map(id=>{
 }));
 
 export function getNexusInteriorLayout(buildingId:string):NexusInteriorLayout|undefined{
-  return layouts.get(buildingId);
+  const canonical=layouts.get(buildingId);
+  if(canonical)return canonical;
+  const secondary=getNexusSecondaryBuilding(buildingId);
+  const template=secondary&&layouts.get(secondary.templateId);
+  return secondary&&template?{...template,buildingId,title:secondary.title}:undefined;
 }
 
 export function isNexusInteriorPointInside(position:NexusInteriorPoint,layout:NexusInteriorLayout):boolean{

@@ -1,3 +1,4 @@
+import { getNexusCitySurfaceElevation } from './nexus-city-projection';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_2_5D_STYLE,
@@ -214,35 +215,23 @@ describe('Nexus City soft-isometric projection', () => {
     }
   });
 
-  it('leaves narrow logical road cells to the single continuous Catmull–Rom overlay',()=>{
-    const routeColors=new Set(['spring','summer','autumn','winter'].map(
-      season=>getNexusIsoPathColor(2,season as 'spring'|'summer'|'autumn'|'winter')
-    ));
-    const render=(neighbours:{north?:'sand';east?:'sand';south?:'sand';west?:'sand';northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
-      let activeColor=0;
-      const roadRects:Array<[number,number,number,number]>=[];
-      const graphics={
-        fillStyle:(color:number)=>{activeColor=color;},
-        fillRect:(x:number,y:number,width:number,height:number)=>{
-          if(routeColors.has(activeColor))roadRects.push([x,y,width,height]);
-        }
+  it('renders navigable street cells in the seasonal sand material', () => {
+    for (const season of ['spring','summer','autumn','winter'] as const) {
+      const colors: number[] = [];
+      const graphics = {
+        fillStyle: (color: number) => { colors.push(color); },
+        fillRect: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
-      drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
-      return roadRects;
-    };
-    expect(render({})).toHaveLength(0);
-    expect(render({north:'sand',east:'sand'})).toHaveLength(0);
-    expect(render({northEast:'sand',southWest:'sand',northWest:'sand',southEast:'sand'})).toHaveLength(0);
-    for(const season of ['spring','summer','autumn','winter'] as const){
+      drawNexusIsoTileTop(graphics, 640, 320, 'sand', 20, 20, undefined, season);
+      const seed = getNexusIsoTerrainPatchSeed('sand', 20, 20);
+      expect(colors[0]).toBe(getNexusIsoTerrainColor('sand', seed, season));
+      expect(colors[0]).not.toBe(getNexusIsoTerrainColor('grass', 0, season));
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
-    expect(getNexusIsoPathColor(0,'spring')).not.toBe(getNexusIsoPathColor(0,'summer'));
-    expect(getNexusIsoPathColor(0,'autumn')).not.toBe(getNexusIsoPathColor(0,'summer'));
-    expect(getNexusIsoPathColor(0,'winter')).not.toBe(getNexusIsoPathColor(0,'summer'));
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {
-    const elevation = getNexusCityElevationLevel(60, 60, 'grass');
+    const elevation = getNexusCitySurfaceElevation(60.5, 60.5, 'grass');
     const point = nexusWorldToIso(60.5 * 32, 60.5 * 32);
     expect(point).toEqual(nexusGridToIso(60.5, 60.5, elevation, 120));
     expect(nexusIsoDepth(60.5 * 32, 60.5 * 32)).toBe(1936);
@@ -538,4 +527,12 @@ describe('Nexus City soft-isometric projection', () => {
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
     )).toBe(true);
   });
+});
+
+it('keeps district slopes continuous and water at the low plane', () => {
+  expect(getNexusCitySurfaceElevation(100, 20, 'grass')).toBe(2);
+  expect(getNexusCitySurfaceElevation(100, 20, 'water')).toBe(0);
+  for (let x = 87; x < 114; x += 0.25) {
+    expect(Math.abs(getNexusCitySurfaceElevation(x, 20) - getNexusCitySurfaceElevation(x + 0.25, 20))).toBeLessThan(0.15);
+  }
 });

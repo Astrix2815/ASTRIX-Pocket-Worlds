@@ -1,3 +1,4 @@
+import { NEXUS_CITY_FRONTAGES } from './nexus-city-frontages';
 import { isInsideGrid, type GridCell } from './grid';
 import type { PlacedDecoration, WorldDocument } from './world';
 
@@ -45,6 +46,17 @@ function houseFootprint(id: string): { width: number; height: number } {
   return { width: 3, height: 3 };
 }
 
+/** Secondary building fronts share the solid footprint of their template. */
+export function isNexusCityFrontageCell(cell: GridCell): boolean {
+  return NEXUS_CITY_FRONTAGES.some(front => {
+    const footprint = houseFootprint(front.buildingId);
+    const left = front.x - Math.floor(footprint.width / 2);
+    const top = front.y - Math.floor(footprint.height / 2);
+    return cell.x >= left && cell.x < left + footprint.width &&
+      cell.y >= top && cell.y < top + footprint.height;
+  });
+}
+
 function blocksCell(decoration: PlacedDecoration, cell: GridCell): boolean {
   if (decoration.type === 'house') {
     const footprint = houseFootprint(decoration.id);
@@ -58,6 +70,7 @@ function blocksCell(decoration: PlacedDecoration, cell: GridCell): boolean {
 
 function isOccupied(world: WorldDocument, cell: GridCell): boolean {
   if (world.id === 'astrix-multiverse-lobby' && NEXUS_FIXED_FIXTURES.has(cell.x + ',' + cell.y)) return true;
+  if (world.id === 'astrix-multiverse-lobby' && isNexusCityFrontageCell(cell)) return true;
   return world.decorations.some((decoration) => blocksCell(decoration, cell));
 }
 
@@ -90,6 +103,16 @@ export function createAvatarWalkabilityGrid(world: WorldDocument): AvatarWalkabi
     for (const fixture of NEXUS_FIXED_FIXTURES) {
       const separator = fixture.indexOf(',');
       markBlocked(Number(fixture.slice(0, separator)), Number(fixture.slice(separator + 1)));
+    }
+  }
+
+  if (world.id === 'astrix-multiverse-lobby') {
+    for (const front of NEXUS_CITY_FRONTAGES) {
+      const footprint = houseFootprint(front.buildingId);
+      const left = front.x - Math.floor(footprint.width / 2);
+      const top = front.y - Math.floor(footprint.height / 2);
+      for (let y = top; y < top + footprint.height; y++)
+        for (let x = left; x < left + footprint.width; x++) markBlocked(x, y);
     }
   }
 
