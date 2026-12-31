@@ -196,7 +196,7 @@ describe('Nexus City world template', () => {
     const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
     expect(NEXUS_CITY_FIXTURES).toHaveLength(247);
     expect(infill).toHaveLength(38);
-    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(14);
+    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(38);
     const districtCounts={
       meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
       market:infill.filter(fixture=>fixture.id.startsWith('market-')).length,
