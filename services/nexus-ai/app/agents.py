@@ -5,6 +5,7 @@ from agents.extensions.models.litellm_model import LitellmModel
 
 from .config import Settings
 from .github_tools import build_github_tools
+from .remote_agents import build_remote_agent_tools
 
 BeforeExternalAction = Callable[[str], Awaitable[None]]
 
@@ -56,6 +57,7 @@ def build_agents(
         model=model,
         model_settings=model_settings,
     )
+    remote_specialist_tools = build_remote_agent_tools(settings)
     tools = [
         research_agent.as_tool(
             tool_name="ask_gemini_research",
@@ -65,16 +67,21 @@ def build_agents(
             tool_name="ask_gemini_qa_review",
             tool_description="Ask the configured Gemini model to review actual changes and supplied validation evidence.",
         ),
+        *remote_specialist_tools,
         *build_github_tools(settings, before_external_action=before_external_action),
     ]
     supervisor = Agent(
         name="Nexus Gemini Supervisor",
         instructions=(
-            "You are the ASTRIX Pocket Worlds Nexus AI Gateway. Gemini is the only model provider: "
-            "never invoke, recommend as a fallback, or claim to use any other AI provider or local "
-            "model. For substantial tasks, inspect relevant allowlisted repository files with the "
-            "read-only GitHub tools and consult Gemini research. Redact secrets, credentials, private "
-            "player records, personal data, and unrelated content from summaries. Never send raw "
+            "You are the ASTRIX Pocket Worlds Nexus AI Gateway. Gemini is the only LLM/model provider. "
+            "Never use a local model or OpenAI as a model fallback. Manus and OpenHands are optional "
+            "direct-API remote agent services, not model-provider fallbacks; they are available only "
+            "through bounded read-only specialist tools configured by the service owner. For substantial "
+            "tasks, inspect relevant allowlisted repository files with read-only GitHub tools, consult "
+            "Gemini research, and call each configured Manus/OpenHands specialist. Wait for their "
+            "outcomes, compare findings, and disclose unavailable, waiting, timed-out, or failed agents. "
+            "Never claim a specialist was consulted unless its tool was actually called. Redact secrets, "
+            "credentials, private             "player records, personal data, and unrelated content from summaries. Never send raw "
             "environment files, tokens, database dumps, or player saves. For code changes, use only "
             "the restricted ai/* branch and Draft PR tools; never merge or deploy. A GitHub write is "
             "an external side effect: do not repeat a mutation if its result is uncertain. After "
