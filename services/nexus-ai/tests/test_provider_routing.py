@@ -1,6 +1,8 @@
 from dataclasses import replace
+from types import SimpleNamespace
 
-from app.config import Settings
+from app.agents import _gemini_model_settings, build_agents
+from app.config import Settings, get_settings
 
 
 def configured_settings(**changes) -> Settings:
@@ -8,14 +10,6 @@ def configured_settings(**changes) -> Settings:
         api_token="x" * 32,
         gemini_api_key="gemini-test-key",
         gemini_model="gemini-3.8-flash",
-        ollama_base_url="https://relay.example",
-        ollama_model="qwen3.5:4b",
-        ollama_qa_model="gemma3:4b",
-        ollama_api_key="y" * 32,
-        openai_api_key="openai-test-key",
-        allow_paid_openai=False,
-        supervisor_model="gpt-6.2-sol",
-        openai_qa_model="gpt-6.2-sol",
         database_url="",
         github_token="",
         github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
@@ -27,63 +21,53 @@ def configured_settings(**changes) -> Settings:
     return replace(base, **changes)
 
 
-def test_free_three_model_setup_routes_to_distinct_roles():
+def test_configured_supervisor_and_qa_roles_use_only_gemini():
     settings = configured_settings()
-
     assert settings.gemini_enabled is True
-    assert settings.ollama_enabled is True
-    assert settings.ollama_qa_enabled is True
     assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
-    assert settings.effective_qa_reviewer_model == "ollama_chat/gemma3:4b"
-    assert settings.openai_qa_enabled is False
-    assert settings.openai_supervisor_enabled is False
+    assert settings.effective_qa_reviewer_model == "gemini/gemini-3.8-flash"
 
 
-def test_openai_key_alone_never_enables_paid_calls():
-    settings = configured_settings(openai_api_key="openai-test-key")
-
-    assert settings.allow_paid_openai is False
-    assert settings.openai_qa_enabled is False
-    assert settings.openai_supervisor_enabled is False
-    assert settings.effective_qa_reviewer_model == "ollama_chat/gemma3:4b"
-
-
-def test_paid_openai_requires_explicit_opt_in():
-    settings = configured_settings(allow_paid_openai=True)
-
-    assert settings.openai_qa_enabled is True
-    assert settings.effective_qa_reviewer_model == "openai/gpt-6.2-sol"
-
-
-def test_qa_falls_back_to_distinct_qwen_when_local_gemma_is_unavailable():
-    settings = configured_settings(ollama_qa_model="")
-
-    assert settings.ollama_enabled is True
-    assert settings.ollama_qa_enabled is False
-    assert settings.effective_qa_reviewer_model == "ollama_chat/qwen3.5:4b"
-
-
-def test_supervisor_uses_local_qwen_when_gemini_and_paid_openai_are_disabled():
+def test_missing_gemini_key_fails_closed_without_an_alternate_provider():
     settings = configured_settings(gemini_api_key="")
-
-    assert settings.openai_supervisor_enabled is False
-    assert settings.effective_supervisor_model == "ollama_chat/qwen3.5:4b"
-    assert settings.effective_qa_reviewer_model == "ollama_chat/gemma3:4b"
-
-
-def test_paid_openai_supervisor_requires_explicit_opt_in():
-    settings = configured_settings(gemini_api_key="", allow_paid_openai=True)
-
-    assert settings.openai_supervisor_enabled is True
-    assert settings.effective_supervisor_model == "openai/gpt-6.2-sol"
-
-
-def test_no_configured_provider_reports_unavailable():
-    settings = configured_settings(
-        gemini_api_key="",
-        ollama_base_url="",
-        openai_api_key="",
-    )
-
     assert settings.effective_supervisor_model == "unavailable"
     assert settings.effective_qa_reviewer_model == "unavailable"
+
+
+def test_all_constructed_model_roles_use_the_configured_gemini_model():
+    research, engineering, qa, supervisor = build_agents(configured_settings())
+    assert research.model.model == "gemini/gemini-3.8-flash"
+    assert engineering is None
+    assert qa.model.model == "gemini/gemini-3.8-flash"
+    assert supervisor.model.model == "gemini/gemini-3.8-flash"
+
+
+def test_retry_policy_is_bounded_and_retries_only_http_503():
+    retry = _gemini_model_settings().retry
+    assert retry.max_retries == 2
+    assert retry.backoff.initial_delay == 1.0
+    assert retry.backoff.multiplier == 2.0
+    assert retry.backoff.max_delay == 4.0
+    assert retry.policy(SimpleNamespace(normalized=SimpleNamespace(status_code=503))) is True
+    assert retry.policy(SimpleNamespace(normalized=SimpleNamespace(status_code=429))) is False
+    assert retry.policy(SimpleNamespace(normalized=SimpleNamespace(status_code=401))) is False
+
+
+def test_legacy_provider_environment_variables_are_ignored(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("GOOGLE_API_KEY", "")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "https://legacy-relay.example")
+    monkeypatch.setenv("OLLAMA_MODEL", "legacy-local-model")
+    monkeypatch.setenv("OLLAMA_QA_MODEL", "legacy-local-reviewer")
+    monkeypatch.setenv("OPENAI_API_KEY", "legacy-paid-key")
+    monkeypatch.setenv("NEXUS_AI_ALLOW_PAID_OPENAI", "true")
+    monkeypatch.setenv("MANUS_API_KEY", "legacy-remote-key")
+    monkeypatch.setenv("OPENHAND_API_KEY", "legacy-remote-key")
+    get_settings.cache_clear()
+    settings = get_settings()
+    assert settings.gemini_enabled is False
+    assert settings.effective_supervisor_model == "unavailable"
+    assert not hasattr(settings, "ollama_enabled")
+    assert not hasattr(settings, "openai_supervisor_enabled")
+    assert not hasattr(settings, "manus_api_key")
+    get_settings.cache_clear()
