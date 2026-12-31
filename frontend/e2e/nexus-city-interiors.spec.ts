@@ -10,7 +10,11 @@ import { NEXUS_SECONDARY_BUILDINGS } from '../src/game/nexus-secondary-buildings
 import { getNexusInteriorLayout } from '../src/game/nexus-city-interiors';
 
 const world = createMultiverseLobbyWorld();
-// Residents move during the test. Keep their initial spawn cells out of the static\n// route map; live collisions are discovered from the actual movement result below.\nconst residentIds = new Set(world.decorations.filter(item => item.id.startsWith('city-resident-')).map(item => item.id));\nconst grid = createAvatarWalkabilityGrid({ ...world, decorations: world.decorations.filter(item => !residentIds.has(item.id)) });\nconst maxDynamicBlockers = residentIds.size + 1;
+// Residents move during the test. Keep their initial spawn cells out of the static
+// route map; live collisions are discovered from the actual movement result below.
+const residentIds = new Set(world.decorations.filter(item => item.id.startsWith('city-resident-')).map(item => item.id));
+const grid = createAvatarWalkabilityGrid({ ...world, decorations: world.decorations.filter(item => !residentIds.has(item.id)) });
+const maxDynamicBlockers = residentIds.size + 1;
 const directions: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
   { direction:'right',dx:1,dy:0 }, { direction:'down',dx:0,dy:1 },
   { direction:'left',dx:-1,dy:0 }, { direction:'up',dx:0,dy:-1 }
