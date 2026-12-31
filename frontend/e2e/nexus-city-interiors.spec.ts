@@ -34,7 +34,13 @@ function route(start: AvatarPosition, goal: AvatarPosition, blocked: ReadonlySet
       queue.push(next);
     }
   }
-  if (!visited.has(key(goal))) throw new Error('No route to building door from '+start.x+','+start.y+' to '+goal.x+','+goal.y);
+  // NPCs are live blockers, not permanent map geometry. If their temporary
+  // reservations close every cached alternative, retry the static route and
+  // let the browser movement step report the next live obstruction.
+  if (!visited.has(key(goal))) {
+    if (blocked.size) return route(start, goal, new Set<number>());
+    throw new Error('No route to building door from '+start.x+','+start.y+' to '+goal.x+','+goal.y);
+  }
   const path: AvatarDirection[]=[];
   for (let at=key(goal); at!==key(start);) {
     const link=parents.get(at);
@@ -206,6 +212,9 @@ for (const [label, instant, buildings] of [
         position = result.position;
         if (result.blocked) {
           temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+          // Give a wandering resident time to leave the attempted cell before
+          // the next path is calculated; the obstacle is intentionally transient.
+          await page.waitForTimeout(180);
         }
       }
       expect(position, building.id + ' reachable doorstep').toEqual(door);
@@ -297,7 +306,10 @@ test('every secondary business template prevents entry after closing', async ({ 
         return { position: read(), blocked: null };
       }, path);
       position = result.position;
-      if (result.blocked) temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+      if (result.blocked) {
+        temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+        await page.waitForTimeout(180);
+      }
     }
     expect(position, building.id + ' reachable closed venue doorstep').toEqual(door);
 
