@@ -1,0 +1,390 @@
+{
+  "schemaVersion": 1,
+  "collection": "ASTRIX Pocket Worlds NPC Character Sheets",
+  "rosterSource": {
+    "repository": "Astrix2815/ASTRIX-Pocket-Worlds",
+    "branch": "feat/nexus-living-city-free-first-20261224",
+    "path": "frontend/src/game/world-characters.ts"
+  },
+  "referenceImages": "../from-PixAI-2092793269339478447-{0,1,2,3}.png",
+  "exportedAt": "2026-12-24",
+  "count": {
+    "roster": 80,
+    "generatedReviewPreviews": 20,
+    "remaining": 60
+  },
+  "technicalNotes": [
+    "These are 1024px-wide Magnific preview exports, not the original native-resolution master files.",
+    "Each image is a character design sheet, not a runtime sprite sheet.",
+    "The logical game rig remains 128x128 with foot pivot x=64,y=116; do not resize these master sheets to runtime sprites.",
+    "The four original PixAI references in the parent images directory are preserved unchanged.",
+    "Review and corrections are still required before integrating any artwork into the game runtime."
+  ],
+  "qualityReview": {
+    "status": "pending-owner-art-review",
+    "flagged": [
+      {
+        "id": "npc_puddle",
+        "issue": "Species/turnaround and action-pose identity differ; requires correction."
+      },
+      {
+        "id": "npc_sprout",
+        "issue": "One action panel appears to include an extra character; requires correction."
+      },
+      {
+        "id": "npc_wisp",
+        "issue": "Some expressions appear to drift from the main design; requires review."
+      },
+      {
+        "id": "npc_bram",
+        "issue": "Tall body archetype needs verification against the other standard characters."
+      },
+      {
+        "id": "npc_berry",
+        "issue": "Some costume/face elements look similar to the existing reference style; review uniqueness."
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "npc_mira",
+      "name": "Mira",
+      "role": "The little guide",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F1C6A5",
+        "hair": "#76508E",
+        "outfit": "#8B79C8",
+        "trim": "#F3D18A",
+        "accent": "#F4D66E"
+      },
+      "file": "npc_mira-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_pip",
+      "name": "Pip",
+      "role": "The curious tinkerer",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#E9BD91",
+        "hair": "#5B493C",
+        "outfit": "#64B99C",
+        "trim": "#DAF1C9",
+        "accent": "#E5F4A0"
+      },
+      "file": "npc_pip-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_mochi",
+      "name": "Mochi",
+      "role": "The sweet baker",
+      "bodyArchetype": "petite",
+      "palette": {
+        "skin": "#F5D1B8",
+        "hair": "#9A5B48",
+        "outfit": "#E98F9E",
+        "trim": "#FFE0B7",
+        "accent": "#9D6BBA"
+      },
+      "file": "npc_mochi-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_lumi",
+      "name": "Lumi",
+      "role": "The stargazer",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#E9C9BD",
+        "hair": "#557BA9",
+        "outfit": "#6BA9D2",
+        "trim": "#D9EDFF",
+        "accent": "#F8E58B"
+      },
+      "file": "npc_lumi-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_fern",
+      "name": "Fern",
+      "role": "The garden keeper",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#E5BD94",
+        "hair": "#496B45",
+        "outfit": "#79A96D",
+        "trim": "#D8E8AA",
+        "accent": "#F0D47A"
+      },
+      "file": "npc_fern-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_bram",
+      "name": "Bram",
+      "role": "The gentle helper",
+      "bodyArchetype": "tall",
+      "palette": {
+        "skin": "#C98E69",
+        "hair": "#51433C",
+        "outfit": "#C47C53",
+        "trim": "#F0C58E",
+        "accent": "#6E9B8A"
+      },
+      "file": "npc_bram-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_nori",
+      "name": "Nori",
+      "role": "The river courier",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F0C9AA",
+        "hair": "#345B78",
+        "outfit": "#4E9FBD",
+        "trim": "#D6F2F7",
+        "accent": "#9BE4ED"
+      },
+      "file": "npc_nori-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_tofu",
+      "name": "Tofu",
+      "role": "The cloud dreamer",
+      "bodyArchetype": "petite",
+      "palette": {
+        "skin": "#F5DFC9",
+        "hair": "#B6A7A0",
+        "outfit": "#E9E3D9",
+        "trim": "#FFFFFF",
+        "accent": "#B8D5E8"
+      },
+      "file": "npc_tofu-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_kiko",
+      "name": "Kiko",
+      "role": "The forest scout",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F0C49E",
+        "hair": "#9A512E",
+        "outfit": "#E68A4D",
+        "trim": "#FFD18D",
+        "accent": "#4D382E"
+      },
+      "file": "npc_kiko-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_puddle",
+      "name": "Puddle",
+      "role": "The pond pal",
+      "bodyArchetype": "petite",
+      "palette": {
+        "skin": "#9BC99A",
+        "hair": "#397C59",
+        "outfit": "#68AD78",
+        "trim": "#C9EDAA",
+        "accent": "#F1D96D"
+      },
+      "file": "npc_puddle-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_wisp",
+      "name": "Wisp",
+      "role": "The tiny night light",
+      "bodyArchetype": "petite",
+      "palette": {
+        "skin": "#D9E3EE",
+        "hair": "#8298C5",
+        "outfit": "#8B9ED0",
+        "trim": "#E8F4FF",
+        "accent": "#F4F3B0"
+      },
+      "file": "npc_wisp-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_sunny",
+      "name": "Sunny",
+      "role": "The cheerful gardener",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F4C99E",
+        "hair": "#D18B35",
+        "outfit": "#F0BD55",
+        "trim": "#FFE7A6",
+        "accent": "#FFF5D1"
+      },
+      "file": "npc_sunny-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_biscuit",
+      "name": "Biscuit",
+      "role": "The sleepy café pup",
+      "bodyArchetype": "tall",
+      "palette": {
+        "skin": "#F4D3B4",
+        "hair": "#72513F",
+        "outfit": "#7EAA91",
+        "trim": "#F4E1C2",
+        "accent": "#E6A95E"
+      },
+      "file": "npc_biscuit-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_pebble",
+      "name": "Pebble",
+      "role": "The pocket-sized geologist",
+      "bodyArchetype": "petite",
+      "palette": {
+        "skin": "#EAC39B",
+        "hair": "#4D5A63",
+        "outfit": "#8A748F",
+        "trim": "#E7D6C4",
+        "accent": "#D8A65F"
+      },
+      "file": "npc_pebble-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_berry",
+      "name": "Berry",
+      "role": "The berry picker",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F6C5AF",
+        "hair": "#74435D",
+        "outfit": "#B85E72",
+        "trim": "#FFD8AE",
+        "accent": "#9BCF8A"
+      },
+      "file": "npc_berry-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_clover",
+      "name": "Clover",
+      "role": "The lucky wanderer",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#EAC5AE",
+        "hair": "#4A6442",
+        "outfit": "#8EAE73",
+        "trim": "#D8E9C8",
+        "accent": "#E9C76E"
+      },
+      "file": "npc_clover-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_miso",
+      "name": "Miso",
+      "role": "The noodle chef",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#E5B48E",
+        "hair": "#513D36",
+        "outfit": "#C27655",
+        "trim": "#F5D4A9",
+        "accent": "#6BA7A2"
+      },
+      "file": "npc_miso-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_button",
+      "name": "Button",
+      "role": "The tiny tailor",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#D7A17F",
+        "hair": "#473C50",
+        "outfit": "#8871A8",
+        "trim": "#F1C9A2",
+        "accent": "#B9C875"
+      },
+      "file": "npc_button-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_sprout",
+      "name": "Sprout",
+      "role": "The seedling sprite",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F1C9A7",
+        "hair": "#486B55",
+        "outfit": "#8BB86D",
+        "trim": "#DAF0BD",
+        "accent": "#F2CF75"
+      },
+      "file": "npc_sprout-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    },
+    {
+      "id": "npc_bubbles",
+      "name": "Bubbles",
+      "role": "The bath-time inventor",
+      "bodyArchetype": "standard",
+      "palette": {
+        "skin": "#F3E0C8",
+        "hair": "#A17C93",
+        "outfit": "#B2DBE0",
+        "trim": "#FFFFFF",
+        "accent": "#7EB9B4"
+      },
+      "file": "npc_bubbles-character-sheet.jpg",
+      "format": "jpeg",
+      "exportResolution": "1024px preview",
+      "status": "generated-review-preview"
+    }
+  ]
+}
