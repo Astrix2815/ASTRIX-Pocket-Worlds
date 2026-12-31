@@ -303,4 +303,18 @@ describe('Nexus City daily interior economy',()=>{
     if(sold.ok){expect(sold.inventory.items.petal_bookmark).toBe(1);expect(sold.state.coins).toBe(2402);}
   });
 
+  it('offers crafted consignment at the guild display',()=>{
+    const inventory=addInventoryItem(createDefaultInventory(),'petal_bookmark',1).inventory;
+    const offers=getNexusCityEconomyOffers('city-building-artisan-guild-08','display',inventory,2400,'vi',NOW);
+    const offer=offers.find(item=>item.id==='sell-crafted-petal_bookmark');
+    expect(offer?.enabled).toBe(true);
+    expect(offer?.action).toEqual({
+      action:'city-sell-crafted',buildingId:'city-building-artisan-guild-08',
+      interactionId:'display',itemId:'petal_bookmark'
+    });
+    const result=applyNexusCityEconomyAction(createDefaultEstateState(),inventory,offer!.action,NOW);
+    expect(result.ok).toBe(true);
+    if(result.ok) expect(result.inventory.items.petal_bookmark).toBeUndefined();
+  });
+
 });

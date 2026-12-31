@@ -113,7 +113,7 @@ function definition(buildingId:string,kind:NexusInteriorRoomKind):NexusInteriorL
         interactions:[
           interaction('guild-board','Guild board','Current town projects and requests are pinned here.',128,112),
           interaction('craft-table','Craft table','You inspect the guild’s shared crafting plans.',80,128),
-          interaction('display','Guild display','The display case holds symbols of the guild’s history.',176,128)
+          interaction('display','Guild consignment','The guild buys crafted keepsakes for its display.',176,128)
         ]};
     case 'observatory':
       return {...base,blocked:[point(64,112),point(80,112),point(176,112),point(192,112),point(64,128),point(192,128)],

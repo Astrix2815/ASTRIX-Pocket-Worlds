@@ -1455,7 +1455,8 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     estate.coins -= cost;
     next.inventory.items = candidateItems;
   } else if (action.action === "city-sell-crafted") {
-    if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "ledger" ||
+    if (!((action.buildingId === CITY_MARKET_STATION && action.interactionId === "ledger") ||
+        (action.buildingId === "city-building-artisan-guild-08" && action.interactionId === "display")) ||
         typeof action.itemId !== "string" || !Object.prototype.hasOwnProperty.call(CITY_CRAFT_GOODS, action.itemId)) {
       return estateFailure("INVALID_CRAFTED_SALE", "Choose a valid crafted item at the Market Hall ledger.", 400);
     }
@@ -1582,7 +1583,7 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     next.worldSystems = recordNexusSkillAward(next.worldSystems, skillAward);
   }
   if (next.schemaVersion === 8 && next.worldSystems &&
-      ["city-buy-stock", "city-sell-stock", "city-sell-crafted", "city-order", "city-craft"].includes(action.action) &&
+      ["city-buy-stock", "city-sell-stock", "city-sell-crafted"].includes(action.action) &&
       typeof action.buildingId === "string") {
     next.worldSystems = recordNexusDailyShopVisit(next.worldSystems, action.buildingId, cityDayKey(new Date(next.worldClock?.worldTimeMs ?? townNow.getTime())));
   }

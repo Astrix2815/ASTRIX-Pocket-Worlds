@@ -66,6 +66,8 @@ const COPY:Readonly<Record<string,LocalizedCopy>>=Object.freeze({
   'Current town projects and requests are pinned here.':['Các dự án và yêu cầu hiện tại của thị trấn được ghim tại đây.','町の進行中の計画や依頼が掲示されています。','镇上的当前项目和委托都张贴在这里。','नगर की मौजूदा परियोजनाएँ और अनुरोध यहाँ लगे हैं।','마을의 진행 중인 계획과 의뢰가 여기에 게시되어 있습니다.'],
   'Craft table':['Bàn chế tác','クラフトテーブル','制作桌','कारीगरी की मेज़','제작 테이블'],
   'You inspect the guild’s shared crafting plans.':['Bạn xem những kế hoạch chế tác chung của hội.','ギルドで共有している制作計画を確認します。','你查看公会共享的制作计划。','आप गिल्ड की साझा निर्माण योजनाएँ देखते हैं।','길드에서 함께 진행하는 제작 계획을 살펴봅니다.'],
+  'Guild consignment':['Quầy ký gửi của hội','ギルド委託販売','公会寄售柜台','गिल्ड का खेप काउंटर','길드 위탁 판매대'],
+  'The guild buys crafted keepsakes for its display.':['Hội mua đồ thủ công để trưng bày.','ギルドは展示用の手工芸品を買い取ります。','公会收购手工纪念品用于展示。','गिल्ड प्रदर्शन के लिए हस्तनिर्मित स्मृति वस्तुएँ खरीदता है।','길드는 전시할 수공예 기념품을 매입합니다.'],
   'Guild display':['Tủ trưng bày hội quán','ギルド展示ケース','公会展柜','गिल्ड प्रदर्शन कक्ष','길드 전시함'],
   'The display case holds symbols of the guild’s history.':['Tủ trưng bày lưu giữ những biểu tượng trong lịch sử hội.','展示ケースにはギルドの歴史を伝える品が収められています。','展柜里收藏着象征公会历史的物品。','प्रदर्शन केस में गिल्ड के इतिहास की निशानियाँ हैं।','전시함에는 길드의 역사를 상징하는 물건들이 담겨 있습니다.'],
 

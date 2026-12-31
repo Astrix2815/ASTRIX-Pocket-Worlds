@@ -283,6 +283,11 @@ function isMarketSellStation(buildingId:string,interactionId:string):boolean{
   return buildingId==='city-building-market-workshop-05'&&interactionId==='ledger';
 }
 
+function isCraftedGoodsCounter(buildingId:string,interactionId:string):boolean{
+  return isMarketSellStation(buildingId,interactionId)||
+    (buildingId==='city-building-artisan-guild-08'&&interactionId==='display');
+}
+
 function orderFor(buildingId:string,interactionId:string,orderId:string):CityOrder|undefined{
   return NEXUS_CITY_ORDERS.find(item=>item.id===orderId&&item.buildingId===buildingId&&item.interactionId===interactionId);
 }
@@ -375,7 +380,7 @@ export function getNexusCityEconomyOffers(
     }
   }
 
-  if(isMarketSellStation(buildingId,interactionId)){
+  if(isCraftedGoodsCounter(buildingId,interactionId)){
     for(const good of NEXUS_CITY_CRAFT_GOODS){
       const count=inventory.items[good.id]??0;
       const name=getInventoryItemCopy(good.id,language).name;
@@ -387,6 +392,9 @@ export function getNexusCityEconomyOffers(
         action:{action:'city-sell-crafted',buildingId,interactionId,itemId:good.id}
       });
     }
+  }
+
+  if(isMarketSellStation(buildingId,interactionId)){
     for(const material of ESTATE_MATERIALS){
       const canSell=(inventory.items[material.id]??0)>=material.pack;
       const salePrice=Math.floor(material.price/2);
@@ -524,7 +532,7 @@ export function applyNexusCityEconomyAction(
     };
   }
   if(action.action==='city-sell-crafted'){
-    if(!isMarketSellStation(action.buildingId,action.interactionId)){
+    if(!isCraftedGoodsCounter(action.buildingId,action.interactionId)){
       return fail(estate,inventory,'INVALID_CRAFTED_SALE','Choose the Market Hall ledger to sell a crafted item.',farm);
     }
     const good=NEXUS_CITY_CRAFT_GOODS.find(item=>item.id===action.itemId);
