@@ -322,18 +322,19 @@ async function closeNexusCityInteriorWithPointer(page: Page, projectName: string
   const target = await canvas.evaluate(element => {
     const rect = element.getBoundingClientRect();
     const dataset = document.documentElement.dataset;
-    const panelWidth = Number(dataset.nexusInteriorPanelWidth);
-    const panelHeight = Number(dataset.nexusInteriorPanelHeight);
+    const roomHeight = Number(dataset.nexusInteriorRoomHeight);
     const uiScale = Number(dataset.nexusInteriorUiScale);
     const cameraZoom = Number(dataset.nexusInteriorCameraZoom);
-    if (![panelWidth, panelHeight, uiScale, cameraZoom].every(Number.isFinite) ||
-        panelWidth <= 0 || panelHeight <= 0 || uiScale <= 0 || cameraZoom <= 0) {
-      throw new Error('Interior close-button geometry was not published.');
+    if (![roomHeight, uiScale, cameraZoom].every(Number.isFinite) ||
+        roomHeight <= 0 || uiScale <= 0 || cameraZoom <= 0) {
+      throw new Error('Interior exit-door geometry was not published.');
     }
-    // PlayScene uses a 1024×768 logical canvas. The fixed-scroll interior
-    // container is scaled by 1/cameraZoom, cancelling the camera zoom.
-    const logicalX = 1024 / 2 + (panelWidth / 2 - 26) * uiScale * cameraZoom;
-    const logicalY = 768 / 2 + (-panelHeight / 2 + 25) * uiScale * cameraZoom;
+    // The gold EXIT door is a large, intentional touch target at the bottom
+    // centre of the room. Its position is authored in the same local container
+    // as the room image: roomOffsetY + roomHeight/2 - 14.
+    // PlayScene's fixed-scroll container scale cancels camera zoom.
+    const logicalX = 1024 / 2;
+    const logicalY = 768 / 2 + (12 + roomHeight / 2 - 14) * uiScale * cameraZoom;
     return { x: logicalX * rect.width / 1024, y: logicalY * rect.height / 768 };
   });
   if (projectName === 'mobile-chromium') {
