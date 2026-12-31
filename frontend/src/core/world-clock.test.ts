@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   WORLD_CLOCK_REAL_MS_PER_GAME_DAY,
+  WORLD_CLOCK_CHECKPOINT_INTERVAL_MS,
+  shouldCheckpointWorldClock,
   createWorldClockAtTownDate,
   getWorldClockDayOfWeek,
   getWorldClockDayPart,
@@ -115,5 +117,13 @@ describe('deterministic Nexus WorldClock', () => {
       realMsRemainder: 0,
       paused: false
     }))).toThrow(/invalid or unsupported/);
+  });
+});
+
+describe('world clock checkpoint interval', () => {
+  it('checkpoints after ten simulated seconds of real play', () => {
+    expect(shouldCheckpointWorldClock(WORLD_CLOCK_CHECKPOINT_INTERVAL_MS - 1)).toBe(false);
+    expect(shouldCheckpointWorldClock(WORLD_CLOCK_CHECKPOINT_INTERVAL_MS)).toBe(true);
+    expect(shouldCheckpointWorldClock(Number.NaN)).toBe(false);
   });
 });
