@@ -726,22 +726,28 @@ export class PocketWorldRoom {
       ? accountIds.filter((id) => typeof id === "string" && id.length > 0)
       : []);
     if (!revoked.size) return;
-    const session = await this.state.storage.get(COOP_SESSION_KEY);
-    if (!session || !Array.isArray(session.participants)) return;
-    const participants = session.participants.filter((item) => !revoked.has(item.accountId));
-    if (participants.length === session.participants.length) return;
-    const hostRemoved = revoked.has(session.hostAccountId);
-    const nextSession = {
-      ...session,
-      participants,
-      state: hostRemoved
-        ? "cancelled"
-        : participants.length >= 2 && participants.every((item) => item.ready)
-          ? "active"
-          : "waiting"
-    };
-    await this.state.storage.put(COOP_SESSION_KEY, nextSession);
-    await this.broadcastCoopSession(nextSession);
+    // Co-op messages also update this key inside a storage transaction. Apply
+    // revocation transactionally so a concurrent ready/objective action cannot
+    // overwrite the participant removal with an older session snapshot.
+    const nextSession = await this.state.storage.transaction(async (txn) => {
+      const session = await txn.get(COOP_SESSION_KEY);
+      if (!session || !Array.isArray(session.participants)) return null;
+      const participants = session.participants.filter((item) => !revoked.has(item.accountId));
+      if (participants.length === session.participants.length) return null;
+      const hostRemoved = revoked.has(session.hostAccountId);
+      const updated = {
+        ...session,
+        participants,
+        state: hostRemoved
+          ? "cancelled"
+          : participants.length >= 2 && participants.every((item) => item.ready)
+            ? "active"
+            : "waiting"
+      };
+      await txn.put(COOP_SESSION_KEY, updated);
+      return updated;
+    });
+    if (nextSession) await this.broadcastCoopSession(nextSession);
   }
 
   async broadcastCoopSession(session) {
