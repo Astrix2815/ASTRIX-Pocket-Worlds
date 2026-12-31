@@ -1,0 +1,82 @@
+name: Encrypted Neon offsite backup
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/offsite-backup.yml"
+      - "scripts/offsite-backup.sh"
+      - "docs/OFFSITE_BACKUP.md"
+      - "docs/RECOVERY_RUNBOOK.md"
+  schedule:
+    # 03:17 Asia/Bangkok every Monday (20:17 UTC Sunday).
+    - cron: "17 20 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pocket-worlds-offsite-backup
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate backup workflow and shell script
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Validate workflow YAML syntax
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/offsite-backup.yml")'
+      - name: Check shell syntax and style
+        run: |
+          bash -n scripts/offsite-backup.sh
+          shellcheck --severity=warning scripts/offsite-backup.sh
+
+  backup:
+    name: Export, encrypt and upload Neon data
+    if: ${{ github.event_name != 'pull_request' && vars.OFFSITE_BACKUP_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install PostgreSQL 18 client, age, zstd and AWS CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl --retry 3 --fail --silent --show-error --location \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            | sudo tee /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc >/dev/null
+          sudo sh -c 'echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+          sudo apt-get update
+          sudo apt-get install -y age postgresql-client-18 zstd unzip
+          curl --retry 3 --fail --silent --show-error --location \
+            https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip \
+            -o "$RUNNER_TEMP/awscliv2.zip"
+          unzip -q "$RUNNER_TEMP/awscliv2.zip" -d "$RUNNER_TEMP"
+          sudo "$RUNNER_TEMP/aws/install" --update
+          pg_dump --version
+          age --version
+          aws --version
+
+      - name: Create encrypted offsite backup
+        shell: bash
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          NEON_STORAGE_ENDPOINT: ${{ vars.NEON_STORAGE_ENDPOINT }}
+          NEON_STORAGE_REGION: ${{ vars.NEON_STORAGE_REGION }}
+          NEON_STORAGE_BUCKET: ${{ vars.NEON_STORAGE_BUCKET }}
+          NEON_STORAGE_ACCESS_KEY_ID: ${{ secrets.NEON_STORAGE_ACCESS_KEY_ID }}
+          NEON_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.NEON_STORAGE_SECRET_ACCESS_KEY }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: bash scripts/offsite-backup.sh

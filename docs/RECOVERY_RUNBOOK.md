@@ -43,8 +43,8 @@ Cloudflare Worker code, TURN or Durable Object state has also been restored.
 On 24 Dec 2026, the existing manual snapshot was restored with
 `finalize=false` into a separate Neon branch:
 
-- Branch: `restore-drill-2026-12-24`
-- Branch ID: `br-orange-cake-bi5ty83y` (retained temporarily; it is not serving traffic)
+- Temporary branch: `restore-drill-2026-12-24`
+- Branch ID: `br-orange-cake-bi5ty83y` (deleted after inspection with the operator's approval on 24 Dec 2026; it never served traffic)
 - Source snapshot: `snap-quiet-rice-bi734bay`
 - Restored data point: 23 Dec 2026 16:49:56 UTC
 - Neon reported `restore_status=restored`, and the branch reached `ready`.
@@ -78,8 +78,14 @@ re-provisioning have been rehearsed, but full API deployment and live OAuth/
 asset recovery remain open gates. Snapshot restore alone does not recover all
 application services.
 
-The restore drill branch is being kept temporarily for inspection. Do not route
-users to it. Do not finalize it over Production until every gate below passes.
+The temporary restore drill branch was deleted on 24 Dec 2026 after inspection
+and with the operator's approval. The source manual snapshot remains intact.
+The branch was never routed to users or finalized over Production.
+
+See [Encrypted off-site backups](OFFSITE_BACKUP.md) for the separate R2
+backup workflow, encryption-key handling, configuration and restore procedure.
+That workflow is not considered operational until its first encrypted upload
+and a successful restore drill have both been verified.
 
 ## Recovery procedure
 
@@ -98,7 +104,7 @@ users to it. Do not finalize it over Production until every gate below passes.
 1. In Neon Console, open **Backup & Restore** for the correct project.
 2. Select the intended point-in-time or manual snapshot and restore it to a
    new branch.
-3. Run [`docs/RECOVERY_CHECK.sql`](../backend/migrations/recovery-check.sql)
+3. Run [`docs/RECOVERY_CHECK.sql`](RECOVERY_CHECK.sql)
    against that new branch as the database owner.
 4. Confirm required tables/columns exist; compare aggregate row counts with the
    source branch. Never validate by dumping player content into CI logs.
@@ -191,9 +197,11 @@ as a separate gate; do not promise that a Neon snapshot restored Lobby invites.
   The project cannot gain scheduled snapshots without changing plan; no plan
   upgrade was made. The six-hour Free instant-restore window is not a substitute
   for an off-site backup.
-- A tested off-site encrypted backup destination and key-management process
-  have not been configured. Do not put raw database dumps or player files in
-  this public GitHub repository.
+- An encrypted off-site backup workflow is being added in PR #57, but it is
+  not active until the operator creates the private R2 bucket, configures the
+  GitHub Actions variables/secrets, and enables it. The first successful backup
+  and a restore drill on a disposable branch are still required. Do not put raw
+  database dumps or player files in this public GitHub repository.
 - The Neon restore test did not restore Auth integration, Storage bucket or
   Function deployment automatically; each must be re-provisioned and tested.
 - The restore drill used empty application/Auth tables, so it does not prove
