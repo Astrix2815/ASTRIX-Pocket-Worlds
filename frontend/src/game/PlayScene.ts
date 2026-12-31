@@ -2149,7 +2149,7 @@ export class PlayScene extends Phaser.Scene {
       }
       const save=readPlayerSave(window.localStorage);
       const offers=getNexusCityEconomyOffers(
-        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm
+        buildingId,action.id,save.inventory,save.estate.coins,this.npcLanguage,this.getSimulationDate(),save.farm,save.worldSystems.skillProgress
       );
       if(offers.length>0){
         dispatchWindowEvent('astrix:city-economy-open',{
