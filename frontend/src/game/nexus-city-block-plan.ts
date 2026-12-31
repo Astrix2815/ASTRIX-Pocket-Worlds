@@ -145,7 +145,7 @@ export const NEXUS_CITY_COURTS: readonly NexusCityCourt[] = [
   { bounds:[104,11,9,6], district:'creative', kind:'terrace' },
   { bounds:[88,24,9,7], district:'creative', kind:'terrace' },
   { bounds:[104,24,9,7], district:'creative', kind:'terrace' },
-  { bounds:[90,39,24,15], district:'creative', kind:'terrace' },
+  { bounds:[94,41,16,11], district:'creative', kind:'terrace' },
   { bounds:[95,15,10,10], district:'creative', kind:'terrace' },
   // Civic forecourts frame the square and the approaches to the greenway.
   { bounds:[42,44,7,10], district:'heartroot', kind:'terrace' },
@@ -153,7 +153,7 @@ export const NEXUS_CITY_COURTS: readonly NexusCityCourt[] = [
   { bounds:[42,66,7,10], district:'heartroot', kind:'terrace' },
   { bounds:[71,66,7,10], district:'heartroot', kind:'terrace' },
   { bounds:[50,74,20,4], district:'heartroot', kind:'terrace' },
-  { bounds:[47,40,26,6], district:'heartroot', kind:'terrace' },
+  { bounds:[51,41,18,4], district:'heartroot', kind:'terrace' },
   // A compact 18×12 civic square keeps the fountain and World Tree readable
   // while returning the outer ring to planted frontage and pedestrian lanes.
   { bounds:[51,54,18,12], district:'heartroot', kind:'square' },
