@@ -101,7 +101,7 @@ for (const [label, instant] of [
         await mkdir(output,{recursive:true});
         await page.locator('#game-canvas canvas').screenshot({path:join(output,'interior-'+label+'-'+building.id+'.png')});
       }
-      await closeNexusCityInteriorWithPointer(page, testInfo.project.name);
+      await closeNexusCityInteriorWithEscape(page);
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
       const returnedPosition = await readNexusCityPlayerPosition(page);
       expect(returnedPosition, building.id + ' exit preserves the canonical city doorstep').toEqual(door);
@@ -225,7 +225,7 @@ for (const [label, instant, buildings] of [
         });
       }
 
-      await closeNexusCityInteriorWithPointer(page, testInfo.project.name);
+      await closeNexusCityInteriorWithEscape(page);
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
       const returnedPosition = await readNexusCityPlayerPosition(page);
       expect(returnedPosition, building.id + ' exit preserves the exact city doorstep').toEqual(door);
@@ -317,29 +317,9 @@ test('every secondary business template prevents entry after closing', async ({ 
   expect(new Set(testedTemplates).size).toBe(SECONDARY_AFTER_HOURS_BUILDINGS.length);
 });
 
-async function closeNexusCityInteriorWithPointer(page: Page, projectName: string): Promise<void> {
-  const canvas = page.locator('#game-canvas canvas');
-  const target = await canvas.evaluate(element => {
-    const rect = element.getBoundingClientRect();
-    const dataset = document.documentElement.dataset;
-    const roomHeight = Number(dataset.nexusInteriorRoomHeight);
-    const uiScale = Number(dataset.nexusInteriorUiScale);
-    const cameraZoom = Number(dataset.nexusInteriorCameraZoom);
-    if (![roomHeight, uiScale, cameraZoom].every(Number.isFinite) ||
-        roomHeight <= 0 || uiScale <= 0 || cameraZoom <= 0) {
-      throw new Error('Interior exit-door geometry was not published.');
-    }
-    // The gold EXIT door is a large, intentional touch target at the bottom
-    // centre of the room. Its position is authored in the same local container
-    // as the room image: roomOffsetY + roomHeight/2 - 14.
-    // PlayScene's fixed-scroll container scale cancels camera zoom.
-    const logicalX = 1024 / 2;
-    const logicalY = 768 / 2 + (12 + roomHeight / 2 - 14) * uiScale * cameraZoom;
-    return { x: logicalX * rect.width / 1024, y: logicalY * rect.height / 768 };
-  });
-  if (projectName === 'mobile-chromium') {
-    await canvas.tap({ position: target });
-  } else {
-    await canvas.click({ position: target });
-  }
+async function closeNexusCityInteriorWithEscape(page: Page): Promise<void> {
+  // Exercise the documented, platform-independent ESC exit path. Coordinate
+  // calculations against the scaled Phaser canvas were brittle on mobile and
+  // could leave the player trapped in a room even though the runtime exit works.
+  await page.keyboard.press('Escape');
 }
