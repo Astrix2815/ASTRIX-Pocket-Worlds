@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LobbyPresenceClient } from './lobby-presence';
+import { LobbyPresenceClient, normalizeLobbyCoopSession } from './lobby-presence';
 import {
   CENTRAL_LOBBY_WORLD_ID,
   DEFAULT_LOBBY_ROOM_ID,
@@ -553,6 +553,80 @@ describe('public Central Lobby presence', () => {
     await client.makeRoomPublic();
     expect(MockLobbyWebSocket.instances[0]?.sent.at(-1))
       .toMatchObject({ type: 'make-room-public' });
+    client.leave();
+  });
+
+  it('validates and synchronizes shared co-op session snapshots and action acknowledgements', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const received: Array<unknown> = [];
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {
+      onCoopSession: (session) => received.push(session)
+    }, testAccessToken);
+    await client.join('Mira', 24, 18, 'friends-room');
+    const socket = MockLobbyWebSocket.instances[0]!;
+    const snapshot = {
+      sessionId: 'session-123',
+      activityId: 'festival-parade',
+      state: 'recruiting',
+      version: 1,
+      hostPlayerId: 'local-player',
+      participants: [{
+        playerId: 'local-player', displayName: 'Mira', checkedIn: false, connected: true
+      }],
+      participantCount: 1,
+      minPlayers: 2,
+      maxPlayers: 8,
+      allCheckedIn: false,
+      createdAt: Date.now(),
+      startedAt: null,
+      completedAt: null,
+      expiresAt: Date.now() + 3600_000
+    };
+    expect(normalizeLobbyCoopSession(snapshot)).toMatchObject({
+      sessionId: 'session-123', activityId: 'festival-parade', participantCount: 1
+    });
+    const untrusted = normalizeLobbyCoopSession({
+      ...snapshot,
+      participants: [{ ...snapshot.participants[0], accountId: 'private-id' }]
+    });
+    expect(untrusted?.participants[0]).not.toHaveProperty('accountId');
+
+    const create = client.createCoopSession('festival-parade');
+    const request = socket.sent.at(-1);
+    expect(request).toMatchObject({ type: 'create-coop-session', activityId: 'festival-parade' });
+    expect(request?.requestId).toEqual(expect.any(String));
+    socket.onmessage?.({
+      data: JSON.stringify({
+        type: 'coop-action-result',
+        requestId: request?.requestId,
+        ok: true,
+        session: snapshot
+      })
+    });
+    await expect(create).resolves.toMatchObject({ sessionId: 'session-123' });
+    expect(received.at(-1)).toMatchObject({ sessionId: 'session-123' });
+
+    socket.onmessage?.({
+      data: JSON.stringify({ type: 'coop-session-state', session: { ...snapshot, version: 2, state: 'active' } })
+    });
+    expect(received.at(-1)).toMatchObject({ version: 2, state: 'active' });
+
+    const start = client.startCoopSession();
+    const startRequest = socket.sent.at(-1);
+    expect(startRequest?.expectedVersion).toBe(2);
+    socket.onmessage?.({
+      data: JSON.stringify({
+        type: 'coop-action-result',
+        requestId: startRequest?.requestId,
+        ok: false,
+        code: 'HOST_ONLY',
+        session: { ...snapshot, version: 2, state: 'active' }
+      })
+    });
+    await expect(start).rejects.toThrow('host only');
     client.leave();
   });
 

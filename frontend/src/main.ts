@@ -26,7 +26,7 @@ import { mountPlayerCharacterStudio } from './game/player-character-studio';
 import { mountAstrixMuseumUi } from './game/astrix-museum-ui';
 import { getWorldCharacter } from './game/world-characters';
 import { VoiceChatClient, resolveVoiceIceServers, type VoiceParticipant } from './game/voice-chat';
-import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer } from './game/lobby-presence';
+import { CENTRAL_LOBBY_SPAWN, DEFAULT_LOBBY_ROOM_ID, LobbyPresenceClient, normalizeLobbyRoomId, type LobbyPlayer, type LobbyCoopActivityId } from './game/lobby-presence';
 import { getFriendAdventureButtonCopy, getLocalizedFriendQuest, localizeFriendAdventureMessage } from './game/friend-adventure-localization';
 import { translateNexusCityCopy, translateNexusGatewaySubtitle } from './game/nexus-city-localization';
 import { getNexusCityEconomyOffers } from './game/nexus-city-economy';
@@ -736,7 +736,8 @@ function renderLobbyPlayers(players: LobbyPlayer[]): void {
   dispatch('astrix:lobby-players', visiblePlayers);
   dispatch('astrix:coop-lobby-state', {
     connected: Boolean(lobbyPresenceClient?.isConnected),
-    playerCount: lobbyPresenceClient?.players.length ?? 0
+    playerCount: lobbyPresenceClient?.players.length ?? 0,
+    selfPlayerId: lobbyPresenceClient?.selfPlayerId ?? null
   });
 }
 
@@ -778,6 +779,7 @@ function connectLobbyPresence(
         onPlayerMoved: (player) => dispatch('astrix:lobby-player-moved', player),
         onPlayerLeft: (playerId) => dispatch('astrix:lobby-player-left', playerId),
         onPlayerEmote: (playerId, emote) => dispatch('astrix:lobby-player-emote', { playerId, emote }),
+        onCoopSession: (session) => dispatch('astrix:coop-session-state', { session }),
         onError: (message) => setLobbyPresenceStatus(translate(message, appLanguage), 'error')
       }, getFreshAccessToken, async () => ensurePlayerSafetyReady());
     }
@@ -913,7 +915,8 @@ playLobbyMakePublic?.addEventListener('click', () => {
 window.addEventListener('astrix:coop-refresh', () => {
   dispatch('astrix:coop-lobby-state', {
     connected: Boolean(lobbyPresenceClient?.isConnected),
-    playerCount: lobbyPresenceClient?.players.length ?? 0
+    playerCount: lobbyPresenceClient?.players.length ?? 0,
+    selfPlayerId: lobbyPresenceClient?.selfPlayerId ?? null
   });
 });
 window.addEventListener('astrix:coop-create-invite', (event) => {
@@ -924,7 +927,8 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
     'scavenger-relay', 'arcade-party', 'community-cleanup'
   ]);
   const client = lobbyPresenceClient;
-  const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED') => dispatch('astrix:coop-invite-result', { errorCode });
+  const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED' | 'SESSION_FAILED') =>
+    dispatch('astrix:coop-invite-result', { errorCode });
   if (typeof activityId !== 'string' || !allowedActivities.has(activityId)) {
     reject('INVALID_ACTIVITY');
     return;
@@ -933,17 +937,22 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
     reject('NOT_CONNECTED');
     return;
   }
-  // The first invitation changes a public room to private and disconnects
-  // guests who joined without an invitation. Never do that unexpectedly.
   const roomIsAlreadyPrivate = Boolean(activeLobbyInviteCode || client.joinedWithPrivateInvitation);
   if (!roomIsAlreadyPrivate && client.players.length > 1) {
     reject('ROOM_HAS_GUESTS');
     return;
   }
-  void client.createInvite({ ttlSeconds: 6 * 60 * 60, maxUses: 7 }).then((invite) => {
+  void client.createInvite({ ttlSeconds: 6 * 60 * 60, maxUses: 7 }).then(async (invite) => {
+    try {
+      await client.createCoopSession(activityId as LobbyCoopActivityId);
+    } catch {
+      await client.revokeInvite(invite.code).catch(() => undefined);
+      reject('SESSION_FAILED');
+      return;
+    }
     activeLobbyInviteCode = invite.code;
     if (playLobbyCreatedInvite) playLobbyCreatedInvite.value = invite.code;
-    setLobbyPresenceStatus('Private co-op meetup invitation created.', 'ready');
+    setLobbyPresenceStatus('Private co-op session created. Share the invitation with your group.', 'ready');
     dispatch('astrix:coop-invite-result', {
       activityId,
       code: invite.code,
@@ -952,6 +961,31 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
     });
   }).catch(() => {
     reject('INVITE_FAILED');
+  });
+});
+
+window.addEventListener('astrix:coop-session-action', (event) => {
+  const action = (event as CustomEvent<{ action?: unknown }>).detail?.action;
+  const client = lobbyPresenceClient;
+  if (!client?.isConnected) {
+    dispatch('astrix:coop-action-status', { ok: false, code: 'NOT_CONNECTED' });
+    return;
+  }
+  const calls: Record<string, () => Promise<unknown>> = {
+    start: () => client.startCoopSession(),
+    'check-in': () => client.checkInCoopSession(),
+    finish: () => client.finishCoopSession(),
+    cancel: () => client.cancelCoopSession()
+  };
+  const call = typeof action === 'string' ? calls[action] : undefined;
+  if (!call) return;
+  void call().then(() => {
+    dispatch('astrix:coop-action-status', { ok: true });
+  }).catch((error: unknown) => {
+    const code = error instanceof Error
+      ? error.message.toUpperCase().replace(/ /g, '_')
+      : 'COOP_ACTION_FAILED';
+    dispatch('astrix:coop-action-status', { ok: false, code });
   });
 });
 
