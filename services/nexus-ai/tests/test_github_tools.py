@@ -1,22 +1,17 @@
+import asyncio
 from dataclasses import replace
 
+import pytest
+
 from app.config import Settings
-from app.github_tools import build_github_tools, valid_ai_branch, valid_base_branch, valid_write_path
+from app.github_tools import GitHubClient, build_github_tools, valid_ai_branch, valid_base_branch, valid_write_path
 
 
 def settings(**changes):
     base = Settings(
         api_token="x" * 32,
         gemini_api_key="gemini",
-        gemini_model="gemini-2.5-flash",
-        ollama_base_url="",
-        ollama_model="qwen3.5:4b",
-        ollama_qa_model="gemma3:4b",
-        ollama_api_key="",
-        openai_api_key="",
-        allow_paid_openai=False,
-        supervisor_model="gpt-4.1-mini",
-        openai_qa_model="gpt-6.2-sol",
+        gemini_model="gemini-3.8-flash",
         database_url="",
         github_token="",
         github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
@@ -35,20 +30,15 @@ def test_github_tools_are_not_exposed_without_a_token():
 def test_read_only_github_token_does_not_expose_write_tools():
     tools = build_github_tools(settings(github_token="test-token"))
     names = {tool.name for tool in tools}
-    assert "github_search_code" in names
-    assert "github_read_file" in names
-    assert "github_pull_request_status" in names
+    assert {"github_search_code", "github_read_file", "github_pull_request_status"} <= names
     assert "github_create_branch" not in names
     assert "github_commit_file" not in names
     assert "github_open_pull_request" not in names
 
 
 def test_write_tools_are_enabled_only_by_explicit_flag():
-    tools = build_github_tools(
-        settings(github_token="test-token", github_write_enabled=True)
-    )
-    names = {tool.name for tool in tools}
-    assert {"github_create_branch", "github_commit_file", "github_open_pull_request"} <= names
+    tools = build_github_tools(settings(github_token="test-token", github_write_enabled=True))
+    assert {"github_create_branch", "github_commit_file", "github_open_pull_request"} <= {tool.name for tool in tools}
 
 
 def test_agent_branch_policy_is_strict():
@@ -86,3 +76,43 @@ def test_repository_write_scope_excludes_secrets_and_infrastructure():
     assert not valid_write_path("server/voice/Dockerfile")
     assert not valid_write_path("services/nexus-ai/requirements.txt")
     assert not valid_write_path(".env")
+
+
+def test_github_mutation_checkpoint_is_durable_before_remote_post():
+    events = []
+    async def checkpoint(operation):
+        events.append(("checkpoint", operation))
+    client = GitHubClient(
+        settings(github_token="test-token", github_write_enabled=True),
+        before_external_action=checkpoint,
+    )
+    async def request(method, _path, **_kwargs):
+        events.append(("request", method))
+        return {"object": {"sha": "base-sha"}}
+    client.request = request
+
+    asyncio.run(client.create_branch("ai/checkpoint-test", "main"))
+    assert events == [
+        ("request", "GET"),
+        ("checkpoint", "create_branch"),
+        ("request", "POST"),
+    ]
+
+
+def test_failed_checkpoint_prevents_github_write():
+    events = []
+    async def checkpoint(_operation):
+        events.append("checkpoint")
+        raise RuntimeError("lease lost")
+    client = GitHubClient(
+        settings(github_token="test-token", github_write_enabled=True),
+        before_external_action=checkpoint,
+    )
+    async def request(method, _path, **_kwargs):
+        events.append(method)
+        return {"object": {"sha": "base-sha"}}
+    client.request = request
+
+    with pytest.raises(RuntimeError, match="lease lost"):
+        asyncio.run(client.create_branch("ai/checkpoint-test", "main"))
+    assert events == ["GET", "checkpoint"]

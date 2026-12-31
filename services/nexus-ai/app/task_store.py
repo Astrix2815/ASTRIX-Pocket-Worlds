@@ -6,6 +6,8 @@ import asyncpg
 
 
 MAX_ATTEMPTS = 3
+EXTERNAL_ACTION_PREFIX = "External action started:"
+EXTERNAL_ACTIONS = {"create_branch", "commit_file", "open_pull_request"}
 
 
 async def open_pool(database_url: str) -> asyncpg.Pool:
@@ -101,6 +103,22 @@ async def claim_next_task(
         """
         UPDATE public.nexus_ai_tasks
         SET status = 'failed',
+            progress = 'Failed: external action may have started; inspect before retrying',
+            error_code = 'EXTERNAL_ACTION_RECOVERY_REQUIRED',
+            error_message = 'A GitHub action may have started before the worker stopped. Inspect repository state before submitting a new task.',
+            completed_at = now(),
+            updated_at = now(),
+            lease_owner = NULL,
+            lease_expires_at = NULL
+        WHERE status = 'running'
+          AND lease_expires_at < now()
+          AND progress LIKE 'External action started:%'
+        """
+    )
+    await pool.execute(
+        """
+        UPDATE public.nexus_ai_tasks
+        SET status = 'failed',
             progress = 'Failed after the worker lease expired too many times',
             error_code = 'WORKER_LEASE_EXHAUSTED',
             error_message = 'The task could not be recovered after repeated worker interruptions.',
@@ -122,7 +140,11 @@ async def claim_next_task(
             WHERE attempts < $2
               AND (
                 status = 'queued'
-                OR (status = 'running' AND lease_expires_at < now())
+                OR (
+                    status = 'running'
+                    AND lease_expires_at < now()
+                    AND progress NOT LIKE 'External action started:%'
+                )
               )
             ORDER BY created_at ASC
             LIMIT 1
@@ -144,6 +166,34 @@ async def claim_next_task(
         MAX_ATTEMPTS,
     )
     return task_record_to_dict(row) if row else None
+
+
+async def mark_external_action_started(
+    pool: asyncpg.Pool,
+    task_id: str,
+    worker_id: str,
+    operation: str,
+) -> bool:
+    """Persist write intent before a GitHub mutation; conservatively blocks replay."""
+    if operation not in EXTERNAL_ACTIONS:
+        raise ValueError("Unknown external action checkpoint.")
+    response = await pool.execute(
+        """
+        UPDATE public.nexus_ai_tasks
+        SET progress = CASE
+                WHEN progress LIKE 'External action started:%'
+                    THEN left(progress || ',' || $3, 200)
+                ELSE 'External action started:' || $3
+            END,
+            updated_at = now()
+        WHERE id = $1 AND status = 'running' AND lease_owner = $2
+          AND lease_expires_at > now()
+        """,
+        UUID(task_id),
+        worker_id,
+        operation,
+    )
+    return response.endswith(" 1")
 
 
 async def renew_lease(pool: asyncpg.Pool, task_id: str, worker_id: str) -> bool:

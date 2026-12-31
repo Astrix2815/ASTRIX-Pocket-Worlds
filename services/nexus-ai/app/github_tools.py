@@ -1,5 +1,6 @@
 import base64
 import re
+from collections.abc import Awaitable, Callable
 from urllib.parse import quote
 
 import httpx
@@ -34,6 +35,7 @@ PROTECTED_FILENAMES = {
     ".nvmrc",
 }
 PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}
+BeforeExternalAction = Callable[[str], Awaitable[None]]
 
 
 def valid_ai_branch(branch_name: str) -> bool:
@@ -73,12 +75,21 @@ def valid_write_path(path: str) -> bool:
 
 
 class GitHubClient:
-    def __init__(self, settings: Settings):
+    def __init__(
+        self,
+        settings: Settings,
+        before_external_action: BeforeExternalAction | None = None,
+    ):
         if not settings.github_token:
             raise RuntimeError("GitHub integration is not configured.")
         if settings.github_repository != ALLOWED_REPOSITORY:
             raise RuntimeError("GitHub repository is outside the configured allowlist.")
         self.settings = settings
+        self.before_external_action = before_external_action
+
+    async def _checkpoint(self, operation: str) -> None:
+        if self.before_external_action is not None:
+            await self.before_external_action(operation)
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -157,6 +168,7 @@ class GitHubClient:
             "GET",
             f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(selected_base, safe='/')}",
         )
+        await self._checkpoint("create_branch")
         created = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/git/refs",
@@ -209,6 +221,7 @@ class GitHubClient:
         }
         if current and current.get("sha"):
             payload["sha"] = current["sha"]
+        await self._checkpoint("commit_file")
         response = await self.request(
             "PUT",
             f"/repos/{ALLOWED_REPOSITORY}/contents/{encoded}",
@@ -234,6 +247,7 @@ class GitHubClient:
         selected_base = (base_branch or self.settings.github_base_branch).strip()
         if not valid_base_branch(selected_base):
             raise ValueError("PR base must be main or an existing feat/* branch.")
+        await self._checkpoint("open_pull_request")
         response = await self.request(
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/pulls",
@@ -280,11 +294,14 @@ class GitHubClient:
         })
 
 
-def build_github_tools(settings: Settings) -> list:
+def build_github_tools(
+    settings: Settings,
+    before_external_action: BeforeExternalAction | None = None,
+) -> list:
     if not settings.github_token or settings.github_repository != ALLOWED_REPOSITORY:
         return []
 
-    client = GitHubClient(settings)
+    client = GitHubClient(settings, before_external_action=before_external_action)
 
     @function_tool
     async def github_search_code(query: str) -> str:
