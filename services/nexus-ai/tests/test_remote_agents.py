@@ -388,6 +388,8 @@ def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_a
     assert "ask_manus_specialist" in tool_names
     assert "ask_openhands_specialist" in tool_names
     assert "proposed unified diff" in supervisor.instructions.lower()
+    assert "in parallel" in supervisor.instructions.lower()
+    assert "same turn" in supervisor.instructions.lower()
     assert "ask_independent_qa_review" not in tool_names
 
 
