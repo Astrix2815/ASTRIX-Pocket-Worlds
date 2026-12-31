@@ -12,14 +12,6 @@ def make_settings(**changes):
         api_token="g" * 40,
         gemini_api_key="gemini-test-key",
         gemini_model="gemini-3.8-flash",
-        ollama_base_url="",
-        ollama_model="qwen3.5:4b",
-        ollama_qa_model="gemma3:4b",
-        ollama_api_key="",
-        openai_api_key="",
-        allow_paid_openai=False,
-        supervisor_model="gpt-6.2-sol",
-        openai_qa_model="gpt-6.2-sol",
         database_url="",
         github_token="",
         github_repository="Astrix2815/ASTRIX-Pocket-Worlds",
@@ -30,6 +22,8 @@ def make_settings(**changes):
         manus_api_key="manus-test-secret",
         openhands_api_key="openhands-test-secret",
         manus_agent_profile="lite",
+        remote_agent_timeout_seconds=30,
+        remote_agent_poll_interval_seconds=2,
     )
     values.update(changes)
     return Settings(**values)
@@ -373,40 +367,36 @@ def test_remote_specialist_prompt_redacts_credentials_and_has_no_connector_acces
     assert "code-hosting integration" in prompt
     assert "github" not in prompt.lower()
     assert "NEVER edit/create/delete files" in prompt
+    assert "unified diff" in prompt.lower()
+    assert "proposed patch" in prompt.lower()
+    assert "not applied" in prompt.lower()
 
 
 def test_gemini_supervisor_registers_remote_tools_without_falling_back_to_self_as_qa():
     from dataclasses import replace
     from app.agents import build_agents
 
-    settings = replace(
-        make_settings(),
-        ollama_base_url="",
-        ollama_api_key="",
-        openai_api_key="",
-        allow_paid_openai=False,
-    )
+    settings = make_settings()
     research, engineering, qa_reviewer, supervisor = build_agents(settings)
 
     assert research is not None
     assert engineering is None
-    assert qa_reviewer is None
+    assert qa_reviewer is not None
+    assert qa_reviewer.model.model == "gemini/gemini-3.8-flash"
     assert supervisor is not None
     tool_names = {tool.name for tool in supervisor.tools}
     assert "ask_manus_specialist" in tool_names
     assert "ask_openhands_specialist" in tool_names
+    assert "proposed unified diff" in supervisor.instructions.lower()
+    assert "in parallel" in supervisor.instructions.lower()
+    assert "same turn" in supervisor.instructions.lower()
     assert "ask_independent_qa_review" not in tool_names
 
 
 def test_gemini_is_not_reported_as_its_own_independent_qa_model():
-    settings = make_settings(
-        ollama_base_url="",
-        ollama_api_key="",
-        openai_api_key="",
-        allow_paid_openai=False,
-    )
+    settings = make_settings()
     assert settings.effective_supervisor_model == "gemini/gemini-3.8-flash"
-    assert settings.effective_qa_reviewer_model == "unavailable"
+    assert settings.effective_qa_reviewer_model == "gemini/gemini-3.8-flash"
 
 
 
@@ -443,13 +433,7 @@ def test_gemini_supervisor_and_research_retry_only_transient_503s():
     from agents.retry import ModelRetryNormalizedError, RetryPolicyContext
     from app.agents import build_agents
 
-    settings = replace(
-        make_settings(),
-        ollama_base_url="",
-        ollama_api_key="",
-        openai_api_key="",
-        allow_paid_openai=False,
-    )
+    settings = make_settings()
     research, _engineering, _qa_reviewer, supervisor = build_agents(settings)
     assert research is not None
     assert supervisor is not None

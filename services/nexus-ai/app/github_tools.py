@@ -1,5 +1,10 @@
+import asyncio
 import base64
+import hashlib
+import json
 import re
+from collections.abc import Awaitable, Callable
+from typing import Any
 from urllib.parse import quote
 
 import httpx
@@ -34,6 +39,7 @@ PROTECTED_FILENAMES = {
     ".nvmrc",
 }
 PROTECTED_SUFFIXES = {".sql", ".yml", ".yaml", ".toml"}
+BeforeExternalAction = Callable[[str], Awaitable[None]]
 
 
 def valid_ai_branch(branch_name: str) -> bool:
@@ -73,12 +79,75 @@ def valid_write_path(path: str) -> bool:
 
 
 class GitHubClient:
-    def __init__(self, settings: Settings):
+    def __init__(
+        self,
+        settings: Settings,
+        before_external_action: BeforeExternalAction | None = None,
+    ):
         if not settings.github_token:
             raise RuntimeError("GitHub integration is not configured.")
         if settings.github_repository != ALLOWED_REPOSITORY:
             raise RuntimeError("GitHub repository is outside the configured allowlist.")
         self.settings = settings
+        self.before_external_action = before_external_action
+        self._mutation_lock = asyncio.Lock()
+        self._completed_mutations: dict[tuple[str, ...], tuple[str, Any]] = {}
+        self._uncertain_mutation: str | None = None
+
+    async def _checkpoint(self, operation: str) -> None:
+        if self.before_external_action is not None:
+            await self.before_external_action(operation)
+
+    @staticmethod
+    def _mutation_fingerprint(value: object) -> str:
+        encoded = json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    async def _mutate_once(
+        self,
+        operation: str,
+        identity: tuple[str, ...],
+        fingerprint: str,
+        method: str,
+        path: str,
+        *,
+        allow_distinct_update: bool = False,
+        **kwargs: Any,
+    ) -> Any:
+        """Serialize GitHub writes and fail closed after any uncertain response."""
+        async with self._mutation_lock:
+            if self._uncertain_mutation is not None:
+                raise RuntimeError(
+                    "A previous GitHub mutation may have reached GitHub. "
+                    "Further writes are blocked; inspect repository state before manual resubmission."
+                )
+
+            previous = self._completed_mutations.get(identity)
+            if previous is not None:
+                previous_fingerprint, previous_result = previous
+                if previous_fingerprint == fingerprint or not allow_distinct_update:
+                    return previous_result
+
+            # A failed checkpoint means the HTTP mutation has not been sent.
+            await self._checkpoint(operation)
+            try:
+                result = await self.request(method, path, **kwargs)
+            except asyncio.CancelledError:
+                self._uncertain_mutation = operation
+                raise
+            except Exception as exc:
+                # A timeout or HTTP error can happen after GitHub committed the
+                # operation. Do not let the model retry this or any later write.
+                self._uncertain_mutation = operation
+                raise RuntimeError(
+                    "GitHub mutation outcome is uncertain. Automatic replay and "
+                    "further writes are blocked; inspect repository state before manual resubmission."
+                ) from exc
+
+            self._completed_mutations[identity] = (fingerprint, result)
+            return result
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -148,6 +217,8 @@ class GitHubClient:
         return content[:90000]
 
     async def create_branch(self, branch_name: str, base_branch: str | None = None) -> str:
+        if not self.settings.github_write_enabled:
+            raise RuntimeError("GitHub write tools are disabled.")
         if not valid_ai_branch(branch_name):
             raise ValueError("Branch names must use the ai/<short-description> format.")
         selected_base = (base_branch or self.settings.github_base_branch).strip()
@@ -157,7 +228,10 @@ class GitHubClient:
             "GET",
             f"/repos/{ALLOWED_REPOSITORY}/git/ref/heads/{quote(selected_base, safe='/')}",
         )
-        created = await self.request(
+        created = await self._mutate_once(
+            "create_branch",
+            ("create_branch", branch_name),
+            self._mutation_fingerprint({"base_branch": selected_base}),
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/git/refs",
             json={
@@ -209,9 +283,15 @@ class GitHubClient:
         }
         if current and current.get("sha"):
             payload["sha"] = current["sha"]
-        response = await self.request(
+        response = await self._mutate_once(
+            "commit_file",
+            ("commit_file", branch_name, path),
+            self._mutation_fingerprint({
+                "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest()
+            }),
             "PUT",
             f"/repos/{ALLOWED_REPOSITORY}/contents/{encoded}",
+            allow_distinct_update=True,
             json=payload,
         )
         commit = response.get("commit", {})
@@ -234,7 +314,10 @@ class GitHubClient:
         selected_base = (base_branch or self.settings.github_base_branch).strip()
         if not valid_base_branch(selected_base):
             raise ValueError("PR base must be main or an existing feat/* branch.")
-        response = await self.request(
+        response = await self._mutate_once(
+            "open_pull_request",
+            ("open_pull_request", branch_name, selected_base),
+            self._mutation_fingerprint({"title": title, "body": body}),
             "POST",
             f"/repos/{ALLOWED_REPOSITORY}/pulls",
             json={
@@ -280,11 +363,14 @@ class GitHubClient:
         })
 
 
-def build_github_tools(settings: Settings) -> list:
+def build_github_tools(
+    settings: Settings,
+    before_external_action: BeforeExternalAction | None = None,
+) -> list:
     if not settings.github_token or settings.github_repository != ALLOWED_REPOSITORY:
         return []
 
-    client = GitHubClient(settings)
+    client = GitHubClient(settings, before_external_action=before_external_action)
 
     @function_tool
     async def github_search_code(query: str) -> str:

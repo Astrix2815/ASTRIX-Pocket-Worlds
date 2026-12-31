@@ -2,9 +2,9 @@ from app.task_store import _decode_specialists
 
 
 def test_specialist_json_is_decoded_safely():
-    assert _decode_specialists('["gemini_research", "ollama_qwen_engineering"]') == [
+    assert _decode_specialists('["gemini_research", "gemini_qa_review"]') == [
         "gemini_research",
-        "ollama_qwen_engineering",
+        "gemini_qa_review",
     ]
 
 
