@@ -12,9 +12,16 @@ logger = logging.getLogger("nexus-ai.worker")
 HEARTBEAT_SECONDS = 30
 SPECIALIST_TOOL_NAMES = {
     "ask_gemini_research": "gemini_research",
+    "ask_manus_specialist": "manus_remote_specialist",
+    "ask_openhands_specialist": "openhands_remote_specialist",
     "ask_gemini_qa_review": "gemini_qa_review",
 }
-SPECIALIST_ORDER = ("gemini_research", "gemini_qa_review")
+SPECIALIST_ORDER = (
+    "gemini_research",
+    "manus_remote_specialist",
+    "openhands_remote_specialist",
+    "gemini_qa_review",
+)
 
 
 class GeminiProviderFailure(RuntimeError):
@@ -79,7 +86,7 @@ def gemini_failure(error: BaseException) -> tuple[str, str] | None:
 
 
 def specialist_called_by_event(event: Any) -> str | None:
-    """Return a Gemini role only when its function tool was actually called."""
+    """Return a specialist role only when its function tool was actually called."""
     if getattr(event, "type", None) != "run_item_stream_event":
         return None
     if getattr(event, "name", None) != "tool_called":
@@ -123,13 +130,13 @@ async def run_agent_task(
         "USER TASK:\n" + job["task"]
         + "\n\nSUPPLIED SOURCE / PROJECT CONTEXT:\n"
         + (job["context"] or "(No source context supplied.)")
-        + "\n\nUse only the configured Gemini model. For substantial work, inspect relevant "
-        "repository files using available read tools and consult Gemini research. Keep private "
+        + "\n\nUse the configured Gemini model as the only LLM/model provider. Manus and OpenHands are direct-API read-only agent tools, not model-provider fallbacks. For substantial work, inspect relevant "
+        "repository files using available read tools consult Gemini research, and call each configured Manus/OpenHands specialist. Wait for their outcomes, compare reports, and disclose unavailable, waiting, failed, or timed-out specialists. Keep private "
         "records, secrets, tokens, database dumps and player saves out of external context. "
         "GitHub mutations are checkpointed external actions: do not repeat a mutation if its "
-        "result is uncertain. Never use a local model or another AI provider as a fallback. "
+        "result is uncertain. Never use a local model or paid OpenAI as a fallback. "
         "Never merge or deploy. After implementation, ask the Gemini QA role to review actual "
-        "changes and supplied test evidence, but do not call it an independent provider review. "
+        "changes and supplied test evidence, but do not call the same-provider Gemini QA pass an independent review. "
         "Never claim tests passed without actual evidence."
     )
 
