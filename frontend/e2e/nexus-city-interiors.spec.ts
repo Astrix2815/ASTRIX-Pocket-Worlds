@@ -10,7 +10,7 @@ import { NEXUS_SECONDARY_BUILDINGS } from '../src/game/nexus-secondary-buildings
 import { getNexusInteriorLayout } from '../src/game/nexus-city-interiors';
 
 const world = createMultiverseLobbyWorld();
-const grid = createAvatarWalkabilityGrid(world);
+// Residents move during the test. Keep their initial spawn cells out of the static\n// route map; live collisions are discovered from the actual movement result below.\nconst residentIds = new Set(world.decorations.filter(item => item.id.startsWith('city-resident-')).map(item => item.id));\nconst grid = createAvatarWalkabilityGrid({ ...world, decorations: world.decorations.filter(item => !residentIds.has(item.id)) });\nconst maxDynamicBlockers = residentIds.size + 1;
 const directions: readonly { direction: AvatarDirection; dx: number; dy: number }[] = [
   { direction:'right',dx:1,dy:0 }, { direction:'down',dx:0,dy:1 },
   { direction:'left',dx:-1,dy:0 }, { direction:'up',dx:0,dy:-1 }
@@ -30,7 +30,7 @@ function route(start: AvatarPosition, goal: AvatarPosition, blocked: ReadonlySet
       queue.push(next);
     }
   }
-  if (!visited.has(key(goal))) throw new Error('No route to building door');
+  if (!visited.has(key(goal))) throw new Error('No route to building door from '+start.x+','+start.y+' to '+goal.x+','+goal.y);
   const path: AvatarDirection[]=[];
   for (let at=key(goal); at!==key(start);) {
     const link=parents.get(at);
@@ -63,7 +63,7 @@ for (const [label, instant] of [
         .find(point=>isAvatarCellWalkableInGrid(grid,point));
       expect(door,building.id).toBeDefined();
       const blocked=new Set<number>();
-      for(let attempt=0;attempt<40&&(position.x!==door!.x||position.y!==door!.y);attempt++){
+      for(let attempt=0;attempt<maxDynamicBlockers&&(position.x!==door!.x||position.y!==door!.y);attempt++){
         const path=route(position,door!,blocked);
         const result=await page.evaluate(steps=>{
           const read=()=>{
@@ -174,7 +174,7 @@ for (const [label, instant, buildings] of [
       expect(door, building.id + ' has a walkable frontage doorstep').toBeDefined();
 
       const temporarilyBlocked = new Set<number>();
-      for (let attempt = 0; attempt < 40 && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
+      for (let attempt = 0; attempt < maxDynamicBlockers && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
         const path = route(position, door!, temporarilyBlocked);
         const result = await page.evaluate(steps => {
           const read = (): AvatarPosition => {
@@ -269,7 +269,7 @@ test('every secondary business template prevents entry after closing', async ({ 
     expect(door, building.id + ' has a reachable doorstep').toBeDefined();
 
     const temporarilyBlocked = new Set<number>();
-    for (let attempt = 0; attempt < 40 && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
+    for (let attempt = 0; attempt < maxDynamicBlockers && (position.x !== door!.x || position.y !== door!.y); attempt += 1) {
       const path = route(position, door!, temporarilyBlocked);
       const result = await page.evaluate(steps => {
         const read = (): AvatarPosition => {
