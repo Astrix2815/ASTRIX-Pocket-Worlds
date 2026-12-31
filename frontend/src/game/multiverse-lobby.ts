@@ -317,7 +317,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'atrium-arcade-north-west', type:'residential-house', x:52, y:46, buildingId:'city-building-artisan-guild-08' },
   { id:'atrium-arcade-north-east', type:'residential-house', x:68, y:44, buildingId:'city-building-market-workshop-05' },
   { id:'atrium-arcade-south-west', type:'residential-house', x:46, y:68, buildingId:'city-building-cottage-14' },
-  { id:'atrium-arcade-east-walk', type:'residential-house', x:70, y:50, buildingId:'city-building-garden-house-19' }
+  { id:'atrium-arcade-east-walk', type:'residential-house', x:70, y:50, buildingId:'city-building-garden-house-19' },
   // A second infill pass extends the street-facing blocks with the existing reviewed building atlas.
   // These remain render-only frontage pieces: canonical IDs, interiors, collision and saved world data stay unchanged.
   { id:'meadow-townhouse-row-03', type:'residential-house', x:2, y:6, buildingId:'city-building-cottage-01' },
