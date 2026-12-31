@@ -141,9 +141,7 @@ async def health() -> dict[str, str]:
         "ollama": "disabled",
         "ollama_gemma_qa_reviewer": "disabled",
         "openai_qa_reviewer": "disabled",
-        "manus": "disabled",
-        "openhands": "disabled",
-        "supervisor_model": settings.effective_supervisor_model,
+                "supervisor_model": settings.effective_supervisor_model,
         "github_read": "enabled" if settings.github_enabled else "not_configured",
         "github_write": (
             "enabled" if settings.github_enabled and settings.github_write_enabled else "disabled"
