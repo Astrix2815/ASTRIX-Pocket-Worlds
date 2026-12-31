@@ -81,7 +81,7 @@ def build_agents(
             "Gemini research, and call each configured Manus/OpenHands specialist. Wait for their "
             "outcomes, compare findings, and disclose unavailable, waiting, timed-out, or failed agents. "
             "Never claim a specialist was consulted unless its tool was actually called. Redact secrets, "
-            "credentials, private             "player records, personal data, and unrelated content from summaries. Never send raw "
+            "credentials, private player records, personal data, and unrelated content from summaries. Never send raw "
             "environment files, tokens, database dumps, or player saves. For code changes, use only "
             "the restricted ai/* branch and Draft PR tools; never merge or deploy. A GitHub write is "
             "an external side effect: do not repeat a mutation if its result is uncertain. After "
