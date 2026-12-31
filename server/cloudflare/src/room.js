@@ -315,12 +315,15 @@ export class PocketWorldRoom {
     }
 
     if (outcome.newlyPrivate) {
+      const removedAccounts = [];
       for (const peer of this.joinedPeers("lobby", socket)) {
         if (peer.meta.publicAccountId === ownerAccountId) continue;
+        removedAccounts.push(peer.meta.publicAccountId);
         sendJson(peer.socket, { type: "error", code: "ROOM_BECAME_PRIVATE", message: "The room owner made this lobby private. Join again with a valid invitation." });
         this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation required");
       }
+      await this.removeCoopParticipants(removedAccounts);
     }
 
     sendJson(socket, { type: "invite-created", code, expiresAt, maxUses, roomId: meta.roomId });
@@ -369,6 +372,7 @@ export class PocketWorldRoom {
         peer.socket.close(1008, "Private lobby invitation revoked");
       }
     }
+    await this.removeCoopParticipants(revoked);
     sendJson(socket, { type: "invite-revoked" });
   }
 
@@ -715,6 +719,29 @@ export class PocketWorldRoom {
         }))
       }
     });
+  }
+
+  async removeCoopParticipants(accountIds) {
+    const revoked = new Set(Array.isArray(accountIds)
+      ? accountIds.filter((id) => typeof id === "string" && id.length > 0)
+      : []);
+    if (!revoked.size) return;
+    const session = await this.state.storage.get(COOP_SESSION_KEY);
+    if (!session || !Array.isArray(session.participants)) return;
+    const participants = session.participants.filter((item) => !revoked.has(item.accountId));
+    if (participants.length === session.participants.length) return;
+    const hostRemoved = revoked.has(session.hostAccountId);
+    const nextSession = {
+      ...session,
+      participants,
+      state: hostRemoved
+        ? "cancelled"
+        : participants.length >= 2 && participants.every((item) => item.ready)
+          ? "active"
+          : "waiting"
+    };
+    await this.state.storage.put(COOP_SESSION_KEY, nextSession);
+    await this.broadcastCoopSession(nextSession);
   }
 
   async broadcastCoopSession(session) {
