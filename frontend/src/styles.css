@@ -2449,7 +2449,8 @@ html[data-preview-mode="city"] .play-minimap-widget {
 .play-town-calendar-note { color: #8fa4b8; font-size: 8px; line-height: 1.4; }
 .play-town-calendar-widget .play-town-calendar-toggle { min-height: 34px; }
 html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
-html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([hidden])) {
   max-height: min(58dvh, 520px);
 }
 @media (max-width: 620px) {
@@ -2457,10 +2458,59 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   .play-town-calendar-toggle { min-height: 34px; font-size: 10px; }
   .play-town-calendar-event { padding: 7px; }
   html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
-  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([hidden])) {
     max-height: min(58dvh, 480px);
   }
 }
+
+
+/* Compact, expandable town skill progress; the city remains the primary surface. */
+.play-nexus-skills-widget {
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  border: 1px solid rgba(85, 200, 232, .28);
+  border-radius: 9px;
+  background: rgba(24, 29, 47, .9);
+}
+.play-nexus-skills-widget[hidden],
+.play-nexus-skills-panel[hidden] { display: none !important; }
+.play-nexus-skills-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 4px;
+  border: 0;
+  color: #edf8ff;
+  background: transparent;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.play-nexus-skills-toggle:hover { color: #9edcf0; }
+.play-nexus-skills-chevron { color: #9edcf0; font-size: 14px; transition: transform .16s ease; }
+.play-nexus-skills-toggle[aria-expanded="true"] .play-nexus-skills-chevron { transform: rotate(180deg); }
+.play-nexus-skills-panel { display: grid; gap: 8px; }
+.play-nexus-skills-panel > strong { color: #f3f1ff; font-size: 11px; }
+.play-nexus-skills-rows { display: grid; gap: 8px; }
+.play-nexus-skill-row { display: grid; gap: 3px; }
+.play-nexus-skill-row-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.play-nexus-skill-name { color: #eeeaff; font-size: 9px; }
+.play-nexus-skill-level { color: #9edcf0; font-size: 8px; font-variant-numeric: tabular-nums; }
+.play-nexus-skill-meter { display: block; width: 100%; height: 6px; accent-color: #55c8e8; }
+.play-nexus-skill-detail { color: #a7b7c8; font-size: 8px; font-variant-numeric: tabular-nums; }
+.play-nexus-skills-note { color: #8fa4b8; font-size: 8px; line-height: 1.4; }
+@media (max-width: 620px) {
+  .play-nexus-skills-widget { padding: 6px; }
+  .play-nexus-skills-toggle { min-height: 34px; font-size: 10px; }
+}
+
 
 
 /* Keep the Explore card inside the left gutter so Nexus City stays visible.
@@ -2470,7 +2520,8 @@ html[data-preview-mode="city"] .play-hud-copy {
   max-width: 238px;
 }
 html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
-html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([hidden])) {
   max-height: min(32dvh, 280px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2481,7 +2532,8 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
     max-width: none;
   }
   html[data-preview-mode="city"] .play-hud-copy:has(#play-daily-board-panel:not([hidden])),
-  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])) {
+  html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not([hidden])),
+html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([hidden])) {
     max-height: min(22dvh, 170px);
     overflow-y: auto;
   }
