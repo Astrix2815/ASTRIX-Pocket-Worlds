@@ -151,6 +151,9 @@ for (const [label, instant, buildings] of [
 
     let position = await readNexusCityPlayerPosition(page);
     expect(buildings.length, 'secondary frontages assigned to ' + label).toBeGreaterThan(0);
+    const openedFrontageIds = NEXUS_SECONDARY_BUILDINGS.map(building => building.id);
+    expect(openedFrontageIds).toHaveLength(38);
+    expect(new Set(openedFrontageIds).size).toBe(openedFrontageIds.length);
     const openedFrontages: string[] = [];
 
     for (const [index, building] of buildings.entries()) {
@@ -218,7 +221,7 @@ for (const [label, instant, buildings] of [
         });
       }
 
-      await page.keyboard.press('Escape');
+      await closeNexusCityInteriorWithPointer(page, testInfo.project.name);
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
       const returnedPosition = await readNexusCityPlayerPosition(page);
       expect(returnedPosition, building.id + ' exit preserves the exact city doorstep').toEqual(door);
@@ -296,3 +299,30 @@ test('secondary venue template hours prevent entry after closing', async ({ page
   expect(result.message, 'closed venue emits its opening-hours explanation')
     .toContain(String(hours!.opensAt).padStart(2, '0') + ':00');
 });
+
+
+async function closeNexusCityInteriorWithPointer(page: Page, projectName: string): Promise<void> {
+  const canvas = page.locator('#game-canvas canvas');
+  const target = await canvas.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const dataset = document.documentElement.dataset;
+    const panelWidth = Number(dataset.nexusInteriorPanelWidth);
+    const panelHeight = Number(dataset.nexusInteriorPanelHeight);
+    const uiScale = Number(dataset.nexusInteriorUiScale);
+    const cameraZoom = Number(dataset.nexusInteriorCameraZoom);
+    if (![panelWidth, panelHeight, uiScale, cameraZoom].every(Number.isFinite) ||
+        panelWidth <= 0 || panelHeight <= 0 || uiScale <= 0 || cameraZoom <= 0) {
+      throw new Error('Interior close-button geometry was not published.');
+    }
+    // PlayScene uses a 1024×768 logical canvas. The fixed-scroll interior
+    // container is scaled by 1/cameraZoom, cancelling the camera zoom.
+    const logicalX = 1024 / 2 + (panelWidth / 2 - 26) * uiScale * cameraZoom;
+    const logicalY = 768 / 2 + (-panelHeight / 2 + 25) * uiScale * cameraZoom;
+    return { x: logicalX * rect.width / 1024, y: logicalY * rect.height / 768 };
+  });
+  if (projectName === 'mobile-chromium') {
+    await canvas.tap({ position: target });
+  } else {
+    await canvas.click({ position: target });
+  }
+}
