@@ -2025,7 +2025,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-secondary-house-raster-art',
-    '14/14'
+    '38/38'
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-code-blueprint-coverage',
