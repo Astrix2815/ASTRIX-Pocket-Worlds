@@ -1245,7 +1245,7 @@ test('creates a player-owned character, saves it and uses its fine-voxel avatar 
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
   await expect(page.locator('html')).toHaveAttribute('data-player-character-id', saved?.activeId ?? '');
-  await moveNexusPreviewTo(page, 10, 6);
+  await moveNexusPreviewTo(page, 6, 9);
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-avatar', 'player-character');
@@ -2509,7 +2509,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
 
   // Enter a residential building and verify that its room is independently walkable.
   // Interior motion is temporary and must never change the saved city coordinates.
-  await moveNexusPreviewTo(page,10,6);
+  await moveNexusPreviewTo(page, 6, 9);
   if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
   else await page.keyboard.press('e');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','city-building-cottage-01');

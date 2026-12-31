@@ -1,3 +1,4 @@
+import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
 import type Phaser from 'phaser';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
@@ -603,8 +604,9 @@ const NEXUS_CITY_INTERIOR_ASSIGNMENTS:Readonly<Record<string,number>>=Object.fre
 });
 
 export function getNexusCityInteriorTextureKey(buildingId:string):string|undefined{
-  const index=NEXUS_CITY_INTERIOR_ASSIGNMENTS[buildingId];
-  return index===undefined?undefined:getNexusCityInteriorArtKey(buildingId);
+  const templateId=getNexusSecondaryBuilding(buildingId)?.templateId??buildingId;
+  const index=NEXUS_CITY_INTERIOR_ASSIGNMENTS[templateId];
+  return index===undefined?undefined:getNexusCityInteriorArtKey(templateId);
 }
 
 export function getNexusCityInteriorArtCoverage():{buildings:number;uniqueRoomPlates:number;unassigned:number}{
