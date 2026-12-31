@@ -77,7 +77,7 @@ export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze(
   sand: 0xd6b16d
 });
 
-export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
+export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'residential-house' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
 export interface CityFixtureAmbientMotion {
   offsetX: number;
   offsetY: number;
@@ -1192,6 +1192,13 @@ export function drawCityFixture(
   const seed = hashCell(Math.floor(x / 32), Math.floor(y / 32), hashText(identity));
 
   if (drawNexusEcosystemFixture(graphics, type, x, y, identity, atmosphere?.season)) return;
+
+  if(type==='residential-house'){
+    // Secondary neighbourhood fronts are visual-only infill. Reuse the same
+    // grounded pixel-house painter and identity seed as the canonical buildings.
+    drawWorldDecoration(graphics,'house',x,y,identity);
+    return;
+  }
 
   if(type==='world-tree'){
     const season=identity.split(':').pop();

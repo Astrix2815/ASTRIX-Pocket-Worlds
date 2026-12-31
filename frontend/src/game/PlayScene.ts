@@ -93,6 +93,8 @@ function getNexusCityProceduralFixtureDisplayScale(type:string):number {
     case 'wildflower-island': case 'clover-patch': case 'berry-bush':
     case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
       return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
+    case 'residential-house':
+      return 0.72;
     case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
     case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
     case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':
@@ -2181,6 +2183,44 @@ export class PlayScene extends Phaser.Scene {
     return true;
   }
 
+  private drawNexusCityFixtureBuildingSprite(fixture: typeof NEXUS_CITY_FIXTURES[number]): boolean {
+    if(fixture.type!=='residential-house'||!fixture.buildingId)return false;
+    const textureKey=getNexusCityBuildingTextureKey(fixture.buildingId);
+    const footprint=getNexusBuildingFootprint(fixture.buildingId);
+    if(!textureKey||!footprint||!this.textures.exists(textureKey))return false;
+    const source=this.textures.get(textureKey).getSourceImage() as {width:number;height:number};
+    if(source.width<=0||source.height<=0)return false;
+
+    const anchorGridX=fixture.x+footprint[0]/2;
+    const anchorGridY=fixture.y+footprint[1];
+    const anchorCellX=Math.max(0,Math.min(this.world.width-1,Math.floor(anchorGridX)));
+    const anchorCellY=Math.max(0,Math.min(this.world.height-1,Math.floor(anchorGridY-0.01)));
+    const elevation=getWorldTerrainElevationLevel(
+      anchorCellX,anchorCellY,this.world.tiles[anchorCellY]?.[anchorCellX],this.pendingNexusCityAssets
+    );
+    const foundation=this.add.graphics();
+    const ground=drawNexusIsoBuildingFoundation(
+      foundation,fixture.x,fixture.y,footprint[0],footprint[1],elevation,this.world.height
+    );
+    const groundWorldX=anchorGridX*TILE_SIZE;
+    const groundWorldY=anchorGridY*TILE_SIZE;
+    const visualScale=0.72;
+    foundation.setPosition(ground.x*(1-visualScale),ground.y*(1-visualScale))
+      .setScale(visualScale)
+      .setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+0.5);
+    this.cityFixtureGraphics.set(fixture.id,foundation);
+
+    const targetWidth=(footprint[0]+footprint[1])*32+24;
+    const targetHeight=(footprint[0]+footprint[1])*16+144;
+    const imageScale=getNexusCityBuildingDisplayScale(source.width,source.height,targetWidth,targetHeight)*visualScale;
+    const image=this.add.image(ground.x,ground.y,textureKey)
+      .setOrigin(0.5,1)
+      .setScale(imageScale)
+      .setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+2);
+    this.cityFixtureImages.set(fixture.id,image);
+    return true;
+  }
+
   private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
@@ -2352,10 +2392,20 @@ export class PlayScene extends Phaser.Scene {
       let animatedWildlifeCount=0;
       for (const fixture of NEXUS_CITY_FIXTURES) {
         if(fixture.festival&&fixture.festival!==activeFestival?.id)continue;
-        const worldX = (fixture.x + 0.5) * TILE_SIZE;
-        const worldY = (fixture.y + 0.5) * TILE_SIZE;
+        const fixtureBuildingFootprint=fixture.type==='residential-house'&&fixture.buildingId
+          ?getNexusBuildingFootprint(fixture.buildingId):undefined;
+        const worldX = fixtureBuildingFootprint
+          ?(fixture.x+fixtureBuildingFootprint[0]/2)*TILE_SIZE
+          :(fixture.x+0.5)*TILE_SIZE;
+        const worldY = fixtureBuildingFootprint
+          ?(fixture.y+fixtureBuildingFootprint[1])*TILE_SIZE
+          :(fixture.y+0.5)*TILE_SIZE;
         const point = this.getWorldRenderPoint(worldX, worldY);
         const graphic = this.add.graphics();
+        if(this.drawNexusCityFixtureBuildingSprite(fixture)){
+          graphic.destroy();
+          continue;
+        }
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
           const spriteScale=fixture.type==='tree'?getNexusCityTreeFixtureDisplayScale(fixture.id)
@@ -2371,7 +2421,7 @@ export class PlayScene extends Phaser.Scene {
         }else{
           const fixtureIdentity=fixture.type==='world-tree'
             ? fixture.id+':'+(this.currentAtmosphere?.season??'summer')
-            : fixture.id;
+            : fixture.buildingId??fixture.id;
           drawCityFixture(graphic,fixture.type,point.x,point.y,fixtureIdentity,this.currentAtmosphere);
           if(fixture.type==='world-tree'){
             // Scale around the true root contact point so the landmark stays
@@ -2424,6 +2474,10 @@ export class PlayScene extends Phaser.Scene {
         }
       }
       document.documentElement.dataset.nexusCityAnimatedWildlifeFixtures=String(animatedWildlifeCount);
+      const secondaryHouses=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
+      document.documentElement.dataset.nexusCitySecondaryHouseRasterArt=String(
+        secondaryHouses.filter(fixture=>this.cityFixtureImages.has(fixture.id)).length
+      )+'/'+secondaryHouses.length;
       const fixedTreeCount=NEXUS_CITY_FIXTURES.filter(f=>f.type==='tree').length;
       document.documentElement.dataset.nexusCityRasterTreeArt='0/'+fixedTreeCount;
       document.documentElement.dataset.nexusCityCodeTreeArt=fixedTreeCount+'/'+fixedTreeCount;
@@ -2490,21 +2544,29 @@ export class PlayScene extends Phaser.Scene {
     for (const [fixtureId,graphic] of this.cityFixtureGraphics) {
       const fixture = NEXUS_CITY_FIXTURES.find((item) => item.id === fixtureId);
       if (!fixture) continue;
-      const worldX = (fixture.x + 0.5) * TILE_SIZE;
-      const worldY = (fixture.y + 0.5) * TILE_SIZE;
+      const fixtureBuildingFootprint=fixture.type==='residential-house'&&fixture.buildingId
+        ?getNexusBuildingFootprint(fixture.buildingId):undefined;
+      const worldX=fixtureBuildingFootprint
+        ?(fixture.x+fixtureBuildingFootprint[0]/2)*TILE_SIZE
+        :(fixture.x+0.5)*TILE_SIZE;
+      const worldY=fixtureBuildingFootprint
+        ?(fixture.y+fixtureBuildingFootprint[1])*TILE_SIZE
+        :(fixture.y+0.5)*TILE_SIZE;
       const point = this.getWorldRenderPoint(worldX, worldY);
       const woodlandTree=fixture.id.startsWith('woods-tree-');
-      const treeHalfWidth=fixture.type==='tree'?(woodlandTree?120:104):0;
+      const treeHalfWidth=fixture.type==='tree'?(woodlandTree?120:104):fixture.type==='residential-house'?160:0;
       const visualBounds=fixture.type==='world-tree'
         ? getWorldTreeHeroRenderBounds(point.x,point.y)
-        : {
-            left:point.x-treeHalfWidth,
-            top:point.y-(fixture.type==='tree'?TILE_SIZE*9:TILE_SIZE*4),
-            right:point.x+treeHalfWidth,
-            bottom:point.y+TILE_SIZE
-          };
+        : fixture.type==='residential-house'
+          ? {left:point.x-160,top:point.y-256,right:point.x+160,bottom:point.y+64}
+          : {
+              left:point.x-treeHalfWidth,
+              top:point.y-(fixture.type==='tree'?TILE_SIZE*9:TILE_SIZE*4),
+              right:point.x+treeHalfWidth,
+              bottom:point.y+TILE_SIZE
+            };
       const visible=intersects(visualBounds.left,visualBounds.top,visualBounds.right,visualBounds.bottom,TILE_SIZE*5);
-      const showVector=visible&&!this.cityFixtureImages.has(fixture.id);
+      const showVector=visible&&(!this.cityFixtureImages.has(fixture.id)||fixture.type==='residential-house');
       if (graphic.visible !== showVector) graphic.setVisible(showVector);
       const canopy=this.cityTreeCanopyGraphics.get(fixture.id);
       if(canopy&&canopy.visible!==showVector)canopy.setVisible(showVector);
@@ -2512,13 +2574,20 @@ export class PlayScene extends Phaser.Scene {
     for(const [fixtureId,image] of this.cityFixtureImages){
       const fixture=NEXUS_CITY_FIXTURES.find(item=>item.id===fixtureId);
       if(!fixture)continue;
-      const worldX=(fixture.x+0.5)*TILE_SIZE;
-      const worldY=(fixture.y+0.5)*TILE_SIZE;
+      const fixtureBuildingFootprint=fixture.type==='residential-house'&&fixture.buildingId
+        ?getNexusBuildingFootprint(fixture.buildingId):undefined;
+      const worldX=fixtureBuildingFootprint
+        ?(fixture.x+fixtureBuildingFootprint[0]/2)*TILE_SIZE
+        :(fixture.x+0.5)*TILE_SIZE;
+      const worldY=fixtureBuildingFootprint
+        ?(fixture.y+fixtureBuildingFootprint[1])*TILE_SIZE
+        :(fixture.y+0.5)*TILE_SIZE;
       const point=this.getWorldRenderPoint(worldX,worldY);
       const woodlandTree=fixture.id.startsWith('woods-tree-');
-      const treeHalfWidth=fixture.type==='tree'?(woodlandTree?120:104):64;
-      const topPadding=fixture.type==='tree'?TILE_SIZE*9:fixture.type==='waterfall'?160:128;
-      const visible=intersects(point.x-treeHalfWidth,point.y-topPadding,point.x+treeHalfWidth,point.y+TILE_SIZE,TILE_SIZE*5);
+      const treeHalfWidth=fixture.type==='tree'?(woodlandTree?120:104):fixture.type==='residential-house'?160:64;
+      const topPadding=fixture.type==='residential-house'?256:fixture.type==='tree'?TILE_SIZE*9:fixture.type==='waterfall'?160:128;
+      const bottomPadding=fixture.type==='residential-house'?64:TILE_SIZE;
+      const visible=intersects(point.x-treeHalfWidth,point.y-topPadding,point.x+treeHalfWidth,point.y+bottomPadding,TILE_SIZE*5);
       if(image.visible!==visible)image.setVisible(visible);
     }
   }
