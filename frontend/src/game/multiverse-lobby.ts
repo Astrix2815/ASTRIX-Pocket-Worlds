@@ -318,6 +318,32 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'atrium-arcade-north-east', type:'residential-house', x:68, y:44, buildingId:'city-building-market-workshop-05' },
   { id:'atrium-arcade-south-west', type:'residential-house', x:46, y:68, buildingId:'city-building-cottage-14' },
   { id:'atrium-arcade-east-walk', type:'residential-house', x:70, y:50, buildingId:'city-building-garden-house-19' }
+  // A second infill pass extends the street-facing blocks with the existing reviewed building atlas.
+  // These remain render-only frontage pieces: canonical IDs, interiors, collision and saved world data stay unchanged.
+  { id:'meadow-townhouse-row-03', type:'residential-house', x:2, y:6, buildingId:'city-building-cottage-01' },
+  { id:'meadow-townhouse-row-04', type:'residential-house', x:10, y:6, buildingId:'city-building-townhouse-03' },
+  { id:'meadow-townhouse-row-05', type:'residential-house', x:31, y:7, buildingId:'city-building-cottage-01' },
+  { id:'meadow-townhouse-row-06', type:'residential-house', x:27, y:11, buildingId:'city-building-cottage-01' },
+  { id:'market-shopfront-row-03', type:'residential-house', x:47, y:4, buildingId:'city-building-market-workshop-05' },
+  { id:'market-shopfront-row-04', type:'residential-house', x:69, y:4, buildingId:'city-building-market-workshop-06' },
+  { id:'market-shopfront-row-05', type:'residential-house', x:42, y:8, buildingId:'city-building-market-workshop-07' },
+  { id:'market-shopfront-row-06', type:'residential-house', x:65, y:8, buildingId:'city-building-market-workshop-06' },
+  { id:'market-shopfront-row-07', type:'residential-house', x:70, y:12, buildingId:'city-building-market-workshop-07' },
+  { id:'market-shopfront-row-08', type:'residential-house', x:47, y:27, buildingId:'city-building-market-workshop-07' },
+  { id:'market-shopfront-row-09', type:'residential-house', x:68, y:27, buildingId:'city-building-market-workshop-05' },
+  { id:'market-shopfront-row-10', type:'residential-house', x:43, y:31, buildingId:'city-building-market-workshop-06' },
+  { id:'atrium-arcade-west-south', type:'residential-house', x:42, y:67, buildingId:'city-building-cottage-14' },
+  { id:'atrium-arcade-east-north', type:'residential-house', x:73, y:42, buildingId:'city-building-cottage-14' },
+  { id:'atrium-arcade-north-west-row-02', type:'residential-house', x:49, y:42, buildingId:'city-building-cottage-14' },
+  { id:'observatory-rowhouse-03', type:'residential-house', x:104, y:39, buildingId:'city-building-observatory-09' },
+  { id:'observatory-rowhouse-04', type:'residential-house', x:89, y:48, buildingId:'city-building-observatory-10' },
+  { id:'observatory-rowhouse-05', type:'residential-house', x:110, y:69, buildingId:'city-building-observatory-11' },
+  { id:'riverside-inn-row-03', type:'residential-house', x:24, y:82, buildingId:'city-building-cottage-14' },
+  { id:'riverside-inn-row-04', type:'residential-house', x:26, y:113, buildingId:'city-building-cottage-14' },
+  { id:'forest-cabin-row-03', type:'residential-house', x:82, y:111, buildingId:'city-building-forest-cabin-18' },
+  { id:'forest-cabin-row-04', type:'residential-house', x:92, y:110, buildingId:'city-building-forest-cabin-18' },
+  { id:'forest-cabin-row-05', type:'residential-house', x:96, y:111, buildingId:'city-building-forest-cabin-17' },
+  { id:'forest-cabin-row-06', type:'residential-house', x:104, y:91, buildingId:'city-building-forest-cabin-17' }
 ] as const;
 
 function paintRect(
