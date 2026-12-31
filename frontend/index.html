@@ -250,6 +250,17 @@
                     <small id="play-town-calendar-note" class="play-town-calendar-note"></small>
                   </div>
                 </section>
+                <section id="play-nexus-skills-widget" class="play-nexus-skills-widget" hidden aria-label="Town skills">
+                  <button id="play-nexus-skills-toggle" class="play-nexus-skills-toggle" type="button" aria-expanded="false" aria-controls="play-nexus-skills-panel">
+                    <span id="play-nexus-skills-toggle-label">✦ Town skills</span>
+                    <span class="play-nexus-skills-chevron" aria-hidden="true">⌄</span>
+                  </button>
+                  <div id="play-nexus-skills-panel" class="play-nexus-skills-panel" hidden>
+                    <strong id="play-nexus-skills-title">Town skills</strong>
+                    <div id="play-nexus-skills-rows" class="play-nexus-skills-rows"></div>
+                    <small id="play-nexus-skills-note" class="play-nexus-skills-note"></small>
+                  </div>
+                </section>
                 <small id="play-player-name">Playing as Wanderer</small>
                 <small id="play-position">Position —</small>
                 <section class="play-inventory-tools" aria-label="Player inventory">
@@ -870,6 +881,7 @@
     <script type="module" src="/src/game/nexus-city-daily-board-ui.ts"></script>
     <script type="module" src="/src/game/nexus-city-town-calendar-ui.ts"></script>
     <script type="module" src="/src/game/nexus-world-life-ui.ts"></script>
+    <script type="module" src="/src/game/nexus-skills-ui.ts"></script>
     <script type="module" src="/src/game/nexus-worldseed-ui.ts"></script>
     <script type="module" src="/src/game/nexus-creator-studio-ui.ts"></script>
     <script type="module" src="/src/game/nexus-coop-ui.ts"></script>
