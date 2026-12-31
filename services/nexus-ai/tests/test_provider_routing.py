@@ -53,7 +53,7 @@ def test_retry_policy_is_bounded_and_retries_only_http_503():
     assert retry.policy(SimpleNamespace(normalized=SimpleNamespace(status_code=401))) is False
 
 
-def test_legacy_provider_environment_variables_are_ignored(monkeypatch):
+def test_local_and_openai_model_routes_stay_disabled_but_remote_agents_configure(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "")
     monkeypatch.setenv("GOOGLE_API_KEY", "")
     monkeypatch.setenv("OLLAMA_BASE_URL", "https://legacy-relay.example")
@@ -69,5 +69,7 @@ def test_legacy_provider_environment_variables_are_ignored(monkeypatch):
     assert settings.effective_supervisor_model == "unavailable"
     assert not hasattr(settings, "ollama_enabled")
     assert not hasattr(settings, "openai_supervisor_enabled")
-    assert not hasattr(settings, "manus_api_key")
+    assert settings.manus_api_key == "legacy-remote-key"
+    assert settings.openhands_api_key == "legacy-remote-key"
+    assert settings.effective_qa_reviewer_model == "unavailable"
     get_settings.cache_clear()
