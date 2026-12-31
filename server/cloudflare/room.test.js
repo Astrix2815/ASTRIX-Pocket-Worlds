@@ -547,12 +547,12 @@ test("revoking a private invitation also removes that account from an active co-
   [owner, invitee].forEach((socket) => state.acceptWebSocket(socket));
   await authenticate(room, owner, "owner-coop-revoke");
   await authenticate(room, invitee, "invitee-coop-revoke");
-  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-revoke-room" });
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-revoke-room", displayName: "Owner" });
   await send(room, owner, { type: "create-invite", maxUses: 2 });
   const code = lastMessage(owner, "invite-created").code;
   await send(room, invitee, {
     type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-revoke-room",
-    invitationCode: code
+    displayName: "Guest", invitationCode: code
   });
   await send(room, owner, { type: "coop-create", activityId: "garden-tending" });
   const sessionId = lastMessage(owner, "coop-session-state").session.sessionId;
@@ -563,7 +563,7 @@ test("revoking a private invitation also removes that account from an active co-
   assert.equal(invitee.closed.code, 1008);
   const session = lastMessage(owner, "coop-session-state").session;
   assert.equal(session.participants.length, 1);
-  assert.equal(session.participants[0].displayName, "owner-coop-revoke");
+  assert.equal(session.participants[0].displayName, "Owner");
   assert.equal(session.state, "waiting");
 });
 
