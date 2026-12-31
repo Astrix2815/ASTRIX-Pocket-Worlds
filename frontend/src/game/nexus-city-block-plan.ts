@@ -154,7 +154,9 @@ export const NEXUS_CITY_COURTS: readonly NexusCityCourt[] = [
   { bounds:[71,66,7,10], district:'heartroot', kind:'terrace' },
   { bounds:[50,74,20,4], district:'heartroot', kind:'terrace' },
   { bounds:[47,40,26,6], district:'heartroot', kind:'terrace' },
-  { bounds:[49,53,22,14], district:'heartroot', kind:'square' },
+  // A compact 18×12 civic square keeps the fountain and World Tree readable
+  // while returning the outer ring to planted frontage and pedestrian lanes.
+  { bounds:[51,54,18,12], district:'heartroot', kind:'square' },
   { bounds:[50,99,9,9], district:'community', kind:'garden' },
   { bounds:[63,99,9,9], district:'nature', kind:'clearing' },
   { bounds:[18,99,13,8], district:'community', kind:'terrace' },
