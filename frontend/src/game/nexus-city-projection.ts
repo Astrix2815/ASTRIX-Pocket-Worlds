@@ -141,6 +141,25 @@ export function getNexusCityElevationLevel(
   return 0;
 }
 
+/** Continuous city terrain for ramps between district terraces. */
+export function getNexusCitySurfaceElevation(x: number, y: number, tile?: TileType): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || tile === 'water') return 0;
+  const terraces = [
+    [100, 20, 12, 12, 0.24, 1.04], [68, 68, 12, 10, 0.22, 1.14],
+    [60, 20, 13, 9, 0.20, 1.08], [20, 22, 13, 11, 0.22, 1.08],
+    [100, 100, 13, 13, 0.24, 1.16], [28, 88, 10, 12, 0.18, 1.04]
+  ] as const;
+  let height = 0;
+  for (const [cx, cy, rx, ry, crown, edge] of terraces) {
+    const distance = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    const t = Math.max(0, Math.min(1, (distance - crown) / (edge - crown)));
+    height = Math.max(height, 2 * (1 - t * t * (3 - 2 * t)));
+  }
+  const bank = Math.hypot((x - 8.5) / 6.2, (y - 102) / 9);
+  const bankT = Math.max(0, Math.min(1, (bank - 0.7) / 0.7));
+  return Math.max(height, 1 - bankT * bankT * (3 - 2 * bankT));
+}
+
 /** Generic authored worlds gain subtle raised stone platforms without adding saved elevation fields. */
 export function getWorldTerrainElevationLevel(
   cellX:number,
@@ -148,7 +167,7 @@ export function getWorldTerrainElevationLevel(
   tile:TileType|undefined,
   cityStyle=false
 ):number {
-  if(cityStyle)return getNexusCityElevationLevel(cellX,cellY,tile);
+  if(cityStyle)return getNexusCitySurfaceElevation(cellX,cellY,tile);
   if(tile==='water')return 0;
   // Generic universes share the same elevation language without inheriting the
   // six Nexus City terrace masks: stone is a raised platform, sand a low bank.
@@ -168,7 +187,7 @@ export function nexusWorldToIso(
   return nexusGridToIso(
     worldX / 32,
     worldY / 32,
-    getNexusCityElevationLevel(cellX, cellY, tiles?.[cellY]?.[cellX]),
+    getNexusCitySurfaceElevation(worldX / 32, worldY / 32, tiles?.[cellY]?.[cellX]),
     mapHeight
   );
 }
@@ -629,31 +648,35 @@ export function drawNexusIsoTileTop(
   cityStyle=true
 ): void {
   const seed = hashCell(cellX, cellY);
-  const points = [
-    { x: centerX, y: centerY - HALF_H },
-    { x: centerX + HALF_W, y: centerY },
-    { x: centerX, y: centerY + HALF_H },
-    { x: centerX - HALF_W, y: centerY }
+  const elevation = getNexusCitySurfaceElevation(cellX + 0.5, cellY + 0.5, tile);
+  const corner = (dx: number, dy: number, px: number, py: number): NexusIsoPoint => ({
+    x: centerX + px,
+    y: centerY + py + snap((elevation - getNexusCitySurfaceElevation(cellX + dx, cellY + dy, tile)) * NEXUS_2_5D_STYLE.elevationStepPx)
+  });
+  const points = cityStyle ? [
+    corner(0, 0, 0, -HALF_H), corner(1, 0, HALF_W, 0),
+    corner(1, 1, 0, HALF_H), corner(0, 1, -HALF_W, 0)
+  ] : [
+    { x: centerX, y: centerY - HALF_H }, { x: centerX + HALF_W, y: centerY },
+    { x: centerX, y: centerY + HALF_H }, { x: centerX - HALF_W, y: centerY }
   ];
-  const trimmedCourt = cityStyle && tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
-  const trimmedPlaza = cityStyle && tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
-  const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
-  const openSandSurface = cityStyle && tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
-  const narrowSandPath = cityStyle && tile === 'sand' && !openSandSurface && !trimmedCourt;
-  const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
+  // The city street plan is the shared source of truth for rendering and
+  // navigation. Draw its full surfaces, including branch streets and courts.
+  const visualTile: TileType = tile;
+  const groundTile: TileType = visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
   const base = terrainColor(groundTile, patchSeed, season);
   pixelPolygon(graphics, points, base);
   // Sand and stone court margins fade into planted meadow while logical map
   // cells remain untouched and walkable. Narrow road cells are a meadow underlay;
   // the shared Catmull–Rom route overlay paints their sole visible road ribbon.
-  if (neighbours && !narrowSandPath && !trimmedCourt && !trimmedPlaza) {
+  if (neighbours) {
     drawIsoTerrainTransitions(graphics, points, visualTile, neighbours, season);
   }
 
   // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
   // harder materials so a visible 64×32 checker pattern does not form on grass.
-  if (visualTile !== 'grass' && !narrowSandPath) {
+  if (visualTile !== 'grass') {
     pixel(graphics, visualTile === 'water' ? 0x79bdc5 : 0xe2c58d,
       centerX - 20, centerY - 11, 24, 2, visualTile === 'water' ? 0.30 : 0.20);
     pixel(graphics, visualTile === 'water' ? 0x286a83 : 0x746d60,
@@ -673,10 +696,8 @@ export function drawNexusIsoTileTop(
       pixel(graphics, 0xa8b39f, paver.x, paver.y+2, paver.w, 2, 0.44);
     }
     if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
-  } else if (visualTile === 'sand' && !narrowSandPath) {
-    // Only broad Riverside court/shore sand is painted per tile. Narrow route
-    // cells are intentionally omitted here so the spline overlay has one
-    // continuous, non-duplicated surface instead of chunky tile joins.
+  } else if (visualTile === 'sand') {
+    // Sand texture follows the navigable street surface.
     const grains = [
       [centerX-18+(seed&7)*2,centerY-2],
       [centerX-5+((seed>>>4)&7)*2,centerY+5],
@@ -903,6 +924,25 @@ export function drawNexusIsoTileCliffs(
   season:NexusIsoSeason='summer',
   cityStyle=false
 ): void {
+  if (cityStyle) {
+    // Land is a continuous slope. Only the exposed banks meet the water plane.
+    if (tile === 'water') return;
+    const a = nexusGridToIso(cellX + 1, cellY, getNexusCitySurfaceElevation(cellX + 1, cellY), mapHeight);
+    const b = nexusGridToIso(cellX + 1, cellY + 1, getNexusCitySurfaceElevation(cellX + 1, cellY + 1), mapHeight);
+    const c = nexusGridToIso(cellX, cellY + 1, getNexusCitySurfaceElevation(cellX, cellY + 1), mapHeight);
+    const bankColor = shade(terrainColor(tile, 1, season), -22);
+    if (eastTile === 'water') {
+      const lowA = nexusGridToIso(cellX + 1, cellY, 0, mapHeight);
+      const lowB = nexusGridToIso(cellX + 1, cellY + 1, 0, mapHeight);
+      pixelPolygon(graphics, [a, b, lowB, lowA], bankColor);
+    }
+    if (southTile === 'water') {
+      const lowB = nexusGridToIso(cellX + 1, cellY + 1, 0, mapHeight);
+      const lowC = nexusGridToIso(cellX, cellY + 1, 0, mapHeight);
+      pixelPolygon(graphics, [b, c, lowC, lowB], shade(bankColor, -5));
+    }
+    return;
+  }
   const level = getWorldTerrainElevationLevel(cellX,cellY,tile,cityStyle);
   if (level <= 0.015) return;
   const eastLevel = eastTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX+1,cellY,eastTile,cityStyle);

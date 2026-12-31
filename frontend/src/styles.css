@@ -2799,3 +2799,6 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-town-calendar-panel:not(
   .play-connected-systems button { min-width:0; width:100%; }
   .play-connected-systems #play-museum-open { grid-column:1 / -1; }
 }
+
+#play-city-overview[hidden] { display: none !important; }
+#play-city-overview[aria-pressed="true"] { border-color: #55c8e8; }

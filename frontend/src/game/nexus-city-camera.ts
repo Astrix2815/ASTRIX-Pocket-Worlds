@@ -14,3 +14,12 @@ export function getNexusCityCameraZoom(viewportWidth:number):number {
     ? NEXUS_CITY_MOBILE_CAMERA_ZOOM
     : NEXUS_CITY_DESKTOP_CAMERA_ZOOM;
 }
+
+/** Fit the isometric city inside the viewport with a small margin. */
+export function getNexusCityOverviewZoom(
+  viewport: { width: number; height: number },
+  world: { width: number; height: number }
+): number {
+  if (![viewport.width, viewport.height, world.width, world.height].every(n => Number.isFinite(n) && n > 0)) return 1;
+  return Math.min(viewport.width / world.width, viewport.height / world.height) * 0.92;
+}

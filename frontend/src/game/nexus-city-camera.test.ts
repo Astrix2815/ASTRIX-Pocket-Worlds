@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {
   getNexusCityCameraZoom,
+  getNexusCityOverviewZoom,
   NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT,
   NEXUS_CITY_MOBILE_CAMERA_ZOOM,
   NEXUS_CITY_DESKTOP_CAMERA_ZOOM
@@ -17,6 +18,15 @@ describe('Nexus City responsive pixel-grid camera',()=>{
     expect(getNexusCityCameraZoom(390)).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
     expect(getNexusCityCameraZoom(559)).toBe(0.7);
     expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(22.4,8);
+  });
+  it('fits the complete city in desktop and portrait viewports', () => {
+    const world = { width: 7680, height: 3900 };
+    for (const viewport of [{width: 1440, height: 960}, {width: 390, height: 844}]) {
+      const zoom = getNexusCityOverviewZoom(viewport, world);
+      expect(world.width * zoom).toBeLessThan(viewport.width);
+      expect(world.height * zoom).toBeLessThan(viewport.height);
+    }
+    expect(getNexusCityOverviewZoom({width: 0, height: 1}, world)).toBe(1);
   });
   it('falls back safely for invalid viewport widths',()=>{
     expect(getNexusCityCameraZoom(0)).toBe(1.2);

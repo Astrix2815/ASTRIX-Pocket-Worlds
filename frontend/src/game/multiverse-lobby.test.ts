@@ -215,12 +215,12 @@ describe('Nexus City world template', () => {
     const houseRects=infill.map(fixture=>{
       const blueprint=blueprintById.get(fixture.buildingId!);
       expect(blueprint,fixture.id+' blueprint must resolve').toBeTruthy();
-      return {id:fixture.id,x:fixture.x,y:fixture.y,width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+      return {id:fixture.id,x:fixture.x-Math.floor(blueprint!.footprint[0]/2),y:fixture.y-Math.floor(blueprint!.footprint[1]/2),width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
     });
     const canonicalRects=world.decorations.filter(item=>item.id.startsWith('city-building-')).map(item=>{
       const blueprint=blueprintById.get(item.id);
       expect(blueprint,item.id+' canonical blueprint must resolve').toBeTruthy();
-      return {id:item.id,x:item.x,y:item.y,width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+      return {id:item.id,x:item.x-Math.floor(blueprint!.footprint[0]/2),y:item.y-Math.floor(blueprint!.footprint[1]/2),width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
     });
     const overlaps=(a:{x:number;y:number;width:number;height:number},b:{x:number;y:number;width:number;height:number})=>
       a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
@@ -245,7 +245,7 @@ describe('Nexus City world template', () => {
       expect(fixture.y).toBeGreaterThanOrEqual(0);
       expect(fixture.y).toBeLessThan(world.height);
       expect(world.decorations.some(item=>item.id===fixture.id)).toBe(false);
-      expect(isAvatarCellWalkable(world,{x:fixture.x,y:fixture.y}),fixture.id+' must remain a walkable visual anchor').toBe(true);
+      expect(isAvatarCellWalkable(world,{x:fixture.x,y:fixture.y}),fixture.id+' must block its building footprint').toBe(false);
       const routeDistance=Math.min(...routeSamples.map(point=>Math.hypot(point.x-fixture.x,point.y-fixture.y)));
       expect(routeDistance,fixture.id+' must leave a clear road/water corridor').toBeGreaterThan(3.5);
       const propDistance=Math.min(...nonHouseFixtures.map(other=>Math.hypot(other.x-fixture.x,other.y-fixture.y)));
@@ -332,18 +332,18 @@ describe('Nexus City world template', () => {
     expect(world.tiles[18]?.[70]).toBe('sand');
     expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
-    expect(world.tiles[100]?.[25]).toBe('grass');
+    expect(world.tiles[104]?.[25]).toBe('sand'); // Riverside access street
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
-    expect(world.tiles[28]?.[20]).not.toBe('stone');
+    expect(world.tiles[28]?.[20]).toBe('stone');
     const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
       counts[tile] += 1;
       return counts;
     }, { grass: 0, sand: 0, stone: 0, water: 0 });
-    expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.82);
-    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.08);
-    expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.grass / (world.width * world.height)).toBeLessThan(0.60);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.12);
+    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.20);
     expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
