@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid, type AvatarDirection, type AvatarPosition } from '../src/core/world-avatar';
 import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
-const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
+const NEXUS_CITY_TEST_WORLD = createMultiverseLobbyWorld();\nconst NEXUS_CITY_RESIDENT_IDS = new Set(NEXUS_CITY_TEST_WORLD.decorations.filter(item => item.id.startsWith('city-resident-')).map(item => item.id));\n// NPCs are dynamic blockers, not fixed map geometry. Their live positions are\n// discovered from movement results and added to each route's temporary block set.\nconst NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid({\n  ...NEXUS_CITY_TEST_WORLD,\n  decorations: NEXUS_CITY_TEST_WORLD.decorations.filter(item => !NEXUS_CITY_RESIDENT_IDS.has(item.id))\n});\nconst MAX_DYNAMIC_NPC_BLOCKERS = NEXUS_CITY_RESIDENT_IDS.size + 1;
 const NEXUS_CITY_REVIEW_CAPTURE_TARGETS: readonly { id: string; x: number; y: number; via?: AvatarPosition }[] = [
   { id: 'central-atrium', x: 64, y: 64 },
   { id: 'market-street', x: 58, y: 16 },
@@ -76,7 +76,7 @@ async function moveNexusPreviewTo(
   for (const goal of goals) {
     const temporarilyBlocked = new Set<number>();
     let reached = false;
-    for (let attempt = 0; attempt < 24; attempt += 1) {
+    for (let attempt = 0; attempt < MAX_DYNAMIC_NPC_BLOCKERS; attempt += 1) {
       const current = await readNexusPlayerPosition(page);
       if (current.x === goal.x && current.y === goal.y) {
         reached = true;
