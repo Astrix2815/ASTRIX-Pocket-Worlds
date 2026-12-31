@@ -10,6 +10,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
 
 from .config import get_settings
+from .remote_agents import RemoteAgentError, get_manus_task, get_openhands_task, remote_agent_status, start_remote_smoke_tests
 from .task_store import enqueue_task, get_task, open_pool
 from .worker import task_worker_loop
 
@@ -135,6 +136,8 @@ async def health() -> dict[str, str]:
         "service": "nexus-ai",
         "task_queue": "ready" if getattr(app.state, "db_pool", None) else "not_configured",
         "gemini": "configured" if settings.gemini_enabled else "not_configured",
+        "manus": "configured" if settings.manus_api_key else "not_configured",
+        "openhands": "configured" if settings.openhands_api_key else "not_configured",
         "ollama": "disabled",
         "ollama_gemma_qa_reviewer": "disabled",
         "openai_qa_reviewer": "disabled",
@@ -151,6 +154,9 @@ async def health() -> dict[str, str]:
 @app.get("/v1/agents/status", dependencies=[Depends(require_api_token)])
 async def agents_status() -> dict[str, object]:
     settings = get_settings()
+    manus_enabled = bool(settings.manus_api_key)
+    openhands_enabled = bool(settings.openhands_api_key)
+    remote_reviewers = [*(["manus"] if manus_enabled else []), *(["openhands"] if openhands_enabled else [])]
     return {
         "orchestrator": "openai-agents-sdk",
         "supervisor_model": settings.effective_supervisor_model,
@@ -165,51 +171,48 @@ async def agents_status() -> dict[str, object]:
             "gemini_qa_reviewer": settings.gemini_enabled,
             "ollama_qwen_engineering": False,
             "ollama_gemma_qa_reviewer": False,
-            "independent_qa_reviewer": False,
+            "independent_qa_reviewer": bool(remote_reviewers),
             "qa_reviewer_model": settings.effective_qa_reviewer_model,
-            "independent_qa_review_channels": [],
+            "independent_qa_review_channels": remote_reviewers,
             "openai_qa_reviewer": False,
             "paid_openai_enabled": False,
             "openai_supervisor_model": False,
-            "manus_remote_agent": False,
-            "openhands_remote_agent": False,
-            "remote_agents_read_only": False,
+            "manus_remote_agent": manus_enabled,
+            "openhands_remote_agent": openhands_enabled,
+            "remote_agents_read_only": True,
+            "manus_agent_profile": settings.manus_agent_profile if manus_enabled else None,
         },
         "note": (
-            "Gemini is the only model provider. Research and QA roles use the configured Gemini model; "
-            "the QA role is not an independent-provider review. Other provider integrations are disabled."
+            "Gemini is the only LLM/model provider. Configured Manus and OpenHands services are "
+            "direct-API, read-only remote specialists, not alternate model providers. Gemini remains "
+            "the orchestrator and compares only specialist tools it actually called. Local Ollama "
+            "and paid OpenAI model routes are disabled."
         ),
     }
 
 
 @app.get("/v1/agents/remote/status", dependencies=[Depends(require_api_token)])
 async def remote_agents_status() -> dict[str, object]:
-    return {
-        "available": False,
-        "provider_policy": "gemini_only",
-        "message": "Remote agent providers are disabled; this Gateway uses Gemini only.",
-    }
+    return remote_agent_status(get_settings())
 
 
 @app.post("/v1/agents/remote/smoke-test", dependencies=[Depends(require_api_token)])
 async def remote_agents_smoke_test() -> dict[str, object]:
-    raise HTTPException(
-        status_code=status.HTTP_410_GONE,
-        detail="Remote agent providers are disabled; this Gateway uses Gemini only.",
-    )
+    # Starts a small private, read-only connectivity task for each configured provider.
+    return await start_remote_smoke_tests(get_settings())
 
 
-@app.get(
-    "/v1/agents/remote/tasks/{provider}/{task_id:path}",
-    dependencies=[Depends(require_api_token)],
-)
+@app.get("/v1/agents/remote/tasks/{provider}/{task_id:path}", dependencies=[Depends(require_api_token)])
 async def remote_agent_task_status(provider: str, task_id: str) -> dict[str, object]:
-    del provider, task_id
-    raise HTTPException(
-        status_code=status.HTTP_410_GONE,
-        detail="Remote agent providers are disabled; this Gateway uses Gemini only.",
-    )
-
+    settings = get_settings()
+    try:
+        if provider == "manus":
+            return await get_manus_task(settings, task_id)
+        if provider == "openhands":
+            return await get_openhands_task(settings, task_id)
+    except RemoteAgentError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    raise HTTPException(status_code=404, detail="Unknown remote agent provider.")
 
 @app.post(
     "/v1/tasks",
