@@ -68,6 +68,8 @@ def test_run_agent_task_records_only_specialists_that_were_actually_called(monke
     assert calls["max_turns"] == 6
     assert "Audit NPC schedules" in calls["prompt"]
     assert "proposed unified diff" in calls["prompt"].lower()
+    assert "in parallel" in calls["prompt"].lower()
+    assert "same turn" in calls["prompt"].lower()
     assert result["result"] == "Gemini completed the task."
     assert result["supervisor"] == "gemini/gemini-3.8-flash"
     assert result["specialists_consulted"] == [
