@@ -21,4 +21,16 @@ describe('avatar navigation', () => {
     expect(moveAvatar(world, start, 'down')).toEqual(start);
     expect(moveAvatar(world, start, 'left')).toEqual({ x: 0, y: 1 });
   });
+
+  it('treats a house as a small footprint instead of a single occupied point', () => {
+    const world = createWorld({ id: 'city-collision', width: 7, height: 7 });
+    world.decorations.push({
+      id: 'town-house', type: 'house', x: 3, y: 3, rotation: 0, scale: 1
+    });
+    expect(moveAvatar(world, { x: 2, y: 3 }, 'right')).toEqual({ x: 2, y: 3 });
+    expect(moveAvatar(world, { x: 2, y: 2 }, 'right')).toEqual({ x: 2, y: 2 });
+    expect(moveAvatar(world, { x: 1, y: 3 }, 'left')).toEqual({ x: 0, y: 3 });
+    const spawn = findAvatarSpawn(world);
+    expect(Math.abs(spawn.x - 3) <= 1 && Math.abs(spawn.y - 3) <= 1).toBe(false);
+  });
 });

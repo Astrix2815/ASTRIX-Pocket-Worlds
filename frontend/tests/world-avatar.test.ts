@@ -8,8 +8,8 @@ describe('play-mode avatar movement', () => {
     const store = new WorldDocumentStore(createWorld({ width: 5, height: 5 }));
     store.placeDecoration({ id: 'house-1', type: 'house', x: 2, y: 2, rotation: 0, scale: 1 });
     const spawn = findAvatarSpawn(store.getSnapshot());
-    expect(spawn).toEqual({ x: 2, y: 1 });
-    expect(findNearbyDecoration(store.getSnapshot(), spawn, 1)?.id).toBe('house-1');
+    expect(Math.abs(spawn.x - 2) <= 1 && Math.abs(spawn.y - 2) <= 1).toBe(false);
+    expect(findNearbyDecoration(store.getSnapshot(), spawn, 2)?.id).toBe('house-1');
   });
 
   it('moves one cell in each direction and clamps to world bounds', () => {

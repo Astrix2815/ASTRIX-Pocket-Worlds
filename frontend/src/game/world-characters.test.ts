@@ -46,3 +46,30 @@ describe('world character palette diversity', () => {
     }
   });
 });
+
+
+describe('anime chibi pixel sprite renderer', () => {
+  it('renders every resident with integer-aligned square pixel clusters only', async () => {
+    const { drawPixelCharacter, WORLD_CHARACTER_PIXEL_SIZE } = await import('./world-characters');
+    expect(WORLD_CHARACTER_PIXEL_SIZE).toMatchObject({ width: 28, height: 44, headHeight: 22, grid: 1 });
+    for (const friend of WORLD_CHARACTERS) {
+      const rectangles: Array<[number, number, number, number]> = [];
+      const graphics = {
+        fillStyle: () => undefined,
+        fillRect: (x: number, y: number, width: number, height: number) => {
+          rectangles.push([x, y, width, height]);
+        }
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawPixelCharacter(graphics, 32, 32, friend.id);
+      expect(rectangles.length).toBeGreaterThan(65);
+      for (const [x, y, width, height] of rectangles) {
+        expect(Number.isInteger(x)).toBe(true);
+        expect(Number.isInteger(y)).toBe(true);
+        expect(Number.isInteger(width)).toBe(true);
+        expect(Number.isInteger(height)).toBe(true);
+        expect(width).toBeGreaterThan(0);
+        expect(height).toBeGreaterThan(0);
+      }
+    }
+  });
+});

@@ -58,6 +58,22 @@ export function createFrontendBuildEnvironment(source = process.env) {
     if (typeof source[key] === "string") safeEnvironment[key] = source[key];
   }
 
+  // Cloudflare Workers Builds exposes the source branch to Preview build commands.
+  // The frontend embeds VITE_* endpoints at build time, which are separate from
+  // Wrangler's runtime [previews.vars]. Never let a non-production branch embed
+  // the live Neon Auth/API or the production Worker URL into its static bundle.
+  const workersCiBranch = String(source.WORKERS_CI_BRANCH || "").trim();
+  if (workersCiBranch && workersCiBranch !== "main") {
+    return {
+      ...safeEnvironment,
+      VITE_NEON_AUTH_URL: "",
+      VITE_CLOUD_API_URL: "",
+      VITE_AUTH_SOCIAL_PROVIDERS: "",
+      VITE_MULTIPLAYER_URL: "",
+      VITE_VOICE_SIGNALING_URL: ""
+    };
+  }
+
   const workerUrl = String(
     source.CLOUDFLARE_WORKER_URL || DEFAULT_CLOUDFLARE_WORKER_URL
   ).trim();

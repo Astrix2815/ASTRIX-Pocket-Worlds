@@ -1,4 +1,5 @@
-import { isInsideGrid, type GridCell } from './grid';
+import { type GridCell } from './grid';
+import { isAvatarCellWalkable } from './world-avatar';
 import type { WorldDocument } from './world';
 
 export const PLAYER_PROFILE_STORAGE_KEY = 'astrix-pocket-worlds:player-profile:v1';
@@ -111,7 +112,6 @@ export function getSavedPlayerPosition(
   world: WorldDocument
 ): GridCell | undefined {
   const saved = profile.worldPositions[world.id];
-  if (!saved || !isInsideGrid(saved, world.width, world.height)) return undefined;
-  if (world.decorations.some((item) => item.x === saved.x && item.y === saved.y)) return undefined;
+  if (!saved || !isAvatarCellWalkable(world, saved)) return undefined;
   return { x: saved.x, y: saved.y };
 }

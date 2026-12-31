@@ -96,6 +96,11 @@ if (document.body) languageObserver.observe(document.body, { childList: true, su
 const gameContainer = document.querySelector<HTMLDivElement>('#game-canvas');
 if (!gameContainer) throw new Error('Missing #game-canvas mount element.');
 
+// A branch Preview can open directly into the playable Nexus City instead of
+// landing visitors in the world editor with no clue how to start exploring.
+const cityPreviewRequested = new URLSearchParams(window.location.search).get('preview') === 'city';
+let cityPreviewStarted = false;
+
 document.documentElement.dataset.editorReady = 'false';
 const startupControls = document.querySelectorAll<HTMLButtonElement>(
   '#create-world, #create-world-sidebar, #rename-world, #duplicate-world, #delete-world, ' +
@@ -122,7 +127,7 @@ async function bootGame(): Promise<void> {
       parent: gameContainer,
       width: 1024,
       height: 768,
-      backgroundColor: '#192923',
+      backgroundColor: '#10111b',
       pixelArt: true,
       disableContextMenu: true,
       fps: { limit: 60 },
@@ -1680,6 +1685,10 @@ document.querySelector<HTMLButtonElement>('#play-interact-button')?.addEventList
 
 window.addEventListener('astrix:play-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (cityPreviewRequested) {
+    if (active) document.documentElement.dataset.previewMode = 'city';
+    else delete document.documentElement.dataset.previewMode;
+  }
   document.documentElement.dataset.playMode = String(active);
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
@@ -2779,6 +2788,12 @@ window.addEventListener('astrix:workspace-state', (event) => {
   document.documentElement.dataset.editorReady = 'true';
   for (const control of startupControls) control.disabled = false;
   if (worldSelect) worldSelect.disabled = false;
+
+  if (cityPreviewRequested && !cityPreviewStarted) {
+    cityPreviewStarted = true;
+    document.documentElement.dataset.previewMode = 'city';
+    dispatch('astrix:lobby-start', true);
+  }
 
   const detail = (event as CustomEvent<{
     activeWorldId: string;

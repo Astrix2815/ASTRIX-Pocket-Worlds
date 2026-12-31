@@ -27,6 +27,33 @@ test("creates matching production frontend endpoints from verified defaults", ()
 });
 
 
+test("keeps non-production Cloudflare branch previews offline from live services", () => {
+  const env = createFrontendBuildEnvironment({
+    WORKERS_CI_BRANCH: "feat/chibi-blocky-world-art",
+    CLOUDFLARE_WORKER_URL: DEFAULT_CLOUDFLARE_WORKER_URL,
+    NEON_AUTH_URL: DEFAULT_NEON_AUTH_URL,
+    CLOUD_API_URL: DEFAULT_CLOUD_API_URL,
+    AUTH_SOCIAL_PROVIDERS: "discord"
+  });
+
+  for (const key of [
+    "VITE_NEON_AUTH_URL",
+    "VITE_CLOUD_API_URL",
+    "VITE_AUTH_SOCIAL_PROVIDERS",
+    "VITE_MULTIPLAYER_URL",
+    "VITE_VOICE_SIGNALING_URL"
+  ]) {
+    assert.equal(env[key], "", key + " must not target Production in a branch Preview");
+  }
+});
+
+test("keeps production endpoints enabled for the configured main build branch", () => {
+  const env = createFrontendBuildEnvironment({ WORKERS_CI_BRANCH: "main" });
+  assert.equal(env.VITE_NEON_AUTH_URL, DEFAULT_NEON_AUTH_URL);
+  assert.equal(env.VITE_CLOUD_API_URL, DEFAULT_CLOUD_API_URL);
+  assert.equal(env.VITE_AUTH_SOCIAL_PROVIDERS, "discord");
+});
+
 test("does not forward deployment or storage secrets to frontend npm processes", () => {
   const env = createFrontendBuildEnvironment({
     PATH: "/usr/bin",

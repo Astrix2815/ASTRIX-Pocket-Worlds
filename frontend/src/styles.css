@@ -1194,3 +1194,387 @@ html[data-play-mode="true"] .top-actions #multiverse-lobby-button { display:none
   .play-safety-dialog button { min-height:38px; }
   .play-safety-blocked-row { align-items:flex-start; }
 }
+
+
+/* ASTRIX Pocket Worlds — astral toybox visual system */
+:root {
+  color-scheme: dark;
+  --bg: #10111b;
+  --panel: #191b2b;
+  --panel-raised: #202238;
+  --panel-border: #383b5b;
+  --text: #f3f1ff;
+  --muted: #a7a9c2;
+  --soft: #c9c7e1;
+  --accent: #9b7bff;
+  --accent-strong: #c4b1ff;
+  --shadow: 0 18px 55px rgba(3, 5, 16, .38);
+}
+html, body, #app { background: #10111b; color: var(--text); }
+body {
+  background:
+    radial-gradient(ellipse at 14% -16%, rgba(91, 79, 157, .28), transparent 38%),
+    radial-gradient(ellipse at 92% 4%, rgba(47, 127, 155, .16), transparent 34%),
+    linear-gradient(180deg, #15172a, #0d101a 72%);
+}
+.app-shell { gap: 15px; padding: 15px; }
+.topbar {
+  background: linear-gradient(135deg, rgba(34, 35, 61, .97), rgba(20, 24, 43, .97));
+  border-color: rgba(155, 123, 255, .28);
+  box-shadow: 0 12px 36px rgba(4, 6, 19, .3), inset 0 1px rgba(255,255,255,.035);
+}
+.brand-mark { color: #171527; background: linear-gradient(145deg, #c7b5ff, #8e75ee); box-shadow: 0 5px 18px rgba(155,123,255,.24); }
+.brand-copy small, .eyebrow { color: #aaa6d2; }
+.save-state { color: #9ddbea; border-left-color: #3b516f; }
+.panel {
+  background: linear-gradient(155deg, rgba(29, 31, 53, .98), rgba(20, 23, 40, .98));
+  border-color: rgba(132, 139, 190, .22);
+  box-shadow: 0 16px 42px rgba(3, 5, 16, .26), inset 0 1px rgba(255,255,255,.025);
+}
+.button { border-color: rgba(155, 123, 255, .18); color: #ece9ff; background: #292b49; }
+.button-quiet { color: #d2d0e8; border-color: #414365; background: #20233a; }
+.button-primary { color: #171527; border-color: #b39bff; background: linear-gradient(135deg, #c7b4ff, #8f78ed); }
+.button:hover:not(:disabled), .icon-button:hover:not(:disabled) { filter: brightness(1.13); }
+.icon-button { color: #c9c5ed; border-color: #45466b; background: #252943; }
+.sidebar-divider, .editor-toolbar, .editor-statusbar { border-color: rgba(137, 143, 190, .2); }
+.nav-row { color: #b9bad4; }
+.nav-row > span:first-child, .nav-count { color: #a994ff; }
+.nav-row-active, .tool-button-active { color: #f0ebff; background: rgba(125, 100, 207, .24); border-color: rgba(155, 123, 255, .34); }
+.nav-row-muted, .tiny-count, .asset-count { color: #9296bb; }
+.asset-count { background: rgba(155, 123, 255, .17); }
+.canvas-wrap {
+  background-color: #111625;
+  background-image:
+    radial-gradient(rgba(113, 139, 181, .16) 1px, transparent 1px),
+    linear-gradient(145deg, rgba(44, 54, 84, .2), rgba(16, 21, 35, .15));
+  background-size: 22px 22px, 100% 100%;
+}
+.game-canvas canvas { image-rendering: pixelated; }
+.asset-card { color: #d0cde5; border-color: #3b3e5e; background: linear-gradient(150deg, #252943, #1b2035); }
+.asset-card-active { border-color: #a28bff; background: linear-gradient(145deg, #35315a, #242844); box-shadow: inset 0 0 0 1px rgba(191, 174, 255, .12), 0 6px 18px rgba(78, 62, 139, .15); }
+.asset-tip, .sidebar-note { border-color: #3c4563; background: linear-gradient(145deg, #242a43, #1a2033); }
+.asset-tip strong, .play-hud-copy strong { color: #d8ccff; }
+.asset-tip p, .sidebar-note p { color: #a9b2ce; }
+.world-card { border-color: #414765; background: #242943; }
+.world-card-preview { background: linear-gradient(160deg, #b6d98a 0 34%, #75b37c 35% 67%, #4d8292 68%); }
+.world-card-copy small, .asset-footer { color: #9199ba; }
+.active-dot { background: #55c8e8; box-shadow: 0 0 10px rgba(85,200,232,.75); }
+.play-hud-copy {
+  border-color: rgba(155, 123, 255, .48);
+  color: #f3f1ff;
+  background: rgba(17, 19, 34, .9);
+  box-shadow: 0 12px 35px rgba(4, 5, 17, .35);
+  backdrop-filter: blur(10px);
+}
+.play-hud-copy span { color: #e0e4f5; }
+.play-hud-copy small { color: #9fa9cb; }
+.play-touch-controls button { color: #f3f1ff; border-color: rgba(85, 200, 232, .45); background: rgba(29, 37, 62, .9); }
+.play-touch-controls button:active { background: #474078; }
+.editor-statusbar, .connection-state { color: #9eb4c7; }
+.connection-state i { background: #55c8e8; box-shadow: 0 0 8px rgba(85,200,232,.7); }
+@media (max-width: 620px) {
+  .app-shell { padding: 7px; }
+  .topbar { border-color: rgba(155, 123, 255, .25); }
+}
+
+
+/* Pixel chibi asset previews share the game's stepped hair, face and outfit language. */
+.preview-npc,
+.preview-mira, .preview-pip, .preview-mochi, .preview-lumi, .preview-fern, .preview-bram,
+.preview-nori, .preview-tofu, .preview-kiko, .preview-puddle, .preview-wisp, .preview-sunny,
+.preview-friend {
+  position: relative;
+  overflow: hidden;
+  image-rendering: pixelated;
+  background-color: #252c43;
+  background-image:
+    linear-gradient(rgba(155,123,255,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(85,200,232,.06) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+.preview-npc::before,
+.preview-mira::before, .preview-pip::before, .preview-mochi::before, .preview-lumi::before, .preview-fern::before, .preview-bram::before,
+.preview-nori::before, .preview-tofu::before, .preview-kiko::before, .preview-puddle::before, .preview-wisp::before, .preview-sunny::before,
+.preview-friend::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 16%;
+  width: 18px;
+  height: 18px;
+  transform: translateX(-50%);
+  background: var(--friend-skin, #f1c6a5);
+  box-shadow:
+    0 -5px 0 2px #343249,
+    -2px -5px 0 2px var(--friend-hair, #76508e),
+    3px -4px 0 2px var(--friend-hair, #76508e),
+    -7px -1px 0 0 var(--friend-hair, #76508e),
+    7px -2px 0 0 var(--friend-hair, #76508e),
+    -8px 7px 0 -1px var(--friend-hair, #76508e),
+    8px 6px 0 -1px var(--friend-hair, #76508e),
+    0 19px 0 4px var(--friend-outfit, #8b79c8),
+    -5px 18px 0 1px var(--friend-outfit, #8b79c8),
+    5px 18px 0 1px var(--friend-outfit, #8b79c8),
+    -4px 34px 0 -1px #40364d,
+    5px 34px 0 -1px #40364d;
+}
+.preview-npc::after,
+.preview-mira::after, .preview-pip::after, .preview-mochi::after, .preview-lumi::after, .preview-fern::after, .preview-bram::after,
+.preview-nori::after, .preview-tofu::after, .preview-kiko::after, .preview-puddle::after, .preview-wisp::after, .preview-sunny::after,
+.preview-friend::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 6px);
+  top: 42%;
+  width: 3px;
+  height: 4px;
+  background: #44364b;
+  box-shadow:
+    9px 0 0 #44364b,
+    1px 1px 0 0 #fff7ed,
+    10px 1px 0 0 #fff7ed,
+    -2px 7px 0 -1px #e995a2,
+    11px 7px 0 -1px #e995a2,
+    5px 10px 0 -1px var(--friend-trim, #f3d18a);
+}
+.preview-grass {
+  background-color: #86bd72;
+  background-image: linear-gradient(#b7dc91 2px, transparent 2px) 5px 8px / 11px 11px repeat,
+    linear-gradient(#5f9b62 2px, transparent 2px) 18px 18px / 9px 9px repeat;
+}
+.preview-water {
+  background-color: #69b8c5;
+  background-image: linear-gradient(#d4f4e8 2px, transparent 2px) 4px 8px / 23px 14px repeat,
+    linear-gradient(#397f91 1px, transparent 1px) 0 22px / 19px 8px repeat;
+}
+.preview-stone {
+  background-color: #aeb8bd;
+  background-image: linear-gradient(#e7eee6 3px, transparent 3px) 4px 6px / 16px 15px repeat,
+    linear-gradient(#718591 2px, transparent 2px) 15px 19px / 13px 11px repeat;
+}
+.preview-sand {
+  background-color: #e8cb8b;
+  background-image: linear-gradient(#ffedbd 2px, transparent 2px) 5px 8px / 16px 14px repeat,
+    linear-gradient(#c69d67 2px, transparent 2px) 21px 18px / 9px 10px repeat;
+}
+.preview-tree {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#684d3a 0 0) 50% 71% / 8px 20px no-repeat,
+    linear-gradient(#315c4d 0 0) 50% 37% / 34px 19px no-repeat,
+    linear-gradient(#4f8d61 0 0) 50% 29% / 25px 14px no-repeat,
+    linear-gradient(#75ae72 0 0) 43% 24% / 9px 5px no-repeat;
+}
+.preview-flower {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#486f53 0 0) 50% 64% / 3px 20px no-repeat,
+    linear-gradient(#e88fa9 0 0) 39% 35% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 59% 35% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 39% 52% / 9px 9px no-repeat,
+    linear-gradient(#e88fa9 0 0) 59% 52% / 9px 9px no-repeat,
+    linear-gradient(#ffd979 0 0) 50% 46% / 6px 6px no-repeat;
+}
+.preview-house {
+  background-color: #86bd72;
+  background-image:
+    linear-gradient(#7d594f 0 0) 50% 26% / 13px 4px no-repeat,
+    linear-gradient(#b96f66 0 0) 50% 35% / 26px 6px no-repeat,
+    linear-gradient(#b96f66 0 0) 50% 25% / 17px 5px no-repeat,
+    linear-gradient(#f0d9aa 0 0) 50% 67% / 23px 20px no-repeat,
+    linear-gradient(#7d594f 0 0) 50% 79% / 7px 11px no-repeat,
+    linear-gradient(#90c7d2 0 0) 34% 60% / 5px 6px no-repeat;
+}
+
+
+/* Nexus City pixel-art previews; keep the editor asset shelf consistent with Play Mode. */
+.asset-preview.preview-grass {
+  background-color:#78a856;
+  background-image:linear-gradient(90deg,rgba(65,112,61,.22) 2px,transparent 2px) 5px 9px/17px 15px repeat,
+    linear-gradient(#c9df91 2px,transparent 2px) 11px 6px/21px 19px repeat;
+}
+.asset-preview.preview-water {
+  background-color:#4d91a7;
+  background-image:linear-gradient(90deg,rgba(214,240,217,.55) 9px,transparent 9px) 5px 13px/25px 20px repeat,
+    linear-gradient(#34758b 1px,transparent 1px) 2px 26px/19px 12px repeat;
+}
+.asset-preview.preview-stone {
+  background-color:#65756e;
+  background-image:linear-gradient(#9aa697 12px,#7d8c80 12px 14px,transparent 14px) 2px 3px/20px 18px repeat,
+    linear-gradient(#c4c9ac 2px,transparent 2px) 4px 5px/18px 18px repeat;
+}
+.asset-preview.preview-sand {
+  background-color:#d6b16d;
+  background-image:linear-gradient(#f0d18d 2px,transparent 2px) 4px 8px/18px 17px repeat,
+    linear-gradient(#b9894d 2px,transparent 2px) 13px 20px/22px 14px repeat;
+}
+.asset-preview.preview-tree {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#795239 0 0) 50% 73%/7px 20px no-repeat,
+    linear-gradient(#315b3e 0 0) 50% 35%/37px 27px no-repeat,
+    linear-gradient(#568649 0 0) 50% 28%/29px 22px no-repeat,
+    linear-gradient(#a8c96b 0 0) 38% 22%/9px 5px no-repeat;
+}
+.asset-preview.preview-flower {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#477a45 0 0) 50% 63%/3px 22px no-repeat,
+    linear-gradient(#c76e82 0 0) 35% 35%/9px 8px no-repeat,
+    linear-gradient(#e4a45e 0 0) 50% 25%/9px 8px no-repeat,
+    linear-gradient(#8c6aa0 0 0) 65% 39%/9px 8px no-repeat,
+    linear-gradient(#f0d17b 0 0) 38% 38%/3px 3px no-repeat;
+}
+.asset-preview.preview-house {
+  border-radius:0;
+  background-color:#78a856;
+  background-image:linear-gradient(#6a4a3a 0 0) 50% 30%/45px 5px no-repeat,
+    linear-gradient(#965044 0 0) 50% 39%/41px 18px no-repeat,
+    linear-gradient(#c66c55 0 0) 39% 30%/18px 4px no-repeat,
+    linear-gradient(#e8d2a0 0 0) 50% 70%/32px 20px no-repeat,
+    linear-gradient(#523b34 0 0) 50% 78%/7px 13px no-repeat,
+    linear-gradient(#83b8bd 0 0) 32% 68%/7px 8px no-repeat;
+}
+.asset-preview.preview-portal {
+  border:2px solid #9b7bff;
+  border-radius:0;
+  background:linear-gradient(#b4a184 0 0) 50% 17%/27px 5px no-repeat,
+    linear-gradient(#b4a184 0 0) 25% 55%/5px 36px no-repeat,
+    linear-gradient(#b4a184 0 0) 75% 55%/5px 36px no-repeat,
+    linear-gradient(#493c7e 0 0) 50% 57%/23px 30px no-repeat,
+    linear-gradient(#6cbad2 0 0) 55% 57%/4px 21px no-repeat,
+    #17263d;
+  image-rendering:pixelated;
+}
+
+
+/* Direct Nexus City Preview: open the branch link as a playable game, not an editor demo. */
+html[data-preview-mode="city"],
+html[data-preview-mode="city"] body {
+  width:100%;
+  height:100%;
+  min-height:100%;
+  overflow:hidden;
+}
+html[data-preview-mode="city"] .app-shell {
+  width:100%;
+  height:100dvh;
+  min-height:100dvh;
+  padding:0;
+  gap:0;
+  overflow:hidden;
+}
+html[data-preview-mode="city"] .topbar {
+  position:absolute;
+  z-index:20;
+  top:12px;
+  left:12px;
+  right:12px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-height:46px;
+  padding:7px 12px;
+  border:1px solid rgba(155,123,255,.38);
+  border-radius:12px;
+  background:rgba(16,17,27,.72);
+  box-shadow:0 8px 30px rgba(5,7,18,.28);
+  backdrop-filter:blur(12px);
+}
+html[data-preview-mode="city"] .topbar .world-heading,
+html[data-preview-mode="city"] .topbar .world-actions {
+  display:none !important;
+}
+html[data-preview-mode="city"] .topbar .top-actions {
+  display:flex;
+  flex:0 0 auto;
+  margin:0 0 0 auto;
+}
+html[data-preview-mode="city"] .topbar .top-actions > *:not(#play-mode-button) {
+  display:none !important;
+}
+html[data-preview-mode="city"] .topbar #play-mode-button {
+  display:inline-flex !important;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  padding:0 13px;
+  border-color:rgba(155,123,255,.56);
+  color:#f3f1ff;
+  background:linear-gradient(135deg,#49366e,#245064);
+  pointer-events:auto;
+}
+html[data-preview-mode="city"] .workspace {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+  height:100%;
+  min-height:0;
+  flex:1;
+  gap:0;
+  padding:0;
+}
+html[data-preview-mode="city"] .world-sidebar,
+html[data-preview-mode="city"] .asset-sidebar,
+html[data-preview-mode="city"] .editor-toolbar,
+html[data-preview-mode="city"] .editor-statusbar,
+html[data-preview-mode="city"] .canvas-help {
+  display:none !important;
+}
+html[data-preview-mode="city"] .editor {
+  grid-column:1;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+html[data-preview-mode="city"] .canvas-wrap {
+  width:100%;
+  height:100%;
+  min-height:0 !important;
+  flex:1;
+}
+html[data-preview-mode="city"] .play-hud {
+  inset:0;
+  padding:76px 16px 16px;
+}
+html[data-preview-mode="city"] .play-hud-copy {
+  max-width:min(440px,calc(100vw - 32px));
+  max-height:min(56dvh,640px);
+  border-color:rgba(155,123,255,.48);
+  background:rgba(16,19,34,.86);
+  box-shadow:0 14px 36px rgba(4,5,17,.36);
+  backdrop-filter:blur(12px);
+}
+html[data-preview-mode="city"] .play-touch-controls {
+  filter:drop-shadow(0 5px 16px rgba(5,7,18,.4));
+}
+@media (max-width:620px) {
+  html[data-preview-mode="city"] .topbar {
+    top:7px;
+    left:7px;
+    right:7px;
+    min-height:40px;
+    padding:5px 8px;
+  }
+  html[data-preview-mode="city"] .brand {
+    min-width:0;
+  }
+  html[data-preview-mode="city"] .topbar #play-mode-button {
+    min-height:34px;
+    font-size:10px;
+  }
+  html[data-preview-mode="city"] .play-hud {
+    inset:0;
+    padding:58px 8px 8px;
+  }
+  html[data-preview-mode="city"] .play-hud-copy {
+    max-width:min(360px,calc(100vw - 16px));
+    max-height:40dvh;
+    padding:8px 9px;
+  }
+}
