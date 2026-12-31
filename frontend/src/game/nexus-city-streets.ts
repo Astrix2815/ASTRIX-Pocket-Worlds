@@ -40,12 +40,13 @@ export function applyNexusCityStreetPlan(
     if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = surface;
   };
 
-  // The two cross-town avenues have a three-cell carriageway. Side streets
-  // retain their narrower scale. Clip against actual footprints and waterways.
+  // Keep the two cross-town avenues to their authored one-cell carriageway.
+  // Their 2.5D edge treatment supplies visual width; widening the collision
+  // surface into adjacent cells erased the planted frontage strips and made
+  // entire blocks read as empty paved plazas.
   for (const route of NEXUS_CITY_SAND_ROUTES.slice(0, 2)) {
     for (const sample of sampleNexusCitySpline(route, 32)) {
-      const x = Math.round(sample.x), y = Math.round(sample.y);
-      for (const [dx, dy] of [[0,0], ...NEIGHBORS] as const) pave(x + dx, y + dy);
+      pave(Math.round(sample.x), Math.round(sample.y));
     }
   }
 
