@@ -11,8 +11,8 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
 
 /**
  * Reviewed source art already in the repository is loaded only for Nexus Play
- * Mode. The twenty assigned Magnific building cells are cropped to transparent
- * pixel textures; any failed crop safely falls back to its stable blueprint.
+ * Mode. The sixteen dedicated generated building sprites are cropped to transparent
+ * pixel textures; four former atlas-only buildings use distinct stable blueprints.
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
   {
@@ -121,7 +121,7 @@ export function getNexusCityBuildingDisplayScale(
   return Math.min(targetWidth/sourceWidth,targetHeight/sourceHeight)*NEXUS_CITY_BUILDING_DISPLAY_SCALE;
 }
 
-/** Reviewed Magnific source cells, cropped and palette-quantized when Nexus Play Mode starts. */
+/** Sixteen dedicated generated sprites, cropped and palette-quantized when Nexus Play Mode starts. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
   { id: 'city-building-cottage-01', atlasKey: 'nexus-city-generated-building-city-building-cottage-01', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-generated-building-city-building-greenhouse-02', quadrant: 0, cellIndex: 0, background: 'magenta' },
