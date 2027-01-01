@@ -1209,7 +1209,7 @@ export function drawCityFixture(
   centerX: number,
   centerY: number,
   identity = '',
-  atmosphere?: Pick<WorldAtmosphere, 'season' | 'dayPart' | 'weather'>
+  atmosphere?: Partial<Pick<WorldAtmosphere, 'season' | 'dayPart' | 'weather'>>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
