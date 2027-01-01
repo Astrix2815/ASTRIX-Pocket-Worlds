@@ -3,7 +3,7 @@
  * coordinates remain unchanged; only the presentation layer uses these values.
  */
 export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
-  actorHeightPx: 96,
+  actorHeightPx: 104,
   desktopCameraZoom: 1.2,
   mobileCameraZoom: 0.78,
   buildingFit: 0.92,
