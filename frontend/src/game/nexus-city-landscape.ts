@@ -236,5 +236,22 @@ export function getNexusCityLandscapeFixtures(
       occupied.push({x,y});
     }
   }
+  // Keep at least two readable street details in every district if future
+  // building or road edits consume one of the authored display positions.
+  const fallbackTypes:Readonly<Record<NexusCityDistrictId,readonly LobbyCityFixture['type'][]>>={
+    residential:['bench','planter'],commercial:['market-stall','lamp'],
+    creative:['sign','banner'],nature:['bench','planter'],
+    community:['lamp','flower-cart'],heartroot:['fountain','banner']
+  };
+  for(const district of Object.keys(fallbackTypes) as NexusCityDistrictId[]){
+    let placed=result.filter(item=>item.id.startsWith('city-streetscape-'+district+'-')).length;
+    for(let y=4;y<world.height-4&&placed<2;y++)for(let x=4;x<world.width-4&&placed<2;x++){
+      if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+      const type=fallbackTypes[district][placed]!;
+      result.push({id:'city-streetscape-'+district+'-fallback-'+x+'-'+y+'-'+type,type,x,y});
+      occupied.push({x,y});
+      placed++;
+    }
+  }
   return result;
 }
