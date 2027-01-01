@@ -5,12 +5,14 @@ import {
   NEXUS_BUILDING_SIGN_LABELS,
   drawNexusBuilding,
   getNexusBuildingBlueprint,
-  getNexusBuildingFrontageVariant
+  getNexusBuildingFrontageVariant,
+  NEXUS_BUILDING_ART_STYLE
 } from './nexus-building-art';
 import { drawWorldDecoration } from './world-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 import { NEXUS_CITY_DISTRICT_ACCENTS } from './nexus-city-ecosystem-artwork';
 import { NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 const EXPECTED_IDS = [
   'city-building-cottage-01',
@@ -57,6 +59,16 @@ function createGraphicsRecorder() {
 }
 
 describe('Nexus City authored architecture', () => {
+  it('derives building raster scale from the shared world contract',()=>{
+    expect(NEXUS_BUILDING_ART_STYLE).toEqual({
+      referenceFootprintCells:5,
+      navigationTilePx:NEXUS_CITY_VISUAL_SCALE.navigationTilePx,
+      pixelStep:NEXUS_CITY_VISUAL_SCALE.pixelSnapPx,
+      fit:NEXUS_CITY_VISUAL_SCALE.buildingFit
+    });
+    expect(NEXUS_BUILDING_ART_STYLE.navigationTilePx).toBe(32);
+    expect(NEXUS_BUILDING_ART_STYLE.pixelStep).toBe(2);
+  });
   it('resolves every secondary frontage to its canonical building footprint', () => {
     expect(NEXUS_SECONDARY_BUILDINGS).toHaveLength(38);
     for (const frontage of NEXUS_SECONDARY_BUILDINGS) {
