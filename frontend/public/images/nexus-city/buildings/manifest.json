@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "status": "16-generated-sprites-plus-4-hand-authored-code-blueprints",
+  "status": "13-generated-sprites-plus-7-hand-authored-code-blueprints",
   "sourceFormat": "png-and-jpeg",
   "recommendedMinimum": {
     "width": 1024,
@@ -96,17 +96,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/buildings/generated/city-building-market-hall-05.jpg",
-        "cellIndex": 0,
-        "layout": "1x1",
-        "background": "magenta"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-05",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Generated lettering has been removed from runtime. A deterministic ASTRIX 2px bitmap sign now renders the exact storefront name in-game; owner visual sign-off remains pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-market-workshop-06",
@@ -115,17 +110,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/buildings/generated/city-building-clockwork-workshop-06.jpg",
-        "cellIndex": 0,
-        "layout": "1x1",
-        "background": "magenta"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-06",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Generated lettering has been removed from runtime. A deterministic ASTRIX 2px bitmap sign now renders the exact storefront name in-game; owner visual sign-off remains pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-market-workshop-07",
@@ -134,17 +124,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/buildings/generated/city-building-village-bakery-07.jpg",
-        "cellIndex": 0,
-        "layout": "1x1",
-        "background": "magenta"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-07",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Generated lettering has been removed from runtime. A deterministic ASTRIX 2px bitmap sign now renders the exact storefront name in-game; owner visual sign-off remains pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-artisan-guild-08",
@@ -424,6 +409,6 @@
   "backgroundRemoval": "Border-connected magenta flood fill for 16 isolated generated sprites; adaptive border-connected warm-paper flood fill for four retained source-atlas cells; enclosed pale materials are preserved.",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": false,
-  "assetDelivery": "Sixteen individually generated sprites use unique 1x1 sources; four legacy atlas crops are no longer used at runtime and now render through distinct hand-authored Phaser blueprints. All 20 stable IDs retain their existing footprints, doors, interiors and save identities.",
+  "assetDelivery": "Thirteen dedicated generated building sprites plus seven distinct hand-authored Phaser blueprints. Three storefronts use deterministic pixel-lettered signs to avoid generated gibberish; all twenty stable identities preserve their footprint, entrance and interior.",
   "visualReviewNote": "Sixteen generated sprites retain their previous review status. Four legacy atlas crops were removed from runtime in favour of dedicated code-drawn silhouettes; desktop/mobile gameplay review remains required. Three storefront sign lettering issues remain flagged."
 }
