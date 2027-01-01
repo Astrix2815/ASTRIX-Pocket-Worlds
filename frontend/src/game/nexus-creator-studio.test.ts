@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNexusCreatorStudio as parseState, addNexusPhoto, createNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
+import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
 describe('Nexus Creator Studio', () => {
   it('creates a photo, album, short-clip storyboard and fashion lookbook', () => {
     let state = createNexusCreatorStudio();
