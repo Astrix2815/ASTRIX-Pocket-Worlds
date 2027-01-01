@@ -2732,13 +2732,11 @@ export class PlayScene extends Phaser.Scene {
       this.worldTerrainPathOverlay=overlay;
     }
 
-    // Opt-in Preview experiment: compare the existing 2px code-blueprint art with raster source crops.
-    const codeBlueprintBuildingExperiment = this.isNexusCityBlueprintBuildingExperiment();
-    if (codeBlueprintBuildingExperiment) {
-      document.documentElement.dataset.nexusCityBuildingRenderer = 'code-blueprint-visual-experiment';
-      document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage = '20/20';
-      document.documentElement.dataset.nexusCityBuildingRasterDisplayCoverage = '0/20';
-    }
+    // All city and estate houses now use the reviewed 2px code-blueprint renderer.
+    // Raster atlas crops remain archival references and are not a runtime dependency.
+    document.documentElement.dataset.nexusCityBuildingRenderer = 'code-blueprint';
+    document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage = '20/20';
+    document.documentElement.dataset.nexusCityBuildingRasterDisplayCoverage = '0/20';
     // Props and buildings use their projected ground anchors; art remains upright.
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
