@@ -13,8 +13,9 @@ describe('Nexus City greenway planting',()=>{
     expect(new Set(fixtures.map(p=>p.id)).size).toBe(fixtures.length);
     const groveTrees=fixtures.filter(p=>p.id.startsWith('city-grove-')&&p.type==='tree');
     const groveBenches=fixtures.filter(p=>p.id.startsWith('city-grove-')&&p.type==='bench');
-    expect(groveTrees.length).toBeGreaterThanOrEqual(20);
-    expect(groveBenches.length).toBeGreaterThanOrEqual(8);
+    expect(groveTrees.length).toBeGreaterThanOrEqual(24);
+    expect(groveBenches.length).toBeGreaterThanOrEqual(10);
+    expect(fixtures.filter(p=>p.id.startsWith('city-greenway-')).length).toBeGreaterThanOrEqual(45);
     expect([...new Set(groveTrees.map(p=>getNexusCityDistrict(p.x,p.y)))].sort()).toEqual(['commercial','community','creative','heartroot','nature','residential']);
     for (const p of fixtures) {
       expect(world.tiles[p.y]?.[p.x]).toBe('grass');
