@@ -24,6 +24,11 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   await expect(clip).toBeVisible({timeout: 25_000});
   await expect(clip).toHaveAttribute('src', /^blob:/);
   await expect.poll(() => clip.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0);
+  await expect(page.getByRole('link', { name: 'Download video' })).toBeVisible();
+  page.once('dialog', dialogEvent => dialogEvent.accept());
+  await page.getByRole('button', { name: 'Delete clip' }).click();
+  await expect(page.locator('.creator-clip-card')).toHaveCount(0);
+
 
   const photo=page.locator('.creator-photo-card').first();
   await expect(photo).toBeVisible();
