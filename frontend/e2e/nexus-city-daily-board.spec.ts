@@ -147,11 +147,11 @@ test('tracks distinct shop visits in the daily board and restores them after rel
   });
   await expect(mission.locator('.play-daily-board-progress')).toContainText('2/2');
   const lifeShops = page.locator('.play-life-progress-row').filter({ hasText: 'Visit 2 different shops' });
-  await expect(lifeShops.locator('.play-life-progress-value')).toHaveText('2 / 2');
+  await expect(lifeShops.locator('.play-life-progress-value')).toHaveText('Complete');
   await page.reload();
   await toggle.click();
   const restored = page.locator('.play-daily-board-card').filter({ hasText: 'Visit a couple of shops' });
   await expect(restored.locator('.play-daily-board-progress')).toContainText('2/2');
   const restoredLifeShops = page.locator('.play-life-progress-row').filter({ hasText: 'Visit 2 different shops' });
-  await expect(restoredLifeShops.locator('.play-life-progress-value')).toHaveText('2 / 2');
+  await expect(restoredLifeShops.locator('.play-life-progress-value')).toHaveText('Complete');
 });
