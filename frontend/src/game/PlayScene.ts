@@ -95,7 +95,7 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 // Native voxel actors are authored at 28px tall; source rigs use their shared
-// 116px foot pivot. Both resolve to the same 96px gameplay display height.
+// 116px foot pivot. Both resolve to the same 112px gameplay display height.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
@@ -109,7 +109,7 @@ function getNexusCityProceduralFixtureDisplayScale(type:string):number {
     case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
       return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
     case 'residential-house':
-      return 0.72;
+      return NEXUS_CITY_VISUAL_SCALE.buildingFit;
     case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
     case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
     case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':
@@ -2819,7 +2819,7 @@ export class PlayScene extends Phaser.Scene {
             this.cityTreeCanopyGraphics.set(fixture.id,canopy);
           }else if(fixture.type!=='world-tree'){
             // Larger secondary props keep the fixed city dressing readable
-            // beside the unified 72px resident scale, without moving anchors.
+            // beside the unified 112px resident scale, without moving anchors.
             const fixtureScale=getNexusCityProceduralFixtureDisplayScale(fixture.type);
             if(fixtureScale!==1){
               graphic.setPosition(point.x*(1-fixtureScale),point.y*(1-fixtureScale))
