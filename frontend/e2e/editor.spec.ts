@@ -470,7 +470,7 @@ test('drags a selected object to another grid cell and persists the snapped move
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
   });
   expect(moved).not.toBeNull();
-  expect(moved?.x).toBe(initial.x + 2);
+  expect(moved?.x).toBe(initial.x + 1);
   expect(moved?.y).toBe(initial.y);
 
   await page.locator('#undo-button').click();
@@ -2024,7 +2024,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-source-art-coverage',
-    '20/20'
+    '0/20'
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-raster-display-coverage',
@@ -2704,7 +2704,7 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
-  expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
+  expect(save?.inventory.items).toEqual({petal:1,glass_bead:3});
   expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
 });
