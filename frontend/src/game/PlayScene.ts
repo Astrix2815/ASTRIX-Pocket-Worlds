@@ -2768,10 +2768,9 @@ export class PlayScene extends Phaser.Scene {
         }
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
-          const spriteScale=fixture.type==='tree'?getNexusCityTreeFixtureDisplayScale(fixture.id)
-            :fixture.type==='bridge'||fixture.type==='waterfall'||fixture.type==='market-stall'||fixture.type==='flower-cart'
-              ?NEXUS_CITY_VISUAL_SCALE.fixtureLarge
-              :NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
+          const spriteScale=fixture.type==='tree'
+            ?getNexusCityTreeFixtureDisplayScale(fixture.id)
+            :getNexusCityFixtureDisplayScale(fixture.type);
           const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
             .setOrigin(0.5,1)
             .setScale(spriteScale)
