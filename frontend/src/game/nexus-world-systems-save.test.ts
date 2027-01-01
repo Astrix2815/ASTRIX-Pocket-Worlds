@@ -328,4 +328,59 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(migrated.worldseedJournal).toEqual(state.worldseedJournal);
   });
 
+
+  it('preserves the legacy photo activity identity and shop de-duplication across Player Save reloads', () => {
+    const save = createDefaultPlayerSave(new Date('2027-01-05T05:00:00.000Z'));
+    let progress = createNexusActivityProgress('2027-01-05', [
+      { id: 'daily-2027-01-05-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true },
+      { id: 'daily-2027-01-05-photo', activityId: 'photo', goal: 1 }
+    ]);
+    progress = recordNexusActivityAction(progress, {
+      actionId: 'shop:market-hall:first',
+      townDate: '2027-01-05',
+      activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01'
+    });
+    progress = recordNexusActivityAction(progress, {
+      actionId: 'legacy-photo:existing-action',
+      townDate: '2027-01-05',
+      activityId: 'photo'
+    });
+    save.worldSystems = { ...save.worldSystems, activityProgress: progress };
+
+    const restored = parsePlayerSave(serializePlayerSave(save));
+    const restoredProgress = restored.worldSystems.activityProgress!;
+    expect(restoredProgress.missions.find((mission) => mission.id === 'daily-2027-01-05-photo'))
+      .toMatchObject({ activityId: 'photo', progress: 1, completed: true });
+    expect(restoredProgress.missions.find((mission) => mission.id === 'daily-2027-01-05-shops'))
+      .toMatchObject({ activityId: 'browse-shops', progress: 1, countedTargetIds: ['city-building-market-hall-01'] });
+
+    const repeatedShop = recordNexusActivityAction(restoredProgress, {
+      actionId: 'shop:market-hall:after-reload',
+      townDate: '2027-01-05',
+      activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01'
+    });
+    expect(repeatedShop.missions.find((mission) => mission.id === 'daily-2027-01-05-shops')?.progress).toBe(1);
+
+    const secondShop = recordNexusActivityAction(repeatedShop, {
+      actionId: 'shop:general-store:after-reload',
+      townDate: '2027-01-05',
+      activityId: 'browse-shops',
+      targetId: 'city-building-general-store-03'
+    });
+    const finalSave = parsePlayerSave(serializePlayerSave({
+      ...restored,
+      worldSystems: { ...restored.worldSystems, activityProgress: secondShop }
+    }));
+    expect(finalSave.worldSystems.activityProgress?.missions.find((mission) => mission.id === 'daily-2027-01-05-shops'))
+      .toMatchObject({
+        progress: 2,
+        completed: true,
+        countedTargetIds: ['city-building-market-hall-01', 'city-building-general-store-03']
+      });
+    expect(finalSave.worldSystems.activityProgress?.missions.find((mission) => mission.id === 'daily-2027-01-05-photo')?.activityId)
+      .toBe('photo');
+  });
+
 });
