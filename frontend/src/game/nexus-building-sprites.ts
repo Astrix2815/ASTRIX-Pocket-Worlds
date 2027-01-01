@@ -16,11 +16,6 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
   {
-    key: 'nexus-city-magnific-buildings-grid',
-    file: '/images/nexus-city/source-atlases/magnific/buildings.jpg',
-    kind: 'buildings'
-  },
-  {
     key: 'nexus-city-generated-building-city-building-cottage-01',
     file: '/images/nexus-city/buildings/generated/city-building-cottage-01.jpg',
     kind: 'buildings'
