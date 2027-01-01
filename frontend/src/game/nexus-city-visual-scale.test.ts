@@ -3,10 +3,10 @@ import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 describe('Nexus City shared visual scale', () => {
   it('uses one actor height across native characters, source rigs and imported avatars', () => {
-    expect(NEXUS_CITY_VISUAL_SCALE.actorHeightPx).toBe(96);
-    expect(28 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28)).toBe(96);
-    expect(102 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 102)).toBe(96);
-    expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBe(96);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorHeightPx).toBe(112);
+    expect(28 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28)).toBe(112);
+    expect(102 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 102)).toBe(112);
+    expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBe(112);
   });
 
   it('keeps camera, buildings, fixtures, trees and elevation under one style contract', () => {
@@ -16,6 +16,7 @@ describe('Nexus City shared visual scale', () => {
     expect(NEXUS_CITY_VISUAL_SCALE.buildingFit).toBeLessThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.fixtureSmall).toBeGreaterThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.elevationStepPx).toBe(20);
-    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeLessThan(0.35);
+    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeGreaterThanOrEqual(0.7);
+    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeLessThan(0.75);
   });
 });
