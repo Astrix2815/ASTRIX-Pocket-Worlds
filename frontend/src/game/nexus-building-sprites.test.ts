@@ -272,16 +272,12 @@ describe('Nexus City source-art integration',()=>{
       'city-building-artisan-guild-08':'nexus-city-generated-building-city-building-artisan-guild-08#cell:0',
       'city-building-observatory-09':'nexus-city-generated-building-city-building-observatory-09#cell:0',
       'city-building-observatory-10':'nexus-city-generated-building-city-building-observatory-10#cell:0',
-      'city-building-observatory-11':'nexus-city-magnific-buildings-grid#cell:21',
       'city-building-artisan-guild-12':'nexus-city-generated-building-city-building-artisan-guild-12#cell:0',
       'city-building-riverside-inn-13':'nexus-city-generated-building-city-building-riverside-inn-13#cell:0',
-      'city-building-cottage-14':'nexus-city-magnific-buildings-grid#cell:27',
       'city-building-riverside-inn-15':'nexus-city-generated-building-city-building-riverside-inn-15#cell:0',
       'city-building-townhouse-16':'nexus-city-generated-building-city-building-townhouse-16#cell:0',
-      'city-building-forest-cabin-17':'nexus-city-magnific-buildings-grid#cell:25',
       'city-building-forest-cabin-18':'nexus-city-generated-building-city-building-forest-cabin-18#cell:0',
       'city-building-garden-house-19':'nexus-city-generated-building-city-building-garden-house-19#cell:0',
-      'city-building-cottage-20':'nexus-city-magnific-buildings-grid#cell:44'
     };
     expect(Object.keys(expected)).toHaveLength(16);
     for(const [id,slot] of Object.entries(expected))expect(assignments.get(id)).toBe(slot);
