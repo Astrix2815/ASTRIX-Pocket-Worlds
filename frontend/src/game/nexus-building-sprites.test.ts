@@ -283,7 +283,7 @@ describe('Nexus City source-art integration',()=>{
       'city-building-garden-house-19':'nexus-city-generated-building-city-building-garden-house-19#cell:0',
       'city-building-cottage-20':'nexus-city-magnific-buildings-grid#cell:44'
     };
-    expect(Object.keys(expected)).toHaveLength(20);
+    expect(Object.keys(expected)).toHaveLength(16);
     for(const [id,slot] of Object.entries(expected))expect(assignments.get(id)).toBe(slot);
   });
   it('reports sixteen raster sprites and four distinct code-drawn blueprint fallbacks',()=>{
