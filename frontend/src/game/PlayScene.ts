@@ -48,7 +48,7 @@ import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
 import { getNexusCityLandscapeFixtures } from './nexus-city-landscape';
 import type { LobbyCityFixture } from './multiverse-lobby';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
-import { drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoWorldBounds, getNexusCitySurfaceElevation, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
+import { canTraverseNexusIsoSlope, drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoWorldBounds, getNexusCitySurfaceElevation, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
 import { localizeNexusInteriorLayout, translateNexusCityCopy } from './nexus-city-localization';
@@ -795,13 +795,19 @@ export class PlayScene extends Phaser.Scene {
     const candidateCellX = Math.floor(nextX / TILE_SIZE);
     const candidateCellY = Math.floor(nextY / TILE_SIZE);
     if (candidateCellX !== currentCellX &&
-        (!isAvatarCellWalkable(this.world, { x: candidateCellX, y: currentCellY }) ||
+        (!this.canTraverseWorldCells(
+           {x:currentCellX,y:currentCellY},{x:candidateCellX,y:currentCellY}
+         ) ||
+         !isAvatarCellWalkable(this.world, { x: candidateCellX, y: currentCellY }) ||
          this.isNpcDestinationReserved({ x: candidateCellX, y: currentCellY }))) {
       nextX = this.runtimeX;
     }
     const resolvedCellX = Math.floor(nextX / TILE_SIZE);
     if (candidateCellY !== currentCellY &&
-        (!isAvatarCellWalkable(this.world, { x: resolvedCellX, y: candidateCellY }) ||
+        (!this.canTraverseWorldCells(
+           {x:resolvedCellX,y:currentCellY},{x:resolvedCellX,y:candidateCellY}
+         ) ||
+         !isAvatarCellWalkable(this.world, { x: resolvedCellX, y: candidateCellY }) ||
          this.isNpcDestinationReserved({ x: resolvedCellX, y: candidateCellY }))) {
       nextY = this.runtimeY;
     }
@@ -2405,6 +2411,16 @@ export class PlayScene extends Phaser.Scene {
 
   private getWorldRenderDepth(worldX: number, worldY: number): number {
     return this.usesNexusIsoProjection() ? nexusIsoDepth(worldX, worldY) : worldY;
+  }
+
+  private canTraverseWorldCells(from:AvatarPosition,to:AvatarPosition):boolean{
+    const fromElevation=getWorldTerrainElevationLevel(
+      from.x+0.5,from.y+0.5,this.world.tiles[from.y]?.[from.x],this.pendingNexusCityAssets
+    );
+    const toElevation=getWorldTerrainElevationLevel(
+      to.x+0.5,to.y+0.5,this.world.tiles[to.y]?.[to.x],this.pendingNexusCityAssets
+    );
+    return canTraverseNexusIsoSlope(fromElevation,toElevation);
   }
 
   private getDecorationGroundAnchor(decoration: WorldDocument['decorations'][number]): { x: number; y: number } {

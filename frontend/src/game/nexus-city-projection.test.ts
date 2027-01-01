@@ -2,6 +2,7 @@ import { getNexusCitySurfaceElevation } from './nexus-city-projection';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_2_5D_STYLE,
+  canTraverseNexusIsoSlope,
   NEXUS_ISO_BASE_GRASS_COLOR,
   drawNexusIsoBuildingFoundation,
   drawNexusIsoAmbientEffect,
@@ -37,6 +38,14 @@ describe('Nexus City soft-isometric projection', () => {
   it('uses the same 2.5D projection in gameplay and the world editor',()=>{
     expect(getWorldProjectionMode('play')).toBe('isometric');
     expect(getWorldProjectionMode('editor')).toBe('isometric');
+  });
+
+  it('blocks abrupt cliff steps while allowing gentle ramps and shallow banks',()=>{
+    expect(canTraverseNexusIsoSlope(0,0.5)).toBe(true);
+    expect(canTraverseNexusIsoSlope(0.25,0.75)).toBe(true);
+    expect(canTraverseNexusIsoSlope(0,1)).toBe(false);
+    expect(canTraverseNexusIsoSlope(1,0)).toBe(false);
+    expect(canTraverseNexusIsoSlope(Number.NaN,0)).toBe(false);
   });
 
   it('round-trips logical cells through the 64×32 projection at larger map dimensions',()=>{

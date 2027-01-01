@@ -211,6 +211,16 @@ export function nexusIsoToGrid(
 }
 
 /** Painter order follows the ground-plane diagonal, not sprite top Y. */
+/** Limit cell-to-cell height changes so actors cannot walk through a cliff face. */
+export function canTraverseNexusIsoSlope(
+  fromElevation:number,
+  toElevation:number,
+  maximumStep=0.55
+):boolean{
+  if(![fromElevation,toElevation,maximumStep].every(Number.isFinite)||maximumStep<0)return false;
+  return Math.abs(toElevation-fromElevation)<=maximumStep;
+}
+
 export function nexusIsoDepth(worldX: number, worldY: number): number {
   return snap(((worldX + worldY) / 32) * HALF_H);
 }

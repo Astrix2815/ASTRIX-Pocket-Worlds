@@ -8,6 +8,7 @@ import {
 } from '../core/world-avatar';
 import type { PlacedDecoration, WorldDocument } from '../core/world';
 import { isWorldCharacterId, type WorldCharacterId } from './world-characters';
+import { canTraverseNexusIsoSlope, getWorldTerrainElevationLevel } from './nexus-city-projection';
 
 const DIRECTIONS: readonly AvatarDirection[] = ['up', 'right', 'down', 'left'];
 const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
@@ -27,6 +28,17 @@ export const NPC_PLAYER_COMFORT_DISTANCE = 1;
 
 function manhattan(a: AvatarPosition, b: AvatarPosition): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+function canNpcTraverseTerrain(world:WorldDocument,from:AvatarPosition,to:AvatarPosition):boolean{
+  const cityStyle=world.id==='astrix-multiverse-lobby';
+  const fromElevation=getWorldTerrainElevationLevel(
+    from.x+0.5,from.y+0.5,world.tiles[from.y]?.[from.x],cityStyle
+  );
+  const toElevation=getWorldTerrainElevationLevel(
+    to.x+0.5,to.y+0.5,world.tiles[to.y]?.[to.x],cityStyle
+  );
+  return canTraverseNexusIsoSlope(fromElevation,toElevation);
 }
 
 function stableHash(value: string): number {
@@ -79,6 +91,7 @@ export function getNpcWanderDestination(
     if (candidate.x === player.x && candidate.y === player.y) continue;
     if (manhattan(candidate, home) > NPC_WANDER_RADIUS) continue;
     if (world.tiles[candidate.y]?.[candidate.x] === 'water') continue;
+    if (!canNpcTraverseTerrain(world,current,candidate)) continue;
     if (previousPosition && candidate.x === previousPosition.x && candidate.y === previousPosition.y) {
       reverseFallback = candidate;
       continue;
@@ -179,6 +192,7 @@ export function getNpcStepTowardTarget(
         const delta = DIRECTION_DELTAS[direction];
         const candidate = { x: position.x + delta.x, y: position.y + delta.y };
         if (!isAvatarCellWalkableInGrid(walkability, candidate)) continue;
+        if (!canNpcTraverseTerrain(world,position,candidate)) continue;
         if (candidate.x === player.x && candidate.y === player.y) continue;
         if (avoidReverse && node.index === startIndex && previousPosition &&
             candidate.x === previousPosition.x && candidate.y === previousPosition.y) continue;
