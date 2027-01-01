@@ -784,6 +784,34 @@ test("prevents non-participants and extra players from changing a co-op session"
   assert.equal(snapshot.participants.some((item) => item.playerId === "stranger"), true);
 });
 
+test("removes a co-op participant immediately when either account blocks them", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("block-coop-host", "lobby", "block-coop-room");
+  const guest = new FakeSocket("block-coop-guest", "lobby", "block-coop-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "block-coop-host-account");
+  await authenticate(room, guest, "block-coop-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "block-coop-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "block-coop-room" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
+
+  const guestAccountId = await createPublicPlayerAccountId("block-coop-guest-account");
+  await send(room, host, { type: "set-block-list", blockedAccountIds: [guestAccountId] });
+
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].accountId, await createPublicPlayerAccountId("block-coop-host-account"));
+  assert.equal(persisted.state, "waiting");
+  assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
+  await send(room, guest, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(guest, "error")?.code, "COOP_SESSION_NOT_FOUND");
+});
+
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner", "lobby", "invite-limit");
