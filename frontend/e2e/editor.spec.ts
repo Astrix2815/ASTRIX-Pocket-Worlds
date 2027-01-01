@@ -2027,8 +2027,6 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
     '20/20'
   );
   await expect(page.locator('html')).toHaveAttribute(
-  );
-  await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-raster-display-coverage',
     '0/20'
   );
