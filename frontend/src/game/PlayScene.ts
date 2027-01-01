@@ -2592,6 +2592,9 @@ export class PlayScene extends Phaser.Scene {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
     this.worldDecorationGraphics.delete(decoration.id);
+    const previousBlueprintArt = this.worldDecorationGraphics.get(decoration.id + ':art');
+    previousBlueprintArt?.destroy();
+    this.worldDecorationGraphics.delete(decoration.id + ':art');
     const previousImage = this.worldDecorationImages.get(decoration.id);
     previousImage?.destroy();
     this.worldDecorationImages.delete(decoration.id);
