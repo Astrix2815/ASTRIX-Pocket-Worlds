@@ -1209,7 +1209,7 @@ export function drawCityFixture(
   centerX: number,
   centerY: number,
   identity = '',
-  atmosphere?: Pick<WorldAtmosphere, 'season'>
+  atmosphere?: Pick<WorldAtmosphere, 'season' | 'dayPart' | 'weather'>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
@@ -1652,8 +1652,17 @@ export function drawCityFixture(
   }
 
   if (type === 'lamp') {
+    const lampGlow = atmosphere?.dayPart === 'night' ? 0.34
+      : atmosphere?.dayPart === 'evening' ? 0.27
+        : atmosphere?.dayPart === 'dawn' ? 0.16 : 0.1;
     oval(graphics, 0x344638, x + 1, y + 11, 25, 8, 0.2);
-    oval(graphics, 0xffd98f, x, y - 16, 28, 26, 0.1);
+    // Lanterns become practical light sources after sunset, with a restrained
+    // wet-stone reflection during drizzle and mist.
+    oval(graphics, 0xffd98f, x, y - 16, 28, 26, lampGlow);
+    if (atmosphere?.weather === 'drizzle' || atmosphere?.weather === 'misty') {
+      pixel(graphics, 0xe1af72, x - 12, y + 13, 10, 2, 0.28);
+      pixel(graphics, 0xf2d9ad, x + 4, y + 15, 8, 2, 0.22);
+    }
     rounded(graphics, 0x3e4d4d, x - 2, y - 8, 4, 24, 2);
     rounded(graphics, 0x8b9a87, x - 1, y - 7, 2, 19, 1);
     rounded(graphics, 0x4b4a4b, x - 8, y - 19, 16, 12, 4);
