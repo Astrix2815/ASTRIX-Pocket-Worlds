@@ -142,3 +142,19 @@ describe('Nexus activity mission progress', () => {
     expect(parseNexusActivityProgress(serializeNexusActivityProgress(rightFestival))).toEqual(rightFestival);
   });
 });
+
+
+describe('Nexus workshop daily activity compatibility', () => {
+  it('accepts workshop-production as a supported persisted daily mission', () => {
+    const state = createNexusActivityProgress('2027-01-01', [
+      { id: 'daily-workshop', activityId: 'workshop-production', goal: 1 }
+    ]);
+    const next = recordNexusActivityAction(state, {
+      actionId: 'workshop:2027-01-01:petal-bookmark',
+      townDate: '2027-01-01',
+      activityId: 'workshop-production',
+      targetId: 'petal-bookmark'
+    });
+    expect(next.missions[0]).toMatchObject({ progress: 1, completed: true });
+  });
+});
