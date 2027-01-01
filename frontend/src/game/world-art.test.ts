@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TREE_HERO_DISPLAY_SCALE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
