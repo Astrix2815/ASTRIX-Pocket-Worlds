@@ -797,7 +797,8 @@ const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
       actionPanels:[0,1,2,3,4,5],
       expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
       actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
-      actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.48,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+      expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.22,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055},
+      actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.38,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
     }
   ],
   npc_postmark: [
