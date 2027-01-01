@@ -31,6 +31,27 @@ import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldSeason } from './world-atmosphere';
 
 type EcosystemPalette = { shade:number; base:number; light:number; accent:number };
+
+/** Region signatures use only colours from the shared ASTRIX 32-colour palette. */
+export const NEXUS_CITY_DISTRICT_ACCENTS = Object.freeze({
+  'meadow-homes': 0xd8b454,
+  'market-street': 0xdb8a93,
+  'central-atrium': 0x9b7bff,
+  riverside: 0x65adb4,
+  'observatory-hill': 0x82b3bd,
+  'whispering-woods': 0x65518d
+} as const);
+
+export function getNexusCityDistrictAccent(identity:string):number|undefined {
+  const key=identity.toLowerCase();
+  if(key.includes('meadow'))return NEXUS_CITY_DISTRICT_ACCENTS['meadow-homes'];
+  if(key.includes('market'))return NEXUS_CITY_DISTRICT_ACCENTS['market-street'];
+  if(key.includes('atrium'))return NEXUS_CITY_DISTRICT_ACCENTS['central-atrium'];
+  if(key.includes('river')||key.includes('willow')||key.includes('pond'))return NEXUS_CITY_DISTRICT_ACCENTS.riverside;
+  if(key.includes('observatory')||key.includes('astral')||key.includes('starfall'))return NEXUS_CITY_DISTRICT_ACCENTS['observatory-hill'];
+  if(key.includes('woods')||key.includes('forest')||key.includes('whisper'))return NEXUS_CITY_DISTRICT_ACCENTS['whispering-woods'];
+  return undefined;
+}
 const ECOSYSTEM_PALETTES: Readonly<Record<string,EcosystemPalette>> = Object.freeze({
   fern:{shade:0x31563d,base:0x548b55,light:0xa7c978,accent:0xd8df9a},
   herb:{shade:0x465b3c,base:0x789b55,light:0xc0cf82,accent:0xd8a66b},
@@ -66,7 +87,11 @@ export function drawNexusEcosystemFixture(g:Phaser.GameObjects.Graphics,type:str
     : season==='spring'
       ? {shade:0x385a42,base:0x6fa85d,light:0xc3d98b,accent:0xe7a8b6}
       : {shade:0x31563d,base:0x548b55,light:0xa7c978,accent:0xd8df9a};
-  const seasonalPalette = season==='winter' ? p : seasonalBotanical ? seasonPalette : p;
+  const seasonalPaletteBase = season==='winter' ? p : seasonalBotanical ? seasonPalette : p;
+  const districtAccent = getNexusCityDistrictAccent(identity);
+  const seasonalPalette: EcosystemPalette = districtAccent===undefined
+    ? seasonalPaletteBase
+    : {...seasonalPaletteBase,accent:districtAccent};
   const shadow=0x293c32;
   const ground=()=>ecoOval(g,shadow,x+2,y+9,34,11,.28);
   if(['fern','herb-patch','wildflower-island','flower-bed','clover-patch','berry-bush','shrub','mushroom-cluster','reeds','cattails','mossy-stone','fallen-log','lily-pad'].includes(type)){
