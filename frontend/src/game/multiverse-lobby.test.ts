@@ -392,7 +392,7 @@ describe('Nexus City world template', () => {
     // so they enrich the scene without changing pathfinding or player/NPC collision.
     expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(5);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(7);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
     const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
     expect(allTreeFixtures).toHaveLength(24);
