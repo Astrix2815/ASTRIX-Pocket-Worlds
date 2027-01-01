@@ -110,13 +110,15 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
   try {
     const next = recordNexusActivityAction(current, { actionId, townDate: date, activityId, ...(targetId ? { targetId } : {}) });
     if (next === current) return;
-    state = next;
     const save = readPlayerSave(window.localStorage);
     const rewardResult = grantCompletedWorldLifeRewards(save.inventory, current.missions, next.missions);
     updatePlayerSave(window.localStorage, {
       inventory: rewardResult.inventory,
       worldSystems: { ...save.worldSystems, worldLifeProgress: next }
     });
+    // Publish in-memory progress only after the combined v8 save succeeds, so
+    // a quota or storage error can be retried without losing the completion reward.
+    state = next;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* A successful v8 write already contains the ledger. */ }
     render();
   } catch { /* Invalid event payloads never corrupt progress. */ }
