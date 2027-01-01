@@ -18,6 +18,13 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   await page.locator('#creator-memory-title').fill('Market morning');
   await page.locator('#creator-memory-caption').fill('A real screenshot from Nexus City.');
   await page.locator('#creator-save-memory').click();
+  await page.locator('#creator-clip-title').fill('A quiet city moment');
+  await page.locator('#creator-record-clip').click();
+  const clip=page.locator('.creator-clip-card video').first();
+  await expect(clip).toBeVisible({timeout: 25_000});
+  await expect(clip).toHaveAttribute('src', /^blob:/);
+  await expect.poll(() => clip.evaluate((video: HTMLVideoElement) => video.videoWidth)).toBeGreaterThan(0);
+
   const photo=page.locator('.creator-photo-card').first();
   await expect(photo).toBeVisible();
   await expect(photo.locator('img')).toHaveAttribute('src', /^blob:/);
