@@ -6,13 +6,13 @@ import {
 } from './world-clock-sync-queue';
 
 describe('online WorldClock action queue', () => {
-  it('preserves pause and resume transitions while coalescing redundant heartbeats', () => {
+  it('preserves pause and resume while coalescing an already in-flight heartbeat', () => {
     let queue: QueuedWorldClockSyncAction[] = [];
     queue = enqueueWorldClockSyncAction(queue, 'tick', 'pause');
     queue = enqueueWorldClockSyncAction(queue, 'tick', 'resume');
     queue = enqueueWorldClockSyncAction(queue, 'tick', 'tick');
     queue = enqueueWorldClockSyncAction(queue, 'tick', 'tick');
-    expect(queue.map((item) => item.action)).toEqual(['pause', 'resume', 'tick']);
+    expect(queue.map((item) => item.action)).toEqual(['pause', 'resume']);
   });
 
   it('does not queue a duplicate sleep while one is in flight or pending', () => {
