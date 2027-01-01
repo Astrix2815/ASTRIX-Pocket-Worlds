@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultInventory, addInventoryItem, INVENTORY_SLOT_CAPACITY, INVENTORY_STACK_LIMIT } from './inventory';
 import { createNexusActivityProgress, recordNexusActivityAction } from './nexus-activity-progress';
-import { grantCompletedWorldLifeRewards } from './nexus-world-life-rewards';
+import { grantCompletedNexusMissionRewards, grantCompletedWorldLifeRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
 
 const definitions = [{ id: 'daily-residents', activityId: 'greet-resident' as const, goal: 1 }];
 const complete = () => {
@@ -28,6 +28,28 @@ describe('Nexus world-life rewards', () => {
     const result = grantCompletedWorldLifeRewards(createDefaultInventory(), next.missions, next.missions);
     expect(result.inventory.items.petal).toBeUndefined();
     expect(result.granted).toEqual([]);
+  });
+
+
+  it('grants a daily-board material reward only on the first completion transition', () => {
+    const start = createNexusActivityProgress('2027-01-01', [
+      { id: 'daily-2027-01-01-districts', activityId: 'visit-districts', goal: 1, distinctTargets: true }
+    ]);
+    const next = recordNexusActivityAction(start, {
+      actionId: 'district:2027-01-01:meadow',
+      townDate: '2027-01-01',
+      activityId: 'visit-districts',
+      targetId: 'meadow-homes'
+    });
+    const granted = grantCompletedNexusMissionRewards(
+      createDefaultInventory(), start.missions, next.missions, NEXUS_DAILY_ACTIVITY_REWARDS
+    );
+    expect(granted.inventory.items.seed).toBe(1);
+    const duplicate = grantCompletedNexusMissionRewards(
+      granted.inventory, next.missions, next.missions, NEXUS_DAILY_ACTIVITY_REWARDS
+    );
+    expect(duplicate.inventory.items.seed).toBe(1);
+    expect(duplicate.granted).toEqual([]);
   });
 
   it('keeps the inventory bounded and reports a reward that cannot fit', () => {
