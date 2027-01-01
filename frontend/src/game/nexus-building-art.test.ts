@@ -113,16 +113,18 @@ describe('Nexus City authored architecture', () => {
 
   it('keeps every exterior on the shared 32-colour palette and two-pixel drawing grid',()=>{
     for(const blueprint of NEXUS_BUILDING_BLUEPRINTS){
-      const {graphics,calls}=createGraphicsRecorder();
-      drawNexusBuilding(graphics,320,320,blueprint.id);
-      const styles=calls.filter(call=>call.kind==='fill-style');
-      expect(styles.length,blueprint.id+' palette draw calls').toBeGreaterThan(100);
-      for(const style of styles){
-        expect(ASTRIX_PIXEL_PALETTE,blueprint.id+' colour '+style.args[0]).toContain(style.args[0]);
-      }
-      for(const rect of calls.filter(call=>call.kind==='rect')){
-        expect(rect.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),
-          blueprint.id+' 2px rectangle '+rect.args.join(',')).toBe(true);
+      for(const season of ['spring','summer','autumn','winter'] as const){
+        const {graphics,calls}=createGraphicsRecorder();
+        drawNexusBuilding(graphics,320,320,blueprint.id,{dayPart:'morning',weather:'sunny',season});
+        const styles=calls.filter(call=>call.kind==='fill-style');
+        expect(styles.length,blueprint.id+' '+season+' palette draw calls').toBeGreaterThan(100);
+        for(const style of styles){
+          expect(ASTRIX_PIXEL_PALETTE,blueprint.id+' '+season+' colour '+style.args[0]).toContain(style.args[0]);
+        }
+        for(const rect of calls.filter(call=>call.kind==='rect')){
+          expect(rect.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),
+            blueprint.id+' '+season+' 2px rectangle '+rect.args.join(',')).toBe(true);
+        }
       }
     }
   });
