@@ -39,6 +39,51 @@ describe('Nexus Creator Studio', () => {
     const state = createNexusCreatorStudio();
     expect(() => createNexusPhotoAlbum(state, { id: 'album-001', title: 'Empty', assetIds: ['missing-photo'], createdAt: '2027-01-01T10:00:00Z', visibility: 'private' })).toThrow();
   });
+  it('edits photo captions and privacy, and removes deleted photos from every album', () => {
+    let state = createNexusCreatorStudio();
+    const photo = (id: string, visibility: 'private' | 'friends' | 'public') => ({
+      id, worldId: 'nexus-city', sceneId: 'market-street', capturedAt: '2027-01-01T10:00:00Z',
+      poseId: 'wave-pose', outfitId: 'starlight-outfit', caption: 'Original', visibility
+    });
+    state = addNexusPhoto(state, photo('photo-edit-01', 'friends'));
+    state = addNexusPhoto(state, photo('photo-edit-02', 'public'));
+    state = createNexusPhotoAlbum(state, {
+      id: 'album-edit-01', title: 'Shared memories', assetIds: ['photo-edit-01', 'photo-edit-02'],
+      createdAt: '2027-01-01T10:01:00Z', visibility: 'public'
+    });
+    state = updateNexusPhoto(state, 'photo-edit-01', { caption: 'A lovely market afternoon', visibility: 'public' });
+    expect(state.photos.find(item => item.id === 'photo-edit-01')).toMatchObject({
+      caption: 'A lovely market afternoon', visibility: 'public'
+    });
+    state = updateNexusPhoto(state, 'photo-edit-01', { visibility: 'private' });
+    expect(getNexusPublicAlbumView(state, 'album-edit-01')?.photos.map(item => item.id)).toEqual(['photo-edit-02']);
+    state = deleteNexusPhoto(state, 'photo-edit-02');
+    expect(state.photos.map(item => item.id)).toEqual(['photo-edit-01']);
+    expect(state.albums[0]?.assetIds).toEqual(['photo-edit-01']);
+    expect(getNexusPublicAlbumView(state, 'album-edit-01')?.photos).toEqual([]);
+  });
+  it('reorders album photos and changes album visibility without leaking private photos', () => {
+    let state = createNexusCreatorStudio();
+    const makePhoto = (id: string, visibility: 'private' | 'friends' | 'public') => ({
+      id, worldId: 'nexus-city', sceneId: 'riverside', capturedAt: '2027-01-01T10:00:00Z',
+      poseId: 'wave-pose', outfitId: 'starlight-outfit', caption: id, visibility
+    });
+    state = addNexusPhoto(state, makePhoto('photo-order-01', 'public'));
+    state = addNexusPhoto(state, makePhoto('photo-order-02', 'private'));
+    state = addNexusPhoto(state, makePhoto('photo-order-03', 'friends'));
+    state = createNexusPhotoAlbum(state, {
+      id: 'album-order-01', title: 'River walk', assetIds: ['photo-order-01', 'photo-order-02', 'photo-order-03'],
+      createdAt: '2027-01-01T10:01:00Z', visibility: 'private'
+    });
+    state = reorderNexusPhotoAlbum(state, 'album-order-01', ['photo-order-03', 'photo-order-01', 'photo-order-02']);
+    expect(state.albums[0]?.assetIds).toEqual(['photo-order-03', 'photo-order-01', 'photo-order-02']);
+    expect(getNexusPublicAlbumView(state, 'album-order-01')).toBeNull();
+    state = updateNexusPhotoAlbumVisibility(state, 'album-order-01', 'public');
+    expect(getNexusPublicAlbumView(state, 'album-order-01')?.photos.map(item => item.id))
+      .toEqual(['photo-order-01']);
+    expect(() => reorderNexusPhotoAlbum(state, 'album-order-01', ['photo-order-01', 'photo-order-01', 'photo-order-03']))
+      .toThrow();
+  });
   it('bounds clip duration and rejects duplicate scene IDs', () => {
     const state = createNexusCreatorStudio();
     expect(() => createNexusClipStoryboard(state, { id: 'clip-001', title: 'Invalid', templateId: 'template-1', sceneIds: ['scene-1', 'scene-1'], soundCueIds: [], durationSeconds: 90, visibility: 'private', createdAt: '2027-01-01T10:00:00Z' })).toThrow();
