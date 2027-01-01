@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y,NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y,NEXUS_CITY_NATIVE_CHARACTER_SCALE,NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+
+const playSceneSource=readFileSync(new URL('./PlayScene.ts',import.meta.url),'utf8');
 
 describe('Nexus City shared visual scale', () => {
   it('uses one actor height across native characters, source rigs and imported avatars', () => {
@@ -7,6 +10,13 @@ describe('Nexus City shared visual scale', () => {
     expect(28 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28)).toBe(112);
     expect(102 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 102)).toBeCloseTo(112, 8);
     expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBeCloseTo(112, 8);
+  });
+
+  it('keeps NPC face overlays at the same normalized scale in every render/update path',()=>{
+    expect(playSceneSource).not.toContain('.setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)');
+    expect(playSceneSource).not.toContain('scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,');
+    expect(playSceneSource).toContain('setScale(this.getNpcActorEmotionDisplayScale())');
+    expect(playSceneSource).toContain('scale:this.getNpcActorEmotionDisplayScale()');
   });
 
   it('anchors every actor label and ground shadow to the same visible body height',()=>{

@@ -3078,7 +3078,7 @@ export class PlayScene extends Phaser.Scene {
           emotionImage.setTexture(textureKey)
             .setFrame(authoredEmotionFrame)
             .setOrigin(0.5,0)
-            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setScale(this.getNpcActorEmotionDisplayScale())
             .setPosition(0,this.getNpcActorEmotionAnchorY())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setVisible(true);
@@ -3516,7 +3516,7 @@ export class PlayScene extends Phaser.Scene {
     image.setFrame(frame)
       .setOrigin(0.5,0)
       .setPosition(0,this.getNpcActorEmotionAnchorY()+bob)
-      .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+      .setScale(this.getNpcActorEmotionDisplayScale())
       .setFlipX(npcArtFacesLeft(facing))
       .setVisible(frontalAction||frontFacing);
   }
@@ -3720,15 +3720,15 @@ export class PlayScene extends Phaser.Scene {
     if(emotion==='neutral'){
       if(image?.scene)this.tweens.killTweensOf(image);
       this.renderNpcCharacter(npcId);
-      image?.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      image?.setAlpha(1).setScale(this.getNpcActorEmotionDisplayScale());
       return;
     }
     if(frame!==undefined&&image?.scene){
       this.tweens.killTweensOf(image);
       this.renderNpcCharacter(npcId);
-      image.setFrame(frame).setAlpha(0.62).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE*0.9);
+      image.setFrame(frame).setAlpha(0.62).setScale(this.getNpcActorEmotionDisplayScale()*0.9);
       this.tweens.add({
-        targets:image,alpha:1,scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
+        targets:image,alpha:1,scale:this.getNpcActorEmotionDisplayScale(),
         duration:150,ease:'Quad.easeOut'
       });
     }else{
@@ -3746,7 +3746,7 @@ export class PlayScene extends Phaser.Scene {
       this.npcEmotionStates.set(npcId,routineEmotion);
       this.renderNpcCharacter(npcId);
       const face=this.npcEmotionImages.get(npcId);
-      if(face?.scene)face.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      if(face?.scene)face.setAlpha(1).setScale(this.getNpcActorEmotionDisplayScale());
     });
     this.npcEmotionTimers.set(npcId,timer);
   }
@@ -4017,10 +4017,10 @@ export class PlayScene extends Phaser.Scene {
       drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
       const label = this.add.text(0, NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y, player.displayName, {
         fontFamily: 'monospace',
-        fontSize: '8px',
+        fontSize: '9px',
         color: '#f7f3ff',
         backgroundColor: '#17192b',
-        padding: { x: 3, y: 2 },
+        padding: { x: 4, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [shadow, graphic, label]);
