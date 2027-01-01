@@ -4,7 +4,8 @@ import {
   NEXUS_BUILDING_BLUEPRINTS,
   NEXUS_BUILDING_SIGN_LABELS,
   drawNexusBuilding,
-  getNexusBuildingBlueprint
+  getNexusBuildingBlueprint,
+  getNexusBuildingFrontageVariant
 } from './nexus-building-art';
 import { drawWorldDecoration } from './world-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
@@ -117,6 +118,24 @@ describe('Nexus City authored architecture', () => {
       fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
     }
     expect(fingerprints.size).toBe(20);
+  });
+
+  it('gives all 38 enterable secondary frontages stable, distinct street-facing ornament variants',()=>{
+    const variants=NEXUS_SECONDARY_BUILDINGS.map(building=>getNexusBuildingFrontageVariant(building.id));
+    expect(variants).toHaveLength(38);
+    expect(variants).toEqual(NEXUS_SECONDARY_BUILDINGS.map(building=>getNexusBuildingFrontageVariant(building.id)));
+    expect(new Set(variants.map(item=>item.style)).size).toBe(8);
+    expect(new Set(variants.map(item=>item.accent)).size).toBe(5);
+    const fingerprints=new Set<string>();
+    for(const building of NEXUS_SECONDARY_BUILDINGS){
+      const {graphics,calls}=createGraphicsRecorder();
+      drawNexusBuilding(graphics,320,320,building.templateId,undefined,building.id);
+      const rects=calls.filter(call=>call.kind==='rect');
+      expect(rects.length,building.id).toBeGreaterThan(150);
+      for(const rect of rects)expect(rect.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),building.id).toBe(true);
+      fingerprints.add(calls.map(call=>call.kind+':'+call.args.join(',')).join('|'));
+    }
+    expect(fingerprints.size).toBeGreaterThanOrEqual(30);
   });
 
   it('keeps every exterior on the shared 32-colour palette and two-pixel drawing grid',()=>{

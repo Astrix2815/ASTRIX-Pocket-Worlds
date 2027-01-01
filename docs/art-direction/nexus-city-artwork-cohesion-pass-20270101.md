@@ -14,6 +14,7 @@ This pass tightens the shared presentation rules across all twenty building exte
 - NPC fallback crops now downsample with nearest-neighbour sampling before palette quantization, avoiding softened edges.
 - All twenty building exteriors now use distinct hand-authored Phaser blueprints on the shared 2px source grid and quantized ASTRIX palette. All sixteen generated building renders are archived references, not runtime art.
 - Six district-specific accent signatures now distinguish Meadow Homes, Market Street, Central Atrium, Riverside, Observatory Hill and Whispering Woods while staying inside the shared palette across seasonal fixture rendering.
+- All 38 enterable secondary street frontages now keep their existing architectural template, footprint, entrance and interior while receiving deterministic per-ID façade ornaments (planters, shutters, awnings, lanterns and window trim) on the same 2px palette-locked painter. Repeated template houses no longer render as exact clones.
 - The shared foot-anchored actor contract is enlarged from 104px to 110px, desktop camera zoom from 1.20 to 1.24 and mobile camera zoom from 0.78 to 0.82, with the 2.5D projection metadata kept in sync so residents and players read more clearly on narrow screens without changing logical movement cells or saved coordinates.
 
 ## What remains visibly incomplete

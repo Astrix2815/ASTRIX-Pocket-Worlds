@@ -697,12 +697,102 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
   }
 }
 
+/**
+ * Stable per-frontage ornament selection. Secondary houses intentionally reuse
+ * the twenty authored architectural families for collision/interior parity, but
+ * their street-facing trim must not look like repeated cloned buildings.
+ */
+export interface NexusBuildingFrontageVariant {
+  readonly style: number;
+  readonly accent: number;
+  readonly mirrored: boolean;
+}
+export function getNexusBuildingFrontageVariant(identity:string):NexusBuildingFrontageVariant {
+  let hash=2166136261;
+  for(let index=0;index<identity.length;index++){
+    hash^=identity.charCodeAt(index);
+    hash=Math.imul(hash,16777619);
+  }
+  const value=hash>>>0;
+  return Object.freeze({style:value%8,accent:(value>>>8)%5,mirrored:(value&0x10000)!==0});
+}
+function drawNexusBuildingFrontageVariant(p:Painter,c:Palette,identity:string):void {
+  const variant=getNexusBuildingFrontageVariant(identity);
+  const accent=[c.accent,c.metal,c.warm,c.glass,c.moss][variant.accent]!;
+  const side=variant.mirrored?1:-1;
+  // All ornaments stay on the lower facade band, use the same snapped painter,
+  // and leave the canonical entrance/roof silhouette untouched.
+  switch(variant.style){
+    case 0:
+      p.round(c.timberDark,side*48-8,-17,18,28,2);
+      p.round(accent,side*48-6,-14,14,18,2);
+      p.line(c.timberLight,2,side*48-2,-11,side*48-2,-1);
+      p.round(c.moss,side*53,12,22,9,2);
+      p.round(c.moss,side*53-3,8,8,7,3);
+      p.round(c.moss,side*53+4,7,9,8,3);
+      break;
+    case 1:
+      p.round(c.timberDark,side*37,-39,28,13,2);
+      p.round(c.timber,side*37,-37,24,9,2);
+      p.round(accent,side*37,-35,14,5,1);
+      p.line(c.metal,2,side*37,-26,side*37,-20);
+      p.round(c.warm,side*37,-19,6,6,3);
+      break;
+    case 2:
+      for(const offset of [-1,1]){
+        const x=side*offset*34;
+        p.round(c.timberDark,x,-24,9,25,1);
+        p.rect(accent,x,-22,5,19);
+        p.line(c.timberLight,2,x+2,-20,x+2,-5);
+      }
+      p.round(c.stone,side*45,13,27,7,2);
+      break;
+    case 3:
+      p.polygon(c.timber,[[side*10,-18],[side*48,-18],[side*54,-9],[side*15,-9]],c.timberDark);
+      for(let stripe=0;stripe<4;stripe++){
+        const x=side*(17+stripe*9);
+        p.line(accent,3,x,-17,x+2,-10);
+      }
+      p.line(c.timberDark,2,side*13,-8,side*51,-8);
+      break;
+    case 4:
+      p.round(c.timberDark,side*25,8,35,10,2);
+      p.round(c.moss,side*25,5,31,8,2);
+      for(let flower=0;flower<4;flower++){
+        p.round(flower%2?c.warm:accent,side*(13+flower*8),2,5,5,2);
+        p.rect(c.moss,side*(15+flower*8),7,2,5);
+      }
+      break;
+    case 5:
+      p.round(c.timberDark,side*53,-28,12,18,2);
+      p.round(c.metal,side*53,-26,8,13,2);
+      p.round(c.warm,side*53,-24,4,8,1);
+      p.line(c.timberDark,2,side*53,-29,side*53,-34);
+      p.round(c.stone,side*42,14,26,8,2);
+      break;
+    case 6:
+      p.round(c.stoneDark,side*48,8,30,12,2);
+      p.round(c.stoneLight,side*48,5,26,8,2);
+      p.round(accent,side*48,3,10,5,1);
+      p.line(c.timberDark,2,side*35,10,side*61,10);
+      break;
+    default:
+      p.round(c.timberDark,side*32,-31,18,25,2);
+      p.round(c.glass,side*32,-28,12,17,1);
+      p.line(accent,2,side*32,-26,side*32,-12);
+      p.round(c.warm,side*49,13,10,8,2);
+      p.round(c.moss,side*53,8,18,7,3);
+      break;
+  }
+}
+
 export function drawNexusBuilding(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
   centerY: number,
   identity: string,
-  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>,
+  frontageVariantId?: string
 ): void {
   const blueprint = getNexusBuildingBlueprint(identity);
   if (!blueprint) return;
@@ -731,6 +821,7 @@ export function drawNexusBuilding(
   const palette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
   const painter = createPainter(graphics, Math.round(centerX), Math.round(centerY), blueprint.footprint);
   drawFamily(painter, palette, blueprint.family, atmosphere);
+  if(frontageVariantId)drawNexusBuildingFrontageVariant(painter,palette,frontageVariantId);
 }
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {

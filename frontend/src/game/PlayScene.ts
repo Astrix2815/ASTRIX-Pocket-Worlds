@@ -2527,7 +2527,8 @@ export class PlayScene extends Phaser.Scene {
     // Resolve every canonical, secondary-frontage and player-estate identity
     // to its authored code blueprint so houses never fall back to the flat
     // generic world-decoration painter.
-    const identity = getNexusSecondaryBuilding(decoration.id)?.templateId
+    const secondaryBuilding = getNexusSecondaryBuilding(decoration.id);
+    const identity = secondaryBuilding?.templateId
       ?? getNexusEstateHouseTemplateId(decoration.id)
       ?? decoration.id;
     const origin = getNexusBuildingGridOrigin(decoration, footprint);
@@ -2549,7 +2550,7 @@ export class PlayScene extends Phaser.Scene {
     this.worldDecorationGraphics.set(decoration.id, foundation);
 
     const building = this.add.graphics();
-    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere);
+    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere, secondaryBuilding?.id);
     building.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
     this.worldDecorationGraphics.set(decoration.id + ':art', building);
     return true;
@@ -2557,7 +2558,8 @@ export class PlayScene extends Phaser.Scene {
 
   private drawNexusCityFixtureBuildingSprite(fixture: typeof NEXUS_CITY_FIXTURES[number]): boolean {
     if (fixture.type !== 'residential-house' || !fixture.buildingId) return false;
-    const identity = getNexusSecondaryBuilding(fixture.buildingId)?.templateId
+    const secondaryBuilding = getNexusSecondaryBuilding(fixture.buildingId);
+    const identity = secondaryBuilding?.templateId
       ?? getNexusEstateHouseTemplateId(fixture.buildingId)
       ?? fixture.buildingId;
     const footprint = getNexusBuildingFootprint(fixture.buildingId);
@@ -2582,7 +2584,7 @@ export class PlayScene extends Phaser.Scene {
     this.cityFixtureGraphics.set(fixture.id, foundation);
 
     const building = this.add.graphics();
-    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere);
+    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere, secondaryBuilding?.id);
     building.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
     this.cityFixtureGraphics.set(fixture.id + ':art', building);
     return true;
