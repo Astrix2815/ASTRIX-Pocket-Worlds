@@ -592,17 +592,6 @@ export function getNexusCityDecorationTextureKey(_type:string,_id:string):undefi
   return undefined;
 }
 
-function makeCrop(source:CanvasImageSource&{width:number;height:number},quadrant:0|1|2|3):HTMLCanvasElement|undefined{
-  const width=Math.floor(source.width/2),height=Math.floor(source.height/2);
-  const x=(quadrant%2)*width,y=Math.floor(quadrant/2)*height;
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
-  context.drawImage(source,x,y,width,height,0,0,width,height);
-  // Keep near-white architecture intact on PixAI; its clean paper stock is
-  // distinguishable from ivory stone by a much tighter border-only key.
-  removePixAiWhiteBorder(context,width,height);
-  return trimAlpha(canvas);
-}
 
 function registerModularComponentCrops(
   scene:Phaser.Scene,
