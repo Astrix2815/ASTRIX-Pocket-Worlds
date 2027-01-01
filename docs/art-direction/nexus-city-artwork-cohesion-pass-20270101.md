@@ -11,7 +11,7 @@ This pass tightens the shared presentation rules across the existing outdoor ter
 - All twenty procedural interior rooms quantize every painted material to the same palette.
 - Interior geometry snaps to the shared two-source-pixel cluster grid; image smoothing remains disabled.
 - NPC fallback crops now downsample with nearest-neighbour sampling before palette quantization, avoiding softened edges.
-- All twenty building exteriors now use distinct hand-authored Phaser blueprints on the shared 2px source grid and quantized ASTRIX palette. Generated building renders are archived references, not runtime art.
+- All twenty building exteriors now use distinct hand-authored Phaser blueprints on the shared 2px source grid and quantized ASTRIX palette. All sixteen generated building renders are archived references, not runtime art.
 
 ## What remains visibly incomplete
 
