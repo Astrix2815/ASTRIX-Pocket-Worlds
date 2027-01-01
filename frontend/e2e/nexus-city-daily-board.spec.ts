@@ -65,6 +65,13 @@ test('records a collected hidden-find material drop in the daily gathering missi
   await expect(mission.locator('.play-daily-board-progress')).toContainText('0/3');
 
   await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:nexus-world-action', {
+      detail: {
+        activityId: 'hidden-object-hunt',
+        targetId: 'hidden-find-01',
+        actionId: 'collect:hidden-find-01'
+      }
+    }));
     window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
       detail: {
         activityIds: ['gather-materials'],
@@ -74,9 +81,14 @@ test('records a collected hidden-find material drop in the daily gathering missi
     }));
   });
   await expect(mission.locator('.play-daily-board-progress')).toContainText('1/3');
+  const lifeMission = page.locator('.play-life-progress-row').filter({ hasText: 'Collect 3 different finds' });
+  await expect(lifeMission.locator('.play-life-progress-value')).toHaveText('1 / 3');
+  await expect(lifeMission.locator('progress')).toHaveAttribute('value', '1');
   await page.reload();
   await toggle.click();
   const restoredMission = page.locator('.play-daily-board-card').filter({ hasText: 'Gather a few materials' });
   await expect(restoredMission.locator('.play-daily-board-progress')).toContainText('1/3');
+  const restoredLifeMission = page.locator('.play-life-progress-row').filter({ hasText: 'Collect 3 different finds' });
+  await expect(restoredLifeMission.locator('.play-life-progress-value')).toHaveText('1 / 3');
 });
 
