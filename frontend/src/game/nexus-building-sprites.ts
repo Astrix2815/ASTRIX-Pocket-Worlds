@@ -139,16 +139,12 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-generated-building-city-building-artisan-guild-08', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-generated-building-city-building-observatory-09', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-generated-building-city-building-observatory-10', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-observatory-11', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 21 },
   { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-generated-building-city-building-artisan-guild-12', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-generated-building-city-building-riverside-inn-13', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-cottage-14', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 27 },
   { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-generated-building-city-building-riverside-inn-15', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-generated-building-city-building-townhouse-16', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-forest-cabin-17', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 25 },
   { id: 'city-building-forest-cabin-18', atlasKey: 'nexus-city-generated-building-city-building-forest-cabin-18', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-generated-building-city-building-garden-house-19', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-cottage-20', atlasKey: 'nexus-city-magnific-buildings-grid', quadrant: 0, cellIndex: 44 },
 ]);
 
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
