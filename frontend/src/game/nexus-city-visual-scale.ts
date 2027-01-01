@@ -1,9 +1,12 @@
 /**
  * One visual contract for Nexus City. Logical cell sizes and saved world
  * coordinates remain unchanged; only the presentation layer uses these values.
+ *
+ * Keep actors and landmarks readable at the same camera scale. In particular,
+ * Heartroot is a district landmark, not a small decorative prop.
  */
 export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
-  actorHeightPx: 96,
+  actorHeightPx: 112,
   desktopCameraZoom: 1.2,
   mobileCameraZoom: 0.78,
   buildingFit: 0.92,
@@ -12,6 +15,6 @@ export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
   fixtureSmall: 1.38,
   fixtureMedium: 1.28,
   fixtureLarge: 1.36,
-  heartroot: 0.30,
+  heartroot: 0.72,
   elevationStepPx: 20
 } as const);
