@@ -49,14 +49,16 @@ const NATIVE_FALLBACKS = new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
  */
 export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
   const positions = new Map(getNexusCityResidentPositions().map((resident) => [resident.id, resident]));
-  const sampleTimes = [
-    '2026-03-02T00:30:00.000Z',
-    '2026-03-02T02:30:00.000Z',
-    '2026-03-02T05:30:00.000Z',
-    '2026-03-02T08:30:00.000Z',
-    '2026-03-02T11:30:00.000Z',
-    '2026-03-02T15:00:00.000Z'
-  ].map((value) => new Date(value));
+  // Sample every weekday in all four seasons at the same local dayparts.
+  // Dates 2–8 avoid the four fixed town festivals so ordinary schedules remain
+  // observable; UTC values are offset from the town's canonical UTC+7 clock.
+  const sampleTimes = [3, 6, 9, 12].flatMap((month) =>
+    Array.from({ length: 7 }, (_, dayIndex) => dayIndex + 2).flatMap((day) =>
+      [6, 8, 10, 12, 15, 18, 20, 22].map((hour) =>
+        new Date(Date.UTC(2026, month - 1, day, hour - 7))
+      )
+    )
+  );
 
   const entries = NEXUS_CITY_RESIDENT_IDS.map((id): NexusNpcQualityEntry => {
     const position = positions.get(id);
