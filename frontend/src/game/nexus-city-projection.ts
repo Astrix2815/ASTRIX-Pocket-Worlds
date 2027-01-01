@@ -6,14 +6,14 @@ import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 /** Display projection only; saved data and navigation remain on the 32px grid. */
 export const NEXUS_2_5D_STYLE = Object.freeze({
   id: 'astrix-soft-isometric-2.5d',
-  navigationTilePx: 32,
-  tileWidth: 64,
-  tileHeight: 32,
-  pixelStep: 2,
+  navigationTilePx: NEXUS_CITY_VISUAL_SCALE.navigationTilePx,
+  tileWidth: NEXUS_CITY_VISUAL_SCALE.isoTileWidthPx,
+  tileHeight: NEXUS_CITY_VISUAL_SCALE.isoTileHeightPx,
+  pixelStep: NEXUS_CITY_VISUAL_SCALE.pixelSnapPx,
   elevationStepPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx,
-  maximumElevationLevels: 2,
-  foundationDepthPx: 16,
-  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 8, shadowOffsetY: 10 }),
+  maximumElevationLevels: NEXUS_CITY_VISUAL_SCALE.maximumElevationLevels,
+  foundationDepthPx: NEXUS_CITY_VISUAL_SCALE.foundationDepthPx,
+  lighting: Object.freeze({ direction: NEXUS_CITY_VISUAL_SCALE.lightDirection, shadowOffsetX: NEXUS_CITY_VISUAL_SCALE.shadowOffsetX, shadowOffsetY: NEXUS_CITY_VISUAL_SCALE.shadowOffsetY }),
   desktopZoom: NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom,
   mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
