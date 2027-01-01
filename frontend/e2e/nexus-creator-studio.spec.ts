@@ -21,7 +21,7 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   const photo=page.locator('.creator-photo-card').first();
   await expect(photo).toBeVisible();
   await expect(photo.locator('img')).toHaveAttribute('src', /^blob:/);
-  await expect(photo.locator('img')).toHaveJSProperty('complete', true);
+  await expect.poll(() => photo.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await photo.locator('.creator-photo-caption').fill('Edited market memory');
   await photo.locator('.creator-photo-audience').selectOption('public');
   await photo.getByRole('button', { name: 'Save changes' }).click();
@@ -30,9 +30,8 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   await expect(album).toBeVisible();
   await album.locator('select').selectOption('public');
   await expect(album.locator('select')).toHaveValue('public');
-  await photo.getByRole('button', { name: 'Delete' }).click();
   page.once('dialog', dialogEvent => dialogEvent.accept());
-  // If the browser asks for confirmation after the click, accept it above.
+  await photo.getByRole('button', { name: 'Delete' }).click();
   await expect(page.locator('.creator-photo-card')).toHaveCount(0);
   await expect(page.locator('.creator-album-card')).toHaveCount(0);
 });
