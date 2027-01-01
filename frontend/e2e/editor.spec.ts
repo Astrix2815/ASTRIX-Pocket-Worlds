@@ -457,7 +457,7 @@ test('drags a selected object to another grid cell and persists the snapped move
   await page.locator('[data-tool="select"]').click();
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX + 64, startY + 32, { steps: 5 });
+  await page.mouse.move(startX + 32, startY + 16, { steps: 5 });
   await page.mouse.up();
 
   const moved = await page.evaluate(() => {
