@@ -77,6 +77,8 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
+    expect(NEXUS_2_5D_STYLE.lighting).toEqual({direction:'upper-left',shadowOffsetX:6,shadowOffsetY:8});
+    expect(NEXUS_2_5D_STYLE.foundationDepthPx).toBe(16);
     expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
     expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.24);
