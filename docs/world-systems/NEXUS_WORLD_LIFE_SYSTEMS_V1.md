@@ -49,7 +49,7 @@ The Creator Gallery opens the Creator Studio. It currently supports:
 - Short-clip storyboard metadata.
 - Fashion lookbook metadata with outfit and pose IDs.
 
-This is a private metadata workspace stored in Player Save v8 and included in the existing explicit cloud upload/download flow. Legacy standalone Creator Studio records are imported when the v8 section is empty. A memory note is not an image file, a storyboard is not a rendered video, and there is no external social upload or public sharing. Actual image capture/asset storage and preview rendering remain future work.
+This is a private metadata workspace stored in Player Save v8 and included in the existing explicit cloud upload/download flow. Legacy standalone Creator Studio records are imported when the v8 section is empty. The live Phaser canvas can be captured as a real screenshot or an eight-second silent WebM clip; image and video blobs are stored locally in IndexedDB and previewed in the gallery. Clip storyboards remain editable plans, not rendered video projects. Media blobs do not join Player Save v8 cloud sync and are not uploaded or publicly shared. A clip's metadata may therefore sync without its local video file; that device shows it as a storyboard until the original media is available.
 
 ## Co-op activities
 
