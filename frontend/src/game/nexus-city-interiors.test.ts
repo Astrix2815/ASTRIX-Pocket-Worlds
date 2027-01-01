@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -46,6 +47,26 @@ describe('Nexus City walkable building interiors',()=>{
     expect(layouts.every(Boolean)).toBe(true);
     expect(new Set(layouts.map(layout=>layout!.buildingId)).size).toBe(20);
     expect(new Set(layouts.map(layout=>layout!.kind)).size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('provides distinct, reachable interiors for every secondary street frontage',()=>{
+    expect(NEXUS_CITY_FRONTAGES).toHaveLength(38);
+    const layouts=NEXUS_CITY_FRONTAGES.map(front=>getNexusInteriorLayout(front.id));
+    expect(layouts.every(Boolean)).toBe(true);
+    expect(new Set(layouts.map(layout=>layout!.buildingId)).size).toBe(38);
+    expect(new Set(layouts.map(layout=>layout!.title)).size).toBe(38);
+    for(const layout of layouts){
+      expect(layout!.spawn).toEqual({x:128,y:144});
+      expect(reachable(layout!.buildingId,layout!.exit),layout!.buildingId+' exit').toBe(true);
+      for(const interaction of layout!.interactions){
+        const accessible=DIRECTIONS.some(direction=>{
+          const next=moveNexusInteriorPosition(interaction.position,direction,layout!);
+          return key(next)!==key(interaction.position)&&reachable(layout!.buildingId,next);
+        });
+        expect(reachable(layout!.buildingId,interaction.position)||accessible,
+          layout!.buildingId+' interaction '+interaction.id).toBe(true);
+      }
+    }
   });
 
   it('uses the authored proper name for every building interior',()=>{
