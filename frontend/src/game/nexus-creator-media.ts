@@ -16,7 +16,7 @@ function openDatabase():Promise<IDBDatabase>{
   return pending;
 }
 export async function saveNexusCreatorMediaBlob(photoId:string,blob:Blob):Promise<void>{
-  if(!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photoId)||!(blob instanceof Blob)||blob.size<1||blob.size>12*1024*1024)throw new TypeError('Invalid Creator Studio image.');
+  if(!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photoId)||!(blob instanceof Blob)||blob.size<1||blob.size>12*1024*1024)throw new TypeError('Invalid Creator Studio media.');
   const db=await openDatabase();
   await new Promise<void>((resolve,reject)=>{
     const transaction=db.transaction(STORE_NAME,'readwrite');
