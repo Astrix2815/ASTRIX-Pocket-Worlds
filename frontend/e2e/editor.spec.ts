@@ -2015,24 +2015,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
-  // The current city renderer deliberately uses original 2px pixel-art
-  // building blueprints; raster display is disabled in this experiment.
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-renderer',
-    'code-blueprint-visual-experiment'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-code-blueprint-coverage',
-    '20/20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-raster-display-coverage',
-    '0/20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-secondary-house-raster-art',
-    '0/38'
-  );
+  // The outdoor-art mode contract below verifies the default city renderer.
   // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
   // request must succeed; this also prevents CI from passing with missing art.
   expect(atlasResponses).toHaveLength(3);
