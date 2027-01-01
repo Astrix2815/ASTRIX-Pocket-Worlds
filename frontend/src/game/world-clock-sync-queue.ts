@@ -12,6 +12,8 @@ export function enqueueWorldClockSyncAction(
   action: WorldClockSyncAction,
   allowDuringShutdown = false
 ): QueuedWorldClockSyncAction[] {
+  // Repeating the current visibility state adds no new server transition.
+  if ((action === 'pause' || action === 'resume') && inFlightAction === action) return [...queue];
   // A single later heartbeat is enough to catch up with server time.
   if (action === 'tick' && (inFlightAction === 'tick' || queue.some((item) => item.action === 'tick'))) {
     return [...queue];
