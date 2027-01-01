@@ -815,7 +815,6 @@ function drawNexusBuildingStreetFinish(
     p.line(c.water, 1, -38, 33, -24, 33, 0.42);
   }
 }
-}
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {
   const templateId = getNexusEstateHouseTemplateId(identity) ?? identity;
