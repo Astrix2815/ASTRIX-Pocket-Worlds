@@ -28,6 +28,7 @@ export const NEXUS_DAILY_ACTIVITY_REWARDS: Readonly<Record<string, NexusWorldLif
   'browse-shops': { itemId: 'thread', amount: 1 },
   'dance': { itemId: 'petal', amount: 1 },
   'tend-garden': { itemId: 'seed', amount: 1 },
+  'workshop-production': { itemId: 'thread', amount: 1 },
   'celebrate-birthday': { itemId: 'petal', amount: 2 },
   'attend-festival': { itemId: 'glass_bead', amount: 2 },
   // Retain legacy world-life activity aliases already present in saved mission definitions.
