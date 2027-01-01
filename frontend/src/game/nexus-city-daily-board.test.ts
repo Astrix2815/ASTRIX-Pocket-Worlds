@@ -70,6 +70,19 @@ describe('Nexus City daily activity suggestions', () => {
     expect(board!.activities.some((item) => String(item.activityId) === 'photo')).toBe(false);
   });
 
+  it('rotates a workshop-production objective that the gameplay action can complete', () => {
+    const boards = Array.from({ length: 30 }, (_, index) => {
+      const date = new Date(Date.UTC(2027, 0, 1 + index, 8, 0)).toISOString().slice(0, 10);
+      return getNexusCityDailyActivityBoard(createWorldClockAtTownDate(date), 'vi');
+    });
+    const board = boards.find((candidate) => candidate.activities.some((item) => item.activityId === 'workshop-production'));
+    expect(board).toBeDefined();
+    const activity = board!.activities.find((item) => item.activityId === 'workshop-production');
+    expect(activity).toMatchObject({ category: 'cozy', goal: 1 });
+    expect(activity?.title).toBe('Chế tạo tại xưởng');
+    expect(activity?.description).toContain('Chế tạo một món đồ');
+  });
+
   it('adds birthday and festival suggestions only when those events exist on the town date', () => {
     const birthdayBoard = getNexusCityDailyActivityBoard(
       createWorldClockAtTownDate('2026-01-11', 12, 0),
