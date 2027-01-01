@@ -32,7 +32,12 @@ export function getNexusCityLandscapeFixtures(
     [4,61],[23,48],[30,62],[35,80],          // additional residential greenways
     [42,20],[78,28],[58,40],[76,38],         // market pocket gardens
     [84,64],[114,64],[88,80],[110,78],       // observatory terraces
-    [39,78],[80,80],[43,86],[76,88]          // civic and river approaches
+    [39,78],[80,80],[43,86],[76,88],         // civic and river approaches
+    [10,43],[24,43],[34,49],[6,80],            // meadow-to-river transitions
+    [45,12],[70,12],[47,31],[74,34],           // market side courts
+    [85,14],[112,22],[115,38],[83,42],         // observatory approach gardens
+    [42,96],[70,96],[34,100],[8,108],          // riverside pocket gardens
+    [84,91],[108,86],[114,112],[78,108]        // woodland edge clearings
   ];
   // Small public groves give the broad greenway parcels a clear use. Trees
   // occupy grass clearings and benches sit beside them, away from doorsteps.
