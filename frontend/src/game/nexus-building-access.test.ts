@@ -1,3 +1,6 @@
+import { ESTATE_PLOTS, HOUSE_STYLES } from './estate';
+import { getNexusBuildingFootprint } from './nexus-building-art';
+import { getNexusEstateHouseIdentity } from './nexus-building-identity';
 import { NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
 import { getNexusBuildingBlueprint } from './nexus-building-art';
 import { getNexusCityInteriorTextureKey } from './nexus-building-sprites';
@@ -133,4 +136,43 @@ describe('Nexus City building access', () => {
       }
     }
   });
+
+  it('gives every player-built home a stable template, entrance, reviewed art and enterable room', () => {
+    for (const plot of ESTATE_PLOTS) {
+      for (const style of HOUSE_STYLES) {
+        const buildingId = 'estate-house-' + style + '-' + plot.id;
+        const identity = getNexusEstateHouseIdentity(buildingId);
+        expect(identity, buildingId + ' identity').toMatchObject({ style, plotId: plot.id });
+        const template = getNexusBuildingBlueprint(identity!.templateId)!;
+        expect(getNexusBuildingFootprint(buildingId), buildingId + ' footprint').toEqual(template.footprint);
+        expect(getNexusCityInteriorTextureKey(buildingId), buildingId + ' room art')
+          .toBe(getNexusCityInteriorTextureKey(identity!.templateId));
+        const layout = getNexusInteriorLayout(buildingId);
+        expect(layout, buildingId + ' interior').toMatchObject({
+          buildingId,
+          title: identity!.title,
+          kind: getNexusInteriorLayout(identity!.templateId)?.kind
+        });
+        expect(layout!.interactions.length, buildingId + ' interactions').toBeGreaterThan(0);
+        expect(getNexusInteriorLayout('estate-house-unknown-' + plot.id)).toBeUndefined();
+
+        const world = createMultiverseLobbyWorld();
+        world.decorations = world.decorations.filter(item => item.id !== plot.id);
+        world.decorations.push({
+          id: buildingId, type: 'house', x: plot.x, y: plot.y,
+          rotation: 0, scale: 1, locked: true
+        });
+        const grid = createAvatarWalkabilityGrid(world);
+        const door = getNexusBuildingDoorstepCandidates(
+          { id: buildingId, x: plot.x, y: plot.y }, template.footprint
+        ).find(point => isAvatarCellWalkableInGrid(grid, point));
+        expect(door, buildingId + ' has a walkable front door').toBeDefined();
+        expect(getNexusBuildingDoorDistance(
+          door!, { id: buildingId, x: plot.x, y: plot.y },
+          point => isAvatarCellWalkableInGrid(grid, point)
+        ), buildingId + ' door distance').toBe(0);
+      }
+    }
+  });
+
 });
