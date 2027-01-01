@@ -846,6 +846,27 @@ test("preserves a guest's co-op readiness and contributions across a transient d
   assert.equal(restored.objectives[0].selfContributed, false);
 });
 
+test("removes a co-op guest after an explicit lobby leave while preserving transient reconnects", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("explicit-leave-host", "lobby", "coop-explicit-guest-leave");
+  const guest = new FakeSocket("explicit-leave-guest", "lobby", "coop-explicit-guest-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "explicit-leave-host-account");
+  await authenticate(room, guest, "explicit-leave-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-guest-leave" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-guest-leave" });
+  await send(room, host, { type: "coop-create", activityId: "photo-expedition" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, guest, { type: "leave" });
+
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].accountId, "explicit-leave-host-account");
+  assert.equal(lastMessage(guest, "left")?.type, "left");
+  assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
+});
+
 test("restores a persisted co-op session after the room instance restarts and the host reconnects", async () => {
   const { room, state } = createRoom();
   const host = new FakeSocket("host-before-restart", "lobby", "coop-reconnect-room");
