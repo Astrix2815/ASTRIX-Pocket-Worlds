@@ -31,6 +31,18 @@ const GATEWAYS=[
 ] as const;
 
 describe('Nexus City six-language localization',()=>{
+  it('translates Worldseed craft recipe titles in every production language',()=>{
+    const titles=['Lumen bookmark','Moonlight lantern','Aurora garden stool','Resonance chime','Echo bookmark'];
+    for(const language of APP_LANGUAGES){
+      for(const title of titles){
+        const translated=translateNexusCityCopy(title,language);
+        expect(translated.length).toBeGreaterThan(0);
+        if(language!=='en')expect(translated).not.toBe(title);
+      }
+    }
+  });
+
+
   it('provides an explicit translation for every registered city copy key in all six locales',()=>{
     expect(NEXUS_CITY_LOCALIZATION_KEYS.length).toBeGreaterThan(100);
     for(const language of APP_LANGUAGES.filter(value=>value!=='en')){

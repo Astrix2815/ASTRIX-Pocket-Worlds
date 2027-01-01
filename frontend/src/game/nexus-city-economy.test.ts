@@ -229,8 +229,8 @@ describe('Nexus City daily interior economy',()=>{
       NEXUS_CITY_CRAFT_STATION.interactionId,
       supplied,2400,'en',NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
     );
-    expect(NEXUS_CITY_CRAFT_RECIPES).toHaveLength(4);
-    expect(offers).toHaveLength(4);
+    expect(NEXUS_CITY_CRAFT_RECIPES).toHaveLength(9);
+    expect(offers).toHaveLength(9);
     expect(offers[0]).toMatchObject({id:'craft-petal-bookmark',enabled:true});
     expect(offers[0]?.label).toContain('Petal bookmark');
     expect(offers.slice(1).every(offer=>!offer.enabled)).toBe(true);
@@ -252,8 +252,42 @@ describe('Nexus City daily interior economy',()=>{
         NEXUS_CITY_CRAFT_STATION.interactionId,
         state,2400,language,NOW,createDefaultFarmState(),createDefaultNexusSkillProgress()
       );
-      expect(localized).toHaveLength(4);
+      expect(localized).toHaveLength(9);
       expect(localized.every(offer=>offer.label.length>0&&offer.description.length>0)).toBe(true);
+    }
+  });
+
+  it('offers and crafts Worldseed materials through the Artisan Guild recipes',()=>{
+    const recipes=NEXUS_CITY_CRAFT_RECIPES.filter(recipe=>[
+      'lumen-bookmark','moonlight-lantern','aurora-stool','resonance-chime','echo-bookmark'
+    ].includes(recipe.id));
+    expect(recipes).toHaveLength(5);
+    const defaultSkills=createDefaultNexusSkillProgress();
+    const levelEight={...defaultSkills,xp:{...defaultSkills.xp,crafting:10000}};
+    for(const recipe of recipes){
+      let inventory=createDefaultInventory();
+      for(const [itemId,amount] of Object.entries(recipe.requirements)){
+        inventory=addInventoryItem(inventory,itemId as never,amount??0).inventory;
+      }
+      const result=applyNexusCityEconomyAction(
+        createDefaultEstateState(),inventory,
+        {action:'city-craft',buildingId:NEXUS_CITY_CRAFT_STATION.buildingId,
+          interactionId:NEXUS_CITY_CRAFT_STATION.interactionId,recipeId:recipe.id},
+        NOW,createDefaultFarmState(),levelEight
+      );
+      expect(result.ok,recipe.id).toBe(true);
+      expect(result.inventory.items[recipe.outputItemId]).toBe(1);
+    }
+    for(const language of APP_LANGUAGES){
+      const offers=getNexusCityEconomyOffers(
+        NEXUS_CITY_CRAFT_STATION.buildingId,NEXUS_CITY_CRAFT_STATION.interactionId,
+        createDefaultInventory(),2400,language,NOW,createDefaultFarmState(),levelEight
+      );
+      for(const id of ['craft-lumen-bookmark','craft-moonlight-lantern','craft-aurora-stool','craft-resonance-chime','craft-echo-bookmark']){
+        const offer=offers.find(item=>item.id===id);
+        expect(offer?.label.length).toBeGreaterThan(0);
+        expect(offer?.description.length).toBeGreaterThan(0);
+      }
     }
   });
 

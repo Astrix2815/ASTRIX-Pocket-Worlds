@@ -225,7 +225,12 @@ export const NEXUS_CITY_CRAFT_RECIPES:readonly NexusCityCraftRecipe[]=Object.fre
   {id:'petal-bookmark',title:'Petal bookmark',minCraftingLevel:0,requirements:{petal:2,thread:1},outputItemId:'petal_bookmark',xp:20},
   {id:'woven-lantern',title:'Woven lantern',minCraftingLevel:2,requirements:{wood:2,thread:2,glass_bead:1},outputItemId:'woven_lantern',xp:30},
   {id:'garden-stool',title:'Garden stool',minCraftingLevel:4,requirements:{wood:4,leaf:2,thread:1},outputItemId:'garden_stool',xp:40},
-  {id:'starwind-chime',title:'Starwind chime',minCraftingLevel:6,requirements:{glass_bead:2,thread:2,petal:1},outputItemId:'starwind_chime',xp:50}
+  {id:'starwind-chime',title:'Starwind chime',minCraftingLevel:6,requirements:{glass_bead:2,thread:2,petal:1},outputItemId:'starwind_chime',xp:50},
+  {id:'lumen-bookmark',title:'Lumen bookmark',minCraftingLevel:0,requirements:{'lumen-petal':1,thread:1},outputItemId:'petal_bookmark',xp:20},
+  {id:'moonlight-lantern',title:'Moonlight lantern',minCraftingLevel:2,requirements:{'moon-bloom':1,wood:1,glass_bead:1},outputItemId:'woven_lantern',xp:30},
+  {id:'aurora-stool',title:'Aurora garden stool',minCraftingLevel:4,requirements:{'aurora-pollen':1,wood:3,leaf:1},outputItemId:'garden_stool',xp:40},
+  {id:'resonance-chime',title:'Resonance chime',minCraftingLevel:6,requirements:{'resonance-shard':1,stardust:1,thread:1},outputItemId:'starwind_chime',xp:50},
+  {id:'echo-bookmark',title:'Echo bookmark',minCraftingLevel:8,requirements:{'echo-seed':1,'lumen-petal':1,thread:1},outputItemId:'petal_bookmark',xp:60}
 ]);
 
 export const NEXUS_CITY_CRAFT_GOODS = Object.freeze([
