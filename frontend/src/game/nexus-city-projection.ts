@@ -68,12 +68,12 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    case 'meadow-homes': return (seed&15)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&15)===11?'market-leaf':undefined;
-    case 'central-atrium': return (seed&15)===3?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&15)===13?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&3)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&7)===1?'woods-moss':undefined;
+    case 'meadow-homes': return (seed&7)===5?'meadow-clover':undefined;
+    case 'market-street': return (seed&7)===3?'market-leaf':undefined;
+    case 'central-atrium': return (seed&7)===3?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&7)===5?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&1)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&3)===1?'woods-moss':undefined;
   }
 }
 
