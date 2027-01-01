@@ -1,5 +1,5 @@
 import { getNexusInteriorLayout } from './nexus-city-interiors';
-import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
+import { quantizePixelColor } from './pixel-art-palette';
 
 export interface NexusCityInteriorArtSpec {
   buildingId:string;
