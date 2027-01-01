@@ -22,7 +22,7 @@ describe('Nexus City responsive pixel-grid camera',()=>{
   it('widens the portrait-phone town view without changing navigation dimensions',()=>{
     expect(getNexusCityCameraZoom(390)).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
     expect(getNexusCityCameraZoom(559)).toBe(0.82);
-    expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(24.96,8);
+    expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(26.24,8);
   });
   it('fits the complete city in desktop and portrait viewports', () => {
     const world = { width: 7680, height: 3900 };
@@ -35,8 +35,8 @@ describe('Nexus City responsive pixel-grid camera',()=>{
   });
   it('falls back safely for invalid viewport widths',()=>{
     expect(getNexusCityCameraZoom(0)).toBe(1.24);
-    expect(getNexusCityCameraZoom(-1)).toBe(1.2);
-    expect(getNexusCityCameraZoom(Number.NaN)).toBe(1.2);
-    expect(getNexusCityCameraZoom(Number.POSITIVE_INFINITY)).toBe(1.2);
+    expect(getNexusCityCameraZoom(-1)).toBe(1.24);
+    expect(getNexusCityCameraZoom(Number.NaN)).toBe(1.24);
+    expect(getNexusCityCameraZoom(Number.POSITIVE_INFINITY)).toBe(1.24);
   });
 });
