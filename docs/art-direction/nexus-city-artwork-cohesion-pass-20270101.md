@@ -1,0 +1,34 @@
+# Nexus City artwork cohesion pass — 2027-01-01
+
+## Scope of this pass
+
+This pass tightens the shared presentation rules across the existing outdoor terrain, all twenty generated interior plates, and NPC fallback sprites. It is a compatibility-safe renderer pass, not a claim that all source artwork has been redrawn or owner-approved.
+
+## Enforced runtime rules
+
+- Preserve the cozy ASTRIX 32-colour palette in `pixel-art-palette.json`.
+- Outdoor grass, water, stone and sand ramps now use exact colours from that palette.
+- All twenty procedural interior rooms quantize every painted material to the same palette.
+- Interior geometry snaps to the shared two-source-pixel cluster grid; image smoothing remains disabled.
+- NPC fallback crops now downsample with nearest-neighbour sampling before palette quantization, avoiding softened edges.
+- Existing generated building sprites continue to use the common 64×32 ground projection, bottom-centre anchor, palette reduction, alpha trim, pixel snap and depth ordering.
+
+## What remains visibly incomplete
+
+- The three generated storefront signs (Market Hall, Clockwork Workshop, Village Bakery) still need lettering cleanup or replacement with blank/signage painted in-game.
+- Four building identities still use existing atlas crops rather than newly approved dedicated sprites: Moon Archive, Willow Cottage, Pinecrest A-Frame and Whisperwood Cottage.
+- The 80-resident source library still needs a complete identity-by-identity visual review of all runtime crops, body silhouettes, scale and action frames. Do not treat build-time rig generation as proof that all 80 are visually approved.
+- Outdoor tree, flower, bridge, fixture and district transition assets need one screenshot-based review at desktop and mobile gameplay zoom. The code-drawn renderer uses the common pixel-step language, but some fixture families still need stronger silhouette differentiation.
+- All six district panoramas and the minimap need side-by-side visual review for palette balance, density, landmarks and route readability.
+
+## Acceptance gate before calling the art overhaul complete
+
+1. Every resident keeps its canonical ID and recognizable source identity.
+2. Every building keeps its stable ID, footprint, entrance and interior.
+3. Terrain, buildings, trees, props, residents and interiors use the same limited palette and two-pixel source grammar.
+4. No magenta/solid-key backgrounds, accidental crop edges, generated gibberish lettering, blurry resampling or detached shadows remain.
+5. Desktop and mobile screenshots are inspected at actual gameplay zoom for all six districts and all twenty interiors.
+6. The minimap, paths, bridge approaches, entrances and resident silhouettes remain readable.
+7. No save schema, world coordinate, collision, resident schedule, production database or deployment is changed by artwork work.
+
+PR #216 remains Draft. No merge or production deployment is part of this pass.
