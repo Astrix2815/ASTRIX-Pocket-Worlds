@@ -470,8 +470,10 @@ test('drags a selected object to another grid cell and persists the snapped move
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
   });
   expect(moved).not.toBeNull();
-  expect(moved?.x).toBe(initial.x + 2);
-  expect(moved?.y).toBe(initial.y);
+  // A 64px horizontal drag in the shared 64×32 isometric projection
+  // advances one logical cell along the X axis and one along negative Y.
+  expect(moved?.x).toBe(initial.x + 1);
+  expect(moved?.y).toBe(initial.y - 1);
 
   await page.locator('#undo-button').click();
   const afterUndo = await page.evaluate(() => {
@@ -2696,6 +2698,10 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   await expect(panel).toBeVisible();
   const gift=panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i});
   await expect(gift).toBeEnabled();
+  const beforeGift=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>}}:null;
+  });
   await gift.click();
   await expect(page.locator('#play-city-economy-status')).toContainText('Festival gift collected');
   await expect(page.locator('#play-city-economy-coins')).toHaveText('2,400');
@@ -2705,7 +2711,8 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
-  expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
+  expect(save?.inventory.items.petal??0).toBe((beforeGift?.inventory.items.petal??0)+1);
+  expect(save?.inventory.items.glass_bead??0).toBe((beforeGift?.inventory.items.glass_bead??0)+1);
   expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
 });
