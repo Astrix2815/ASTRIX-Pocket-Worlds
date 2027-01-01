@@ -2083,6 +2083,59 @@ export class PlayScene extends Phaser.Scene {
       .setStrokeStyle(3,0x9b7bff,0.9);
     const roomOffsetY=12;
     const room=this.add.image(0,roomOffsetY,textureKey).setDisplaySize(renderedRoomWidth,renderedRoomHeight);
+    // Render the authored interaction stations on top of the room art. These
+    // are real, walk-up fixtures (not just invisible action coordinates), so
+    // every secondary frontage reads as its own usable place.
+    const roomFurniture=this.add.graphics().setDepth(2);
+    const furnitureLabels:Phaser.GameObjects.Text[]=[];
+    const furniturePalette:Readonly<Record<string,{base:number;accent:number}>>={
+      shop:{base:0x9a6b42,accent:0xf4c56a},
+      workshop:{base:0x65758f,accent:0xa7d7ee},
+      bakery:{base:0xb87543,accent:0xffd28a},
+      greenhouse:{base:0x4c8a68,accent:0xb7e8a1},
+      inn:{base:0x825d72,accent:0xf2c2a0},
+      guild:{base:0x7761a8,accent:0xe2c7ff},
+      observatory:{base:0x3f5c92,accent:0x9edcff},
+      clocktower:{base:0x8a7449,accent:0xffdc84},
+      archive:{base:0x655b88,accent:0xc9b8f4},
+      gallery:{base:0x936a9b,accent:0xffd3ef},
+      boathouse:{base:0x477e91,accent:0xa5e4e8},
+      'forest-cabin':{base:0x6c7950,accent:0xd5d89a},
+      'herbalist-cabin':{base:0x58805d,accent:0xbce2a2},
+      'garden-house':{base:0x6d9b70,accent:0xe0f0a9},
+      cottage:{base:0x876b56,accent:0xf0d3a0}
+    };
+    const furnitureColor=furniturePalette[layout.kind]??furniturePalette.cottage!;
+    for(const [index,station] of layout.interactions.entries()){
+      const sx=(station.position.x-128)*roomScale;
+      const sy=(station.position.y-96)*roomScale+roomOffsetY;
+      const stationWidth=Math.max(13,22*roomScale);
+      const stationHeight=Math.max(7,12*roomScale);
+      roomFurniture.fillStyle(0x171624,0.28);
+      roomFurniture.fillEllipse(sx,sy+stationHeight*0.72,stationWidth*1.55,stationHeight*0.7);
+      roomFurniture.fillStyle(furnitureColor.base,1);
+      roomFurniture.fillRoundedRect(sx-stationWidth/2,sy-stationHeight/2,stationWidth,stationHeight,2);
+      roomFurniture.lineStyle(Math.max(1,1.4*roomScale),furnitureColor.accent,0.95);
+      roomFurniture.strokeRoundedRect(sx-stationWidth/2,sy-stationHeight/2,stationWidth,stationHeight,2);
+      roomFurniture.fillStyle(furnitureColor.accent,0.95);
+      if(index===0){
+        roomFurniture.fillRect(sx-2*roomScale,sy-3*roomScale,4*roomScale,6*roomScale);
+      }else if(index===1){
+        roomFurniture.fillCircle(sx,sy,Math.max(2,3*roomScale));
+      }else{
+        roomFurniture.lineBetween(sx-4*roomScale,sy,sx+4*roomScale,sy);
+        roomFurniture.lineBetween(sx,sy-3*roomScale,sx,sy+3*roomScale);
+      }
+      const label=this.add.text(sx,sy-stationHeight-5*roomScale,station.label,{
+        fontFamily:'Trebuchet MS, sans-serif',
+        fontSize:String(Math.max(7,8*roomScale))+'px',
+        fontStyle:'bold',color:'#fff5d8',
+        backgroundColor:'#171624cc',
+        padding:{left:3,right:3,top:1,bottom:1},
+        align:'center'
+      }).setOrigin(0.5,1).setDepth(3);
+      furnitureLabels.push(label);
+    }
     // Each building has its own walk grid, furniture blockers and action points.
     const initialPosition=restorePosition&&isNexusInteriorWalkable(restorePosition,layout)
       ? {...restorePosition}
@@ -2134,7 +2187,7 @@ export class PlayScene extends Phaser.Scene {
       backgroundColor:'#292642',padding:{left:8,right:8,top:1,bottom:3}
     }).setOrigin(0.5).setDepth(6).setInteractive({useHandCursor:true});
     close.on('pointerdown',()=>this.closeNexusCityInterior());
-    const roomObjects:Phaser.GameObjects.GameObject[]=[backdrop,room,door,doorLabel,heading,note,close];
+    const roomObjects:Phaser.GameObjects.GameObject[]=[backdrop,room,roomFurniture,...furnitureLabels,door,doorLabel,heading,note,close];
     if(actor)roomObjects.splice(4,0,actor);
     const roomUiScale=1/Math.max(0.5,this.cameras.main.zoom);
     this.nexusInteriorOverlay=this.add.container(width/2,height/2,roomObjects)
