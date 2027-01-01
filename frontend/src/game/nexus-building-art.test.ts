@@ -1,4 +1,4 @@
-import { getNexusBuildingGridOrigin } from './nexus-building-art';
+import { getNexusBuildingFootprint, getNexusBuildingGridOrigin } from './nexus-building-art';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_BUILDING_BLUEPRINTS,
@@ -8,6 +8,7 @@ import {
 } from './nexus-building-art';
 import { drawWorldDecoration } from './world-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
+import { NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
 
 const EXPECTED_IDS = [
   'city-building-cottage-01',
@@ -54,6 +55,13 @@ function createGraphicsRecorder() {
 }
 
 describe('Nexus City authored architecture', () => {
+  it('resolves every secondary frontage to its canonical building footprint', () => {
+    expect(NEXUS_SECONDARY_BUILDINGS).toHaveLength(38);
+    for (const frontage of NEXUS_SECONDARY_BUILDINGS) {
+      expect(getNexusBuildingFootprint(frontage.id), frontage.id)
+        .toEqual(getNexusBuildingBlueprint(frontage.templateId)?.footprint);
+    }
+  });
   it('renders exact two-pixel storefront lettering instead of generated sign text',()=>{
     expect(NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-05']).toEqual(['MARKET HALL']);
     expect(NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-06']).toEqual(['CLOCKWORK','WORKSHOP']);
