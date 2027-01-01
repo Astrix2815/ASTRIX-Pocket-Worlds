@@ -48,7 +48,7 @@ describe('Nexus City unified interior pixel-art contract',()=>{
   it('quantizes every room material to the shared 32-colour ASTRIX palette',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     for(const spec of NEXUS_CITY_INTERIOR_ART_SPECS){
-      for(const [key,value] of Object.entries(spec)){
+      for(const value of Object.values(spec)){
         if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))continue;
         const normalized=normalizeNexusInteriorColor(value);
         expect(ASTRIX_PIXEL_PALETTE).toContain(Number.parseInt(normalized.slice(1),16));
@@ -57,8 +57,9 @@ describe('Nexus City unified interior pixel-art contract',()=>{
   });
 
   it('snaps every interior drawing rectangle to the common two-pixel source grid',()=>{
-    for(const rect of [[1,3,17,11],[80.4,126.6,96,30],[0,0,1,1]] as const){
-      const snapped=snapNexusInteriorRect(...rect);
+    const rects:readonly (readonly [number,number,number,number])[]=[[1,3,17,11],[80.4,126.6,96,30],[0,0,1,1]];
+    for(const [x,y,width,height] of rects){
+      const snapped=snapNexusInteriorRect(x,y,width,height);
       expect(snapped.x%2).toBe(0);
       expect(snapped.y%2).toBe(0);
       expect(snapped.width%2).toBe(0);
