@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {drawNexusEcosystemFixture,NEXUS_CITY_ARTWORK_FAMILIES} from './nexus-city-ecosystem-artwork';
+import {drawNexusEcosystemFixture,NEXUS_CITY_ARTWORK_FAMILIES,NEXUS_CITY_DISTRICT_ACCENTS,getNexusCityDistrictAccent} from './nexus-city-ecosystem-artwork';
 import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
 
 describe('Nexus City ecosystem pixel-art cohesion',()=>{
@@ -8,6 +8,18 @@ describe('Nexus City ecosystem pixel-art cohesion',()=>{
       'meadow-homes','market-street','central-atrium','riverside','observatory-hill','whispering-woods'
     ]);
     expect(NEXUS_CITY_ARTWORK_FAMILIES.festival).toEqual(['bloomlight','starfall','harvest','snowglow']);
+  });
+  it('assigns six distinct regional accent signatures from the shared palette',()=>{
+    expect(Object.keys(NEXUS_CITY_DISTRICT_ACCENTS)).toEqual(NEXUS_CITY_ARTWORK_FAMILIES.districts);
+    const accents=Object.values(NEXUS_CITY_DISTRICT_ACCENTS);
+    expect(new Set(accents).size).toBe(6);
+    for(const accent of accents)expect(ASTRIX_PIXEL_PALETTE).toContain(accent);
+    expect(getNexusCityDistrictAccent('meadow-planter-west')).toBe(NEXUS_CITY_DISTRICT_ACCENTS['meadow-homes']);
+    expect(getNexusCityDistrictAccent('market-flower-cart')).toBe(NEXUS_CITY_DISTRICT_ACCENTS['market-street']);
+    expect(getNexusCityDistrictAccent('atrium-bench-north')).toBe(NEXUS_CITY_DISTRICT_ACCENTS['central-atrium']);
+    expect(getNexusCityDistrictAccent('river-willow-bank')).toBe(NEXUS_CITY_DISTRICT_ACCENTS.riverside);
+    expect(getNexusCityDistrictAccent('observatory-star-lantern')).toBe(NEXUS_CITY_DISTRICT_ACCENTS['observatory-hill']);
+    expect(getNexusCityDistrictAccent('woods-mushroom-cluster')).toBe(NEXUS_CITY_DISTRICT_ACCENTS['whispering-woods']);
   });
   it('quantizes every tested botanical and festival fixture to the shared 32-colour palette',()=>{
     const types=['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone',
