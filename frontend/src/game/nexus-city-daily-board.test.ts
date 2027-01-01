@@ -83,6 +83,19 @@ describe('Nexus City daily activity suggestions', () => {
     expect(activity?.description).toContain('Chế tạo một món đồ');
   });
 
+  it('localizes workshop-production suggestions in all six supported languages', () => {
+    const languages = ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const;
+    for (const language of languages) {
+      const board = Array.from({ length: 30 }, (_, index) => {
+        const date = new Date(Date.UTC(2027, 0, 1 + index, 8, 0)).toISOString().slice(0, 10);
+        return getNexusCityDailyActivityBoard(createWorldClockAtTownDate(date), language);
+      }).find((candidate) => candidate.activities.some((item) => item.activityId === 'workshop-production'));
+      const activity = board?.activities.find((item) => item.activityId === 'workshop-production');
+      expect(activity?.title.length, language).toBeGreaterThan(0);
+      expect(activity?.description.length, language).toBeGreaterThan(0);
+    }
+  });
+
   it('adds birthday and festival suggestions only when those events exist on the town date', () => {
     const birthdayBoard = getNexusCityDailyActivityBoard(
       createWorldClockAtTownDate('2026-01-11', 12, 0),
