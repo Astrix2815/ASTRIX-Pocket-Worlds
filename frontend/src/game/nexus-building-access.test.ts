@@ -163,6 +163,16 @@ describe('Nexus City building access', () => {
 
         const world = createMultiverseLobbyWorld();
         world.decorations = world.decorations.filter(item => item.id !== plot.id);
+        const { x: originX, y: originY } = {
+          x: plot.x - Math.floor(template.footprint[0] / 2),
+          y: plot.y - Math.floor(template.footprint[1] / 2)
+        };
+        const clearGrid = createAvatarWalkabilityGrid(world);
+        for (let y = originY; y < originY + template.footprint[1]; y++) {
+          for (let x = originX; x < originX + template.footprint[0]; x++) {
+            expect(isAvatarCellWalkableInGrid(clearGrid, { x, y }), buildingId + ' does not overlap another fixture').toBe(true);
+          }
+        }
         world.decorations.push({
           id: buildingId, type: 'house', x: plot.x, y: plot.y,
           rotation: 0, scale: 1, locked: true
@@ -170,12 +180,23 @@ describe('Nexus City building access', () => {
         const grid = createAvatarWalkabilityGrid(world);
         const door = getNexusBuildingDoorstepCandidates(
           { id: buildingId, x: plot.x, y: plot.y }, template.footprint
-        ).find(point => isAvatarCellWalkableInGrid(grid, point));
-        expect(door, buildingId + ' has a walkable front door').toBeDefined();
+        )[0]!;
+        expect(isAvatarCellWalkableInGrid(grid, door), buildingId + ' has a walkable front door').toBe(true);
         expect(getNexusBuildingDoorDistance(
-          door!, { id: buildingId, x: plot.x, y: plot.y },
-          point => isAvatarCellWalkableInGrid(grid, point)
+          door, { id: buildingId, x: plot.x, y: plot.y }
         ), buildingId + ' door distance').toBe(0);
+        const queue = [NEXUS_CITY_SPAWN];
+        const visited = new Set([key(NEXUS_CITY_SPAWN)]);
+        for (let cursor = 0; cursor < queue.length; cursor++) {
+          const current = queue[cursor]!;
+          for (const [dx, dy] of [[0,-1],[1,0],[0,1],[-1,0]] as const) {
+            const nextPoint = { x: current.x + dx, y: current.y + dy };
+            if (visited.has(key(nextPoint)) || !isAvatarCellWalkableInGrid(grid, nextPoint)) continue;
+            visited.add(key(nextPoint));
+            queue.push(nextPoint);
+          }
+        }
+        expect(visited.has(key(door)), buildingId + ' doorway connects to city spawn').toBe(true);
       }
     }
   });
