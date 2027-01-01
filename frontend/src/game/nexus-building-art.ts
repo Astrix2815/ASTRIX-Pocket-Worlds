@@ -4,6 +4,7 @@ import type { WorldAtmosphere } from './world-atmosphere';
 import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
 import { getNexusCityDistrictAccent } from './nexus-city-ecosystem-artwork';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 export interface NexusBuildingBlueprint {
   id: string;
@@ -95,8 +96,13 @@ interface Painter {
   polygon(color: number, points: readonly (readonly [number, number])[], outline: number, alpha?: number): void;
 }
 
+export const NEXUS_BUILDING_ART_STYLE = Object.freeze({ referenceFootprintCells: 5, navigationTilePx: NEXUS_CITY_VISUAL_SCALE.navigationTilePx, pixelStep: NEXUS_CITY_VISUAL_SCALE.pixelSnapPx, fit: NEXUS_CITY_VISUAL_SCALE.buildingFit } as const);
+
 function createPainter(g: Phaser.GameObjects.Graphics, cx: number, cy: number, footprint: readonly [number, number]): Painter {
-  const sx = footprint[0] * 32 / 160, sy = footprint[1] * 32 / 160, block = 2;
+  const referenceSizePx = NEXUS_BUILDING_ART_STYLE.referenceFootprintCells * NEXUS_BUILDING_ART_STYLE.navigationTilePx;
+  const sx = footprint[0] * NEXUS_BUILDING_ART_STYLE.navigationTilePx / referenceSizePx * NEXUS_BUILDING_ART_STYLE.fit;
+  const sy = footprint[1] * NEXUS_BUILDING_ART_STYLE.navigationTilePx / referenceSizePx * NEXUS_BUILDING_ART_STYLE.fit;
+  const block = NEXUS_BUILDING_ART_STYLE.pixelStep;
   const snap = (value: number): number => Math.round(value / block) * block;
   const x = (value: number): number => snap(cx + value * sx);
   const y = (value: number): number => snap(cy + value * sy);
