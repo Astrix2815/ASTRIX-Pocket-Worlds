@@ -68,6 +68,8 @@ describe('Nexus world-life rewards', () => {
     const start = createNexusActivityProgress('2027-01-01', definitions);
     const next = complete();
     let inventory = createDefaultInventory();
+    // Fill 23 inventory stacks, then leave exactly one unit in the final stack.
+    inventory = addInventoryItem(inventory, 'wood', INVENTORY_STACK_LIMIT * 23).inventory;
     inventory = addInventoryItem(inventory, 'petal', INVENTORY_STACK_LIMIT - 1).inventory;
     const result = grantCompletedWorldLifeRewards(inventory, start.missions, next.missions);
     expect(result.granted).toEqual([{ itemId: 'petal', amount: 1 }]);

@@ -60,9 +60,10 @@ describe('Nexus City building access', () => {
       expect(isAvatarCellWalkableInGrid(grid,door),building.id+' central door is open').toBe(true);
       expect(visited.has(key(door)),building.id+' door connects to spawn').toBe(true);
       expect(getNexusBuildingDoorDistance(door,building),building.id+' door distance').toBe(0);
-      expect(getNexusInteriorLayout(building.id),building.id+' interior').toMatchObject({
-        buildingId:building.id,title:building.title,kind:getNexusInteriorLayout(building.templateId)?.kind
-      });
+      const interior=getNexusInteriorLayout(building.id);
+      expect(interior,building.id+' interior').toMatchObject({buildingId:building.id,title:building.title});
+      expect(interior!.interactions.length,building.id+' has usable frontage fixtures').toBeGreaterThanOrEqual(3);
+      expect(interior!.interactions.every(item=>item.id.startsWith(building.id+'-')),building.id+' has frontage-specific fixture IDs').toBe(true);
       expect(getNexusCityInteriorTextureKey(building.id),building.id+' room artwork')
         .toBe(getNexusCityInteriorTextureKey(building.templateId));
     }

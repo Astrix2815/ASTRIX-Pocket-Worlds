@@ -8,6 +8,11 @@ type FrontageTheme = {
 };
 
 const THEMES: readonly { match: readonly string[]; theme: FrontageTheme }[] = [
+  { match: ['guest house','inn','harbour'], theme: { kind:'inn', title:'Guest house', fixtures:[
+    {id:'welcome-desk',label:'Welcome desk',message:'The host welcomes you and offers a quiet place to rest.',x:80,y:128},
+    {id:'hearth',label:'Guest hearth',message:'A softly glowing hearth warms the shared sitting room.',x:128,y:112},
+    {id:'dining-table',label:'Dining table',message:'The table is set for neighbours returning from the riverside.',x:176,y:128}
+  ]}},
   { match: ['bakery'], theme: { kind:'bakery', title:'Bakery', fixtures:[
     {id:'oven',label:'Stone oven',message:'Fresh bread is baking in the warm stone oven.',x:80,y:128},
     {id:'pastry',label:'Pastry display',message:'Seasonal pastries are arranged for the morning rush.',x:128,y:112},

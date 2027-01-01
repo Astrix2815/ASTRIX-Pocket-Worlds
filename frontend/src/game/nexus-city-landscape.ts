@@ -43,7 +43,9 @@ export function getNexusCityLandscapeFixtures(
     [58,39],[76,39],[86,39],[100,39],[113,39],[86,82],
     [100,82],[113,82],[43,80],[58,80],[76,80],[6,82],
     [20,82],[34,82],[6,114],[30,114],[86,114],[101,114],
-    [113,114],[91,93],[109,93]
+    [113,114],[91,93],[109,93],
+    // A pair of clear market-court planting pockets keeps this district represented.
+    [44,5],[76,5]
   ];
   // Small public groves give the broad greenway parcels a clear use. Trees
   // occupy grass clearings and benches sit beside them, away from doorsteps.
@@ -62,7 +64,8 @@ export function getNexusCityLandscapeFixtures(
     [8,35],[28,35],[8,52],[28,52],                              // meadow infill courts
     [43,38],[76,38],[86,38],[112,38],                           // shopfront green pockets
     [86,81],[112,81],[44,81],[74,81],                           // civic/observatory walks
-    [8,83],[32,83],[8,113],[32,113],[86,113],[112,113]          // river and forest edges
+    [8,83],[32,83],[8,113],[32,113],[86,113],[112,113],         // river and forest edges
+    [44,5],[76,5]                                               // market pocket groves
   ];
   const isClearGrass=(x:number,y:number,radius:number):boolean=>{
     for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
