@@ -311,6 +311,48 @@ function flowerBox(p: Painter, c: Palette, x: number, y: number): void {
   p.oval(0xe49aae, x + 12, y - 6, 6, 6);
 }
 
+/** Exact pixel-sign copy for the three public Market Street storefronts. */
+export const NEXUS_BUILDING_SIGN_LABELS = Object.freeze({
+  'city-building-market-workshop-05': ['MARKET HALL'],
+  'city-building-market-workshop-06': ['CLOCKWORK', 'WORKSHOP'],
+  'city-building-market-workshop-07': ['VILLAGE', 'BAKERY']
+} as const);
+const PIXEL_SIGN_GLYPHS:Readonly<Record<string,readonly string[]>>=Object.freeze({
+  A:['010','101','111','101','101'],B:['110','101','110','101','110'],
+  C:['011','100','100','100','011'],D:['110','101','101','101','110'],
+  E:['111','100','110','100','111'],F:['111','100','110','100','100'],
+  G:['011','100','101','101','011'],H:['101','101','111','101','101'],
+  I:['111','010','010','010','111'],K:['101','101','110','101','101'],
+  L:['100','100','100','100','111'],M:['101','111','111','101','101'],
+  N:['101','111','111','111','101'],O:['010','101','101','101','010'],
+  P:['110','101','110','100','100'],R:['110','101','110','101','101'],
+  S:['011','100','010','001','110'],T:['111','010','010','010','010'],
+  U:['101','101','101','101','111'],V:['101','101','101','101','010'],
+  W:['101','101','111','111','101'],Y:['101','101','010','010','010'],
+  ' ':['000','000','000','000','000']
+});
+function wordSign(p:Painter,c:Palette,x:number,y:number,lines:readonly string[]):void{
+  const widest=Math.max(...lines.map(line=>line.length));
+  const width=widest*8+8,height=lines.length*8+8;
+  p.line(c.timber,3,x,y-height-2,x,y+16);
+  p.round(c.outline,x-width/2,y-height-4,width,height,2);
+  p.round(c.timber,x-width/2+2,y-height-2,width-4,height-4,1);
+  p.rect(c.plasterLight,x-width/2+4,y-height,width-8,height-8);
+  lines.forEach((line,lineIndex)=>{
+    const lineWidth=line.length*8;
+    const left=x-lineWidth/2;
+    [...line].forEach((character,charIndex)=>{
+      const glyph=PIXEL_SIGN_GLYPHS[character]??PIXEL_SIGN_GLYPHS[' '];
+      glyph.forEach((row,rowIndex)=>{
+        [...row].forEach((pixel,columnIndex)=>{
+          if(pixel==='1')p.rect(c.outline,left+charIndex*8+columnIndex*2,
+            y-height+2+lineIndex*8+rowIndex*2,2,2);
+        });
+      });
+    });
+  });
+}
+
 function sign(p: Painter, c: Palette, x: number, y: number, kind: 'star' | 'bread' | 'gear' | 'leaf' | 'wave' | 'gallery'): void {
   p.line(c.timber, 3, x, y - 4, x, y + 14);
   p.round(c.outline, x - 15, y - 18, 30, 22, 4);
@@ -470,7 +512,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       shadow(p, 170); mainFacade(p, c, 69, -45, 28, 14);
       roofGable(p, c, 47, -95, -42, -35, 8); roofGable(p, c, 47, -92, -42, 35, 8);
       windowArch(p, c, -55, -20, 21, 32); windowArch(p, c, -17, -20, 24, 32); windowArch(p, c, 30, -20, 21, 32);
-      awning(p, c, -64, -7, 128, 8); sign(p, c, 0, -56, 'leaf');
+      awning(p, c, -64, -7, 128, 8); wordSign(p, c, 0, -56, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-05']);
       marketGoods(p, -43, 15); marketGoods(p, 4, 15); marketGoods(p, 52, 15);
       p.line(c.timber, 3, -64, -42, -64, 22); p.line(c.timber, 3, 64, -42, 64, 22);
       lantern(p, c, -58, -30); lantern(p, c, 57, -30); porch(p, c, 132, 25, 10, false);
@@ -488,7 +530,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       p.round(c.outline, -29, -12, 58, 42, 4); p.round(c.timber, -25, -9, 50, 36, 3);
       p.line(c.timberLight, 1.5, 0, -6, 0, 25); p.line(c.timber, 2, -20, -5, -20, 25); p.line(c.timber, 2, 20, -5, 20, 25);
       p.round(c.metal, -3, 7, 6, 8, 2); windowArch(p, c, -54, -28, 17, 23);
-      sign(p, c, 49, -53, 'gear'); p.round(c.stone, 40, 15, 25, 8, 2); p.round(c.metal, 45, 11, 15, 6, 2);
+      wordSign(p, c, 0, -53, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-06']); p.round(c.stone, 40, 15, 25, 8, 2); p.round(c.metal, 45, 11, 15, 6, 2);
       p.line(c.timber, 2, 43, 13, 43, -3); p.oval(c.warm, 0, 5, 19, 13, 0.15);
       break;
     case 'village-bakery':
@@ -498,7 +540,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       for (let x = -62; x < 64; x += 11) p.line(c.roofDark, 1, x, -48, x + 4, -40, 0.74);
       chimney(p, c, 42, -42, 55, true); awning(p, c, -47, -6, 95, 6);
       windowArch(p, c, -49, -29, 25, 30); windowArch(p, c, 21, -29, 25, 30);
-      doorArch(p, c, -9, -10, 18, 30); sign(p, c, 48, -47, 'bread'); marketGoods(p, -43, 15); lantern(p, c, -55, -23);
+      doorArch(p, c, -9, -10, 18, 30); wordSign(p, c, 0, -47, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-07']); marketGoods(p, -43, 15); lantern(p, c, -55, -23);
       break;
     case 'guildhall':
       shadow(p, 180); mainFacade(p, c, 66, -51, 28, 18); timberGable(p, c, 67, -50, -109); roofGable(p, c, 79, -120, -45, 0, 11);
