@@ -528,6 +528,17 @@ export class PocketWorldRoom {
       );
       const next = { ...meta, blockedAccountIds };
       updateAttachment(socket, next);
+      if (meta.channel === "lobby") {
+        // A block-list change also applies to an in-flight co-op session. Do not
+        // leave blocked accounts in a shared activity merely hidden from presence.
+        const session = await this.state.storage.get(COOP_SESSION_KEY);
+        const blockedCoopAccounts = (session?.participants ?? [])
+          .filter((participant) => playersAreBlocked(next, participant))
+          .map((participant) => participant.accountId);
+        if (blockedCoopAccounts.length) {
+          await this.removeCoopParticipants(blockedCoopAccounts);
+        }
+      }
       for (const peer of this.joinedPeers(meta.channel, socket)) {
         const peerAccountId = peer.meta.publicAccountId;
         if (!peerAccountId) continue;
