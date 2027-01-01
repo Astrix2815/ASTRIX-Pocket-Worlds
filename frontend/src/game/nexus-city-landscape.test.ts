@@ -25,7 +25,7 @@ describe('Nexus City greenway planting',()=>{
     const landmarkKits=fixtures.filter(p=>p.id.startsWith('city-landmark-kit-'));
     expect(landmarkKits.length).toBeGreaterThanOrEqual(36);
     for(const district of ['residential','commercial','creative','nature','community','heartroot'] as const){
-      expect(landmarkKits.filter(p=>getNexusCityDistrict(p.x,p.y)===district).length,district+' landmark kit').toBeGreaterThanOrEqual(3);
+      expect(landmarkKits.filter(p=>getNexusCityDistrict(p.x,p.y)===district).length,district+' landmark kit').toBeGreaterThanOrEqual(6);
     }
     const pocketGardens=fixtures.filter(p=>p.id.startsWith('city-pocket-garden-'));
     expect(pocketGardens.length).toBeGreaterThanOrEqual(24);
