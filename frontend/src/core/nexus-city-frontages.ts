@@ -28,7 +28,7 @@ export const NEXUS_CITY_FRONTAGES = [
   { id:'market-shopfront-row-07', type:'residential-house', x: 70, y: 12, buildingId:'city-building-market-workshop-07' },
   { id:'market-shopfront-row-08', type:'residential-house', x: 47, y: 27, buildingId:'city-building-market-workshop-07' },
   { id:'market-shopfront-row-09', type:'residential-house', x: 71, y: 23, buildingId:'city-building-market-workshop-05' },
-  { id:'market-shopfront-row-10', type:'residential-house', x: 43, y: 33, buildingId:'city-building-market-workshop-06' },
+  { id:'market-shopfront-row-10', type:'residential-house', x: 46, y: 30, buildingId:'city-building-market-workshop-06' },
   { id:'atrium-arcade-west-south', type:'residential-house', x: 49, y: 58, buildingId:'city-building-cottage-14' },
   { id:'atrium-arcade-east-north', type:'residential-house', x: 76, y: 42, buildingId:'city-building-cottage-14' },
   { id:'atrium-arcade-north-west-row-02', type:'residential-house', x: 45, y: 42, buildingId:'city-building-cottage-14' },
