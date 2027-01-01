@@ -14,15 +14,15 @@ describe('Nexus City ecosystem pixel-art cohesion',()=>{
       'clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch',
       'festival-bunting','pumpkin-crate','snowman','star-map-table','star-lantern','astral-orrery',
       'songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'];
-    for(const type of types){
+    for(const type of types)for(const season of ['spring','summer','autumn','winter'] as const){
       const colours:number[]=[];
       const graphics={
         fillStyle:(colour:number)=>colours.push(colour),
         fillRect:()=>undefined
       } as unknown as import('phaser').GameObjects.Graphics;
-      expect(drawNexusEcosystemFixture(graphics,type,128,128,type+':winter','winter'),type).toBe(true);
-      expect(colours.length,type+' draw calls').toBeGreaterThan(0);
-      for(const colour of colours)expect(ASTRIX_PIXEL_PALETTE,type+' palette colour '+colour).toContain(colour);
+      expect(drawNexusEcosystemFixture(graphics,type,128,128,type+':'+season,season),type+' '+season).toBe(true);
+      expect(colours.length,type+' '+season+' draw calls').toBeGreaterThan(0);
+      for(const colour of colours)expect(ASTRIX_PIXEL_PALETTE,type+' '+season+' palette colour '+colour).toContain(colour);
     }
   });
   it('keeps seasonal botanical output deterministic for the same identity and season',()=>{
