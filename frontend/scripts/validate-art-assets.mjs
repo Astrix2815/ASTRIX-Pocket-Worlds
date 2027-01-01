@@ -110,6 +110,12 @@ if (buildingManifest) {
         continue;
       }
       const [columns, rows] = source.layout.split('x').map(Number);
+      if(source.background!==undefined&&!['paper','black','charcoal','transparent','checkerboard','magenta'].includes(source.background)){
+        fail('Building ' + asset.id + ' has an unsupported source background-removal mode.');
+      }
+      if(source.background==='magenta'&&(source.layout!=='1x1'||source.cellIndex!==0)){
+        fail('Building ' + asset.id + ' must use a dedicated 1×1 source image for magenta removal.');
+      }
       if(source.layout==='2x2'){
         if(!Number.isInteger(source.quadrant)||source.quadrant<0||source.quadrant>=4||
            Object.prototype.hasOwnProperty.call(source,'cellIndex')){

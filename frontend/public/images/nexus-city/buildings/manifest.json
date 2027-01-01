@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "status": "20-runtime-magnific-source-cropped-isometric-pixel-art-buildings",
+  "status": "16-new-magnific-isolated-sprites-plus-4-reviewed-atlas-crops",
   "sourceFormat": "png-and-jpeg",
   "recommendedMinimum": {
     "width": 1024,
@@ -22,13 +22,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
+        "file": "/images/nexus-city/buildings/generated/city-building-cottage-01.jpg",
         "cellIndex": 0,
-        "layout": "10x5"
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-cottage-01",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -40,13 +41,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 28,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-greenhouse-02.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-greenhouse-02",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -58,13 +60,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 35,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-townhouse-03.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-townhouse-03",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -76,13 +79,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 31,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-cottage-04.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-cottage-04",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -94,13 +98,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 47,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-market-hall-05.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-05",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -112,13 +117,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 24,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-clockwork-workshop-06.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-06",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -130,13 +136,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 41,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-village-bakery-07.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-07",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -148,13 +155,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 33,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-artisan-guildhall-08.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-artisan-guild-08",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -166,13 +174,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 6,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-astral-observatory-09.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-observatory-09",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -184,13 +193,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 49,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-meridian-clocktower-10.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-observatory-10",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -220,13 +230,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 43,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-creator-gallery-12.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-artisan-guild-12",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -238,13 +249,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 39,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-willowbank-inn-13.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-riverside-inn-13",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -274,13 +286,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 18,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-harbour-boathouse-15.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-riverside-inn-15",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -292,13 +305,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 36,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-canal-corner-house-16.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-townhouse-16",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -328,13 +342,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 37,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-herbalist-cabin-18.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-forest-cabin-18",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -346,13 +361,14 @@
       },
       "status": "runtime-source-cropped",
       "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 48,
-        "layout": "10x5"
+        "file": "/images/nexus-city/buildings/generated/city-building-sunroom-garden-house-19.jpg",
+        "cellIndex": 0,
+        "layout": "1x1",
+        "background": "magenta"
       },
       "runtimeTextureKey": "nexus-city-building-city-building-garden-house-19",
       "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
+      "visualReviewStatus": "New isolated Magnific sprite generated 2027-01-01; border-connected magenta removal preserves enclosed materials; camera, silhouette and ground anchor visually reviewed. Small sign lettering on Market Hall, Clockwork Workshop and Village Bakery remains flagged for cleanup.",
       "renderer": "registerNexusCityArtTextures"
     },
     {
@@ -414,15 +430,16 @@
     "pixAIModularComponentAtlases": 4,
     "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
-    "magnificSpecialtyBuildingCellsUsed": 20,
+    "magnificSpecialtyBuildingCellsUsed": 4,
     "runtimeBuildingSprites": 20,
     "standaloneBuildingPngExports": 0,
     "unassignedPixAICompletedBuildingQuadrants": 16,
-    "codeDrawnBuildingBlueprints": 20
+    "codeDrawnBuildingBlueprints": 20,
+    "generatedStandaloneBuildingSprites": 16
   },
-  "backgroundRemoval": "adaptive border-connected warm-paper flood fill per source cell; enclosed plaster and stone remain preserved",
+  "backgroundRemoval": "Border-connected magenta flood fill for 16 isolated generated sprites; adaptive border-connected warm-paper flood fill for four retained source-atlas cells; enclosed pale materials are preserved.",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": false,
-  "assetDelivery": "All 20 stable building IDs use their individually selected Magnific 10x5 source cell as a runtime-generated transparent pixel canvas; no checked-in PNG export is required. The code blueprints remain deterministic fallback if a source texture cannot be registered.",
-  "visualReviewNote": "The exact 20 selected source cells were reviewed together in the CI contact sheet. Runtime gameplay scale, sprite anchor, NPC overlap and desktop/mobile framing are revalidated by the current PR browser run."
+  "assetDelivery": "Sixteen individually generated Magnific building sprites are loaded as unique 1x1 image sources and magenta-keyed at runtime; four stable buildings retain reviewed source-atlas crops. All 20 stable IDs retain their existing footprints, doors, interiors and save identities.",
+  "visualReviewNote": "Sixteen new sprites were visually inspected for complete silhouettes, shared elevated 3/4 camera and readable building identity. Market Hall, Clockwork Workshop and Village Bakery contain small sign lettering flagged for cleanup; four remaining buildings intentionally retain the prior reviewed atlas cells. Desktop/mobile gameplay review remains required."
 }
