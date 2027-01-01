@@ -859,6 +859,37 @@ test("completes every supported co-op activity only after two distinct accounts 
   }
 });
 
+test("filters persisted co-op participants using accountId-shaped block records", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("persisted-block-host", "lobby", "persisted-block-room");
+  const guest = new FakeSocket("persisted-block-guest", "lobby", "persisted-block-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "persisted-block-host-account");
+  await authenticate(room, guest, "persisted-block-guest-account");
+  const hostAccountId = await createPublicPlayerAccountId("persisted-block-host-account");
+  const guestAccountId = await createPublicPlayerAccountId("persisted-block-guest-account");
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "persisted-block-session",
+    roomId: "persisted-block-room",
+    activityId: "garden-tending",
+    state: "waiting",
+    hostAccountId,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: hostAccountId, playerId: host.id, displayName: "Host", blockedAccountIds: [guestAccountId], ready: false },
+      { accountId: guestAccountId, playerId: guest.id, displayName: "Guest", blockedAccountIds: [], ready: false }
+    ],
+    contributions: { "prepare-soil": [], "water-plots": [], "collect-seeds": [] }
+  });
+  await send(room, guest, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "persisted-block-room"
+  });
+  const snapshot = lastMessage(guest, "coop-session-state").session;
+  assert.equal(snapshot.participants.some((participant) => participant.displayName === "Host"), false);
+  assert.equal(snapshot.participants.some((participant) => participant.displayName === "Guest"), true);
+});
+
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner", "lobby", "invite-limit");
