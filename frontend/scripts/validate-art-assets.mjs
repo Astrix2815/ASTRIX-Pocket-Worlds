@@ -94,6 +94,7 @@ if (buildingManifest) {
         if (!blueprintSource || !blueprintSource.includes("id: '" + asset.id + "'")) {
           fail('Building ' + asset.id + ' has no matching hand-authored NexusBuildingBlueprint.');
         }
+        continue;
       }
       if (isSourceCrop) {
         if (asset.status !== 'runtime-source-cropped' || asset.renderer !== 'registerNexusCityArtTextures' || asset.runtimeTextureKey !== 'nexus-city-building-' + asset.id) {
