@@ -92,3 +92,42 @@ test('records a collected hidden-find material drop in the daily gathering missi
   await expect(restoredLifeMission.locator('.play-life-progress-value')).toHaveText('1 / 3');
 });
 
+
+test('tracks distinct shop visits in the daily board and restores them after reload', async ({ page }) => {
+  test.setTimeout(120_000);
+  // 2027-01-05 deterministically selects browse-shops for the cozy slot.
+  await page.clock.setFixedTime(new Date('2027-01-05T05:00:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  const toggle = page.locator('#play-daily-board-toggle');
+  await toggle.click();
+  const mission = page.locator('.play-daily-board-card').filter({ hasText: 'Visit a couple of shops' });
+  await expect(mission).toBeVisible();
+  await expect(mission.locator('.play-daily-board-progress')).toContainText('0/2');
+
+  await page.evaluate(() => {
+    const recordShop = (buildingId: string, actionId: string) => {
+      window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
+        detail: { activityIds: ['browse-shops'], targetId: buildingId, actionId }
+      }));
+    };
+    recordShop('city-building-market-hall-01', 'shop:market-hall:01');
+    recordShop('city-building-market-hall-01', 'shop:market-hall:02');
+  });
+  await expect(mission.locator('.play-daily-board-progress')).toContainText('1/2');
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
+      detail: {
+        activityIds: ['browse-shops'],
+        targetId: 'city-building-general-store-03',
+        actionId: 'shop:general-store:01'
+      }
+    }));
+  });
+  await expect(mission.locator('.play-daily-board-progress')).toContainText('2/2');
+  await page.reload();
+  await toggle.click();
+  const restored = page.locator('.play-daily-board-card').filter({ hasText: 'Visit a couple of shops' });
+  await expect(restored.locator('.play-daily-board-progress')).toContainText('2/2');
+});
