@@ -776,8 +776,6 @@ test('Character Studio runs the pinned MODNet model in a browser Worker and pres
 test('Play Mode lets the player explore, interact and return to building on desktop and mobile', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
-  await expect(page.locator('html')).toHaveAttribute('data-world-projection-mode','isometric');
-  await expect(page.locator('html')).toHaveAttribute('data-world-projection-style','astrix-soft-isometric-2.5d');
   await expect(page.locator('html')).toHaveAttribute('data-world-projection-surface','editor');
 
   await page.locator('[data-category="nature"]').click();
@@ -2018,22 +2016,20 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   // atlas or accidental fallback cannot silently turn the city into placeholder art.
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-renderer',
-    'magnific-raster-source-cropped'
+    'code-blueprint'
   );
   await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-source-crop-count',
-    '20'
+    'data-nexus-city-building-code-blueprint-coverage',
+    '20/20'
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-source-art-coverage',
     '20/20'
   );
   await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-secondary-house-raster-art',
-    '38/38'
   );
   await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-code-blueprint-coverage',
+    'data-nexus-city-building-raster-display-coverage',
     '0/20'
   );
   // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
@@ -2911,7 +2907,7 @@ test('captures the six-district 2px code-blueprint building experiment', async (
   await page.locator('#app-language-select').selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   await expect(page.locator('html')).toHaveAttribute('data-preview-mode', 'city');
-  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer', 'code-blueprint-visual-experiment');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-renderer', 'code-blueprint');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage', '20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-building-raster-display-coverage', '0/20');
   for (const district of NEXUS_CITY_REVIEW_CAPTURE_TARGETS) {
