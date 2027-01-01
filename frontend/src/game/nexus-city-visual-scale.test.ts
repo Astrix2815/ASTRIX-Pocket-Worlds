@@ -12,6 +12,12 @@ describe('Nexus City shared visual scale', () => {
     expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBeCloseTo(112, 8);
   });
 
+  it('renders every Nexus resident through one native pixel-art pipeline',()=>{
+    expect(playSceneSource).toContain('this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId)');
+    expect(playSceneSource).toContain("? 'unified-native-pixel'");
+    expect(playSceneSource).toContain('NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE');
+  });
+
   it('keeps NPC face overlays at the same normalized scale in every render/update path',()=>{
     expect(playSceneSource).not.toContain('.setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)');
     expect(playSceneSource).not.toContain('scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,');

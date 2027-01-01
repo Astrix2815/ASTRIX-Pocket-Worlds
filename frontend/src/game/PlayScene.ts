@@ -3011,7 +3011,8 @@ export class PlayScene extends Phaser.Scene {
       const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
-      const textureKey = getNpcCharacterArtTextureKey(characterId);
+      // All 80 Nexus residents use one native 2px-grid renderer. Imported sheets remain QA references until their full identity and animation mapping is cleared together.
+      const textureKey = this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId);
       let actorImage = this.npcActorImages.get(decoration.id);
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
@@ -3187,15 +3188,13 @@ export class PlayScene extends Phaser.Scene {
         }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
-    // Nexus City combines only exact/review-cleared source rigs with the native
-    // renderer. Both use a shared 64px foot-to-head display height; flagged and
-    // provisional mappings never become live assets automatically.
+    // Nexus City deliberately renders all residents through one native 2px-grid pipeline; imported sheets remain review references only.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'mixed-reviewed-source-rigs'
+      ? 'unified-native-pixel'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
@@ -3207,13 +3206,13 @@ export class PlayScene extends Phaser.Scene {
       ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcReviewedSourceArtReferenceState = this.pendingNexusCityAssets
-      ? NEXUS_PLAYABLE_SOURCE_ART_IDS.length + '/80'
+      ? '0/80'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
+      ? 'not-applicable'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
