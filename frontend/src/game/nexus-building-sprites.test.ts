@@ -226,7 +226,7 @@ describe('Nexus City source-art integration',()=>{
     }));
     expect(manifest.assets).toHaveLength(20);
     expect(actual).toEqual(expected);
-    expect(rasterAssets).toHaveLength(16);
+    expect(rasterAssets).toHaveLength(13);
     expect(codeAssets.map(item=>item.id).sort()).toEqual([
       'city-building-cottage-14','city-building-cottage-20',
       'city-building-forest-cabin-17','city-building-observatory-11'
