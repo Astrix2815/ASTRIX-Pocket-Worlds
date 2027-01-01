@@ -643,13 +643,13 @@ export class PocketWorldRoom {
 
   async webSocketClose(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) await this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta, true);
     await this.scheduleAuthenticationDeadline();
   }
 
   async webSocketError(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) await this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta, true);
     await this.scheduleAuthenticationDeadline();
   }
 
@@ -1055,7 +1055,7 @@ export class PocketWorldRoom {
     sendJson(socket, { type: "error", code: "UNKNOWN_MESSAGE", message: "Unsupported signaling message." });
   }
 
-  async removeConnection(socket, meta) {
+  async removeConnection(socket, meta, preserveCoopHostForReconnect = false) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
       this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
@@ -1069,7 +1069,16 @@ export class PocketWorldRoom {
       const stillConnected = this.joinedPeers("lobby").some(
         (peer) => peer.meta.publicAccountId === meta.publicAccountId
       );
-      if (!stillConnected) await this.removeCoopParticipants([meta.publicAccountId]);
+      if (!stillConnected) {
+        const session = await this.state.storage.get(COOP_SESSION_KEY);
+        const isHost = session?.hostAccountId === meta.publicAccountId;
+        // Preserve a disconnected host's active session for a fresh socket to
+        // rejoin after a transient network loss or Durable Object restart.
+        // An explicit Lobby leave still removes/cancels the host immediately.
+        if (!(preserveCoopHostForReconnect && isHost)) {
+          await this.removeCoopParticipants([meta.publicAccountId]);
+        }
+      }
     }
   }
 }
