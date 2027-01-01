@@ -39,6 +39,28 @@ describe('Nexus activity mission progress', () => {
     expect(secondTarget.missions[0]).toMatchObject({ progress: 2, completed: true });
   });
 
+  it('counts two different shop visits once each and ignores repeat visits to the same shop', () => {
+    const initial = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true }
+    ]);
+    const first = recordNexusActivityAction(initial, {
+      actionId: 'shop:market-hall:01', activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01', townDate: '2027-01-04'
+    });
+    const repeat = recordNexusActivityAction(first, {
+      actionId: 'shop:market-hall:02', activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01', townDate: '2027-01-04'
+    });
+    const second = recordNexusActivityAction(repeat, {
+      actionId: 'shop:general-store:01', activityId: 'browse-shops',
+      targetId: 'city-building-general-store-03', townDate: '2027-01-04'
+    });
+    expect(first.missions[0]).toMatchObject({ progress: 1, completed: false });
+    expect(repeat).toBe(first);
+    expect(second.missions[0]).toMatchObject({ progress: 2, completed: true });
+    expect(parseNexusActivityProgress(serializeNexusActivityProgress(second))).toEqual(second);
+  });
+
   it('counts distinct hidden-find material drops toward the daily gathering mission', () => {
     const initial = createNexusActivityProgress('2027-01-04', [
       { id: 'daily-gather', activityId: 'gather-materials', goal: 3 }
