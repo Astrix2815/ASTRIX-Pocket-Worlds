@@ -315,15 +315,12 @@ export class PocketWorldRoom {
     }
 
     if (outcome.newlyPrivate) {
-      const removedAccounts = [];
       for (const peer of this.joinedPeers("lobby", socket)) {
         if (peer.meta.publicAccountId === ownerAccountId) continue;
-        removedAccounts.push(peer.meta.publicAccountId);
         sendJson(peer.socket, { type: "error", code: "ROOM_BECAME_PRIVATE", message: "The room owner made this lobby private. Join again with a valid invitation." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation required");
       }
-      await this.removeCoopParticipants(removedAccounts);
     }
 
     sendJson(socket, { type: "invite-created", code, expiresAt, maxUses, roomId: meta.roomId });
@@ -368,7 +365,7 @@ export class PocketWorldRoom {
     for (const peer of this.joinedPeers("lobby", socket)) {
       if (revoked.includes(peer.meta.publicAccountId)) {
         sendJson(peer.socket, { type: "error", code: "INVITE_REVOKED", message: "Your invitation to this private lobby was revoked." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation revoked");
       }
     }
@@ -580,7 +577,7 @@ export class PocketWorldRoom {
     }
 
     if (message.type === "leave") {
-      this.removeConnection(socket, meta);
+      await this.removeConnection(socket, meta);
       sendJson(socket, { type: "left" });
       return;
     }
@@ -637,7 +634,7 @@ export class PocketWorldRoom {
       }
 
       if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt <= now) {
-        if (meta.joined) this.removeConnection(socket, meta);
+        if (meta.joined) await this.removeConnection(socket, meta);
         socket.close(1008, "Authentication expired");
       }
     }
@@ -646,13 +643,13 @@ export class PocketWorldRoom {
 
   async webSocketClose(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta);
     await this.scheduleAuthenticationDeadline();
   }
 
   async webSocketError(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta);
     await this.scheduleAuthenticationDeadline();
   }
 
@@ -1058,7 +1055,7 @@ export class PocketWorldRoom {
     sendJson(socket, { type: "error", code: "UNKNOWN_MESSAGE", message: "Unsupported signaling message." });
   }
 
-  removeConnection(socket, meta) {
+  async removeConnection(socket, meta) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
       this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
@@ -1066,5 +1063,13 @@ export class PocketWorldRoom {
       this.broadcast("voice", { type: "peer-left", peerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
     }
     updateAttachment(socket, { ...meta, joined: false });
+    // Co-op tracks accounts, while lobby presence tracks sockets. Only remove
+    // the participant after their final joined lobby connection has left.
+    if (meta.channel === "lobby" && meta.publicAccountId) {
+      const stillConnected = this.joinedPeers("lobby").some(
+        (peer) => peer.meta.publicAccountId === meta.publicAccountId
+      );
+      if (!stillConnected) await this.removeCoopParticipants([meta.publicAccountId]);
+    }
   }
 }
