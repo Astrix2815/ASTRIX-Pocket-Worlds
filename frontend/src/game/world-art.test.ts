@@ -97,6 +97,25 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
   });
 
+  it('fills meadow macro-cells with deterministic connected groundcover clusters',()=>{
+    const render=()=>{
+      let colour=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{colour=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldTile(graphics,0,0,'grass',0,2);
+      return pixels;
+    };
+    const first=render(),second=render();
+    expect(first.length).toBeGreaterThanOrEqual(35);
+    expect(first).toEqual(second);
+    expect(first.every(([,x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
+    )).toBe(true);
+  });
+
   it('renders terrain and nature props with pixel blocks only, never native vector curves or strokes', () => {
     const calls = { rects: 0, ellipses: 0, rounded: 0, lines: 0 };
     const graphics = {
