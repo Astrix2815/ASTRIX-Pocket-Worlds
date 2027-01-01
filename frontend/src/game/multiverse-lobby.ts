@@ -108,7 +108,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   // New scenic dressing gives each district its own garden, foliage and landmark rhythm.
   { id: 'meadow-flower-border-a', type: 'flower-bed', x: 10, y: 40 },
   { id: 'meadow-shrub-corner', type: 'shrub', x: 36, y: 42 },
-  { id: 'market-entry-banner-west', type: 'banner', x: 40, y: 36 },
+  { id: 'market-entry-banner-west', type: 'banner', x: 36, y: 34 },
   { id: 'market-entry-banner-east', type: 'banner', x: 80, y: 36 },
   { id: 'market-courtyard-flowers', type: 'flower-bed', x: 58, y: 38 },
   { id: 'observatory-forecourt-rock', type: 'rock', x: 84, y: 44 },
