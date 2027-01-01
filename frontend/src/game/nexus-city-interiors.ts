@@ -1,4 +1,5 @@
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
+import { createNexusFrontageInterior } from './nexus-city-frontage-interiors';
 import { getNexusEstateHouseIdentity } from './nexus-building-identity';
 export type NexusInteriorDirection='up'|'right'|'down'|'left';
 export type NexusInteriorRoomKind=
@@ -221,7 +222,7 @@ export function getNexusInteriorLayout(buildingId:string):NexusInteriorLayout|un
   const secondary=getNexusSecondaryBuilding(buildingId);
   if(secondary){
     const template=layouts.get(secondary.templateId);
-    return template?{...template,buildingId,title:secondary.title}:undefined;
+    return template?createNexusFrontageInterior(template,secondary):undefined;
   }
   const estate=getNexusEstateHouseIdentity(buildingId);
   const estateTemplate=estate&&layouts.get(estate.templateId);
