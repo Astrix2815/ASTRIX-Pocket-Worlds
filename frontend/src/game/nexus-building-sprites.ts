@@ -41,7 +41,7 @@ export function getNexusCityBuildingDisplayScale(
   return Math.min(targetWidth/sourceWidth,targetHeight/sourceHeight)*NEXUS_CITY_BUILDING_DISPLAY_SCALE;
 }
 
-/** Thirteen dedicated generated sprites, cropped and palette-quantized when Nexus Play Mode starts. */
+/** Generated building renders are archived references; runtime exteriors use the 20 code blueprints. */
 export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([]);
 
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
@@ -97,7 +97,7 @@ export function getNexusCityBuildingArtCoverage():{total:number;raster:number;co
     total,
     raster:NEXUS_CITY_BUILDING_SPRITES.length,
     codeFallback:Math.max(0,total-NEXUS_CITY_BUILDING_SPRITES.length),
-    archivedSource:13,
+    archivedSource:16,
     covered:total
   };
 }
