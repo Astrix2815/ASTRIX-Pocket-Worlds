@@ -11,6 +11,10 @@ export function mergeAuthoritativeWorldClock<T extends { worldClock: WorldClockS
 
 export type WorldClockSyncAction = 'resume' | 'tick' | 'pause' | 'sleep';
 
+export function getWorldClockVisibilityAction(hidden: boolean): 'pause' | 'resume' {
+  return hidden ? 'pause' : 'resume';
+}
+
 export interface QueuedWorldClockSyncAction {
   action: WorldClockSyncAction;
   allowDuringShutdown: boolean;
