@@ -14,8 +14,8 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
   maximumElevationLevels: 2,
   foundationDepthPx: 16,
   lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 8, shadowOffsetY: 10 }),
-  desktopZoom: 1.2,
-  mobileZoom: 0.78
+  desktopZoom: NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom,
+  mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
 
 export type WorldProjectionMode = 'isometric' | 'orthographic';
