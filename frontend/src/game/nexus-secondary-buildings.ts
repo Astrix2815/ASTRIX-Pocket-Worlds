@@ -10,7 +10,7 @@ const FRONTAGE_NAMES: Readonly<Record<string, string>> = Object.freeze({
   'observatory-rowhouse-01': 'Skywatch Pavilion',
   'observatory-rowhouse-02': 'Meridian Annex',
   'riverside-inn-row-01': 'Willowbank Guest House',
-  'riverside-inn-row-02': 'Harbour Guest House',
+  'riverside-inn-row-02': 'Harbour Boathouse',
   'forest-cabin-row-01': 'Pine Trail Cabin',
   'forest-cabin-row-02': 'Fern Trail Cabin',
   'atrium-arcade-north-west': 'Northwest Craft Hall',
