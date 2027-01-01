@@ -782,16 +782,18 @@ const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
   npc_aster: [
     {
       file:'npc-magnific-sheets/npc_aster-expanded.jpg',
-      columns:8,
-      expressionPanels:[0,1,2,3,4,5,6,7],
-      actionPanels:[0,1,2,3,4,5,6,7],
+      // This board has seven expression and seven action panels beneath the
+      // five-view turnaround; an eighth column split the edge panels in half.
+      columns:7,
+      expressionPanels:[0,1,2,3,4,5,6],
+      actionPanels:[0,1,2,3,4,5,6],
       expressionRegion:{left:0.012,right:0.988,top:0.375,bottom:0.645},
       actionRegion:{left:0.012,right:0.988,top:0.645,bottom:0.988}
     },
     {
       file:'npc-magnific-sheets/npc_aster-agent-supplement.jpg',
       columns:6,
-      expressionPanels:[],
+      expressionPanels:[0,1,2,3,4,5],
       actionPanels:[0,1,2,3,4,5],
       expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
       actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
@@ -811,7 +813,9 @@ const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
       file:'npc-magnific-sheets/npc_postmark-agent-supplement.jpg',
       columns:6,
       expressionPanels:[0,1,2,3,4,5],
-      actionPanels:[],
+      // The lower six courier scenes are full-body, role-specific delivery
+      // actions (letters, mailbox and pigeon post), not decorative props.
+      actionPanels:[0,1,2,3,4,5],
       expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
       actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
       expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.30,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}

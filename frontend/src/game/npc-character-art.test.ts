@@ -70,6 +70,9 @@ describe('NPC character-sheet runtime art', () => {
     expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
     expect(npcSpriteBuildScript).toContain(".resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})");
     expect(npcSpriteBuildScript).toContain(".resize(78,76,{fit:'inside',kernel:'nearest'");
+    expect(npcSpriteBuildScript).toContain("file:'npc-magnific-sheets/npc_aster-expanded.jpg',\n      // This board has seven expression and seven action panels beneath the\n      // five-view turnaround; an eighth column split the edge panels in half.\n      columns:7");
+    expect(npcSpriteBuildScript).toContain("file:'npc-magnific-sheets/npc_postmark-agent-supplement.jpg'");
+    expect(npcSpriteBuildScript).toContain("actionPanels:[0,1,2,3,4,5]");
     expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
     expect(npcSpriteBuildMappings).toHaveLength(62);
     expect(npcLegacySpriteBuildMappings).toHaveLength(18);
