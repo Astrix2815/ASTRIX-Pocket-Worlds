@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldAtmosphere } from './world-atmosphere';
+import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 
 export interface NexusBuildingBlueprint {
   id: string;
@@ -690,5 +691,6 @@ export function drawNexusBuilding(
 }
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {
-  return getNexusBuildingBlueprint(identity)?.footprint;
+  const templateId = getNexusEstateHouseTemplateId(identity) ?? identity;
+  return getNexusBuildingBlueprint(templateId)?.footprint;
 }
