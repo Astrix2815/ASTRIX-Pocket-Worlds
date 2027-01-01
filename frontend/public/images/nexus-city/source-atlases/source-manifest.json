@@ -424,32 +424,32 @@
     {
       "id": "magnific-generated-city-building-market-workshop-05-20270101",
       "path": "/images/nexus-city/buildings/generated/city-building-market-hall-05.jpg",
-      "role": "runtime-isolated-2.5d-building-sprite",
-      "runtimeLoaded": true,
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
       "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
       "provider": "Magnific",
       "creationId": "3zJDWdlREY",
-      "runtimeIntegration": "Dedicated 1x1 source image for the matching stable building ID. Runtime removes border-connected magenta, trims transparent bounds, palette-quantizes and pixel-snaps it before placement on the existing 2.5D ground anchor."
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
     },
     {
       "id": "magnific-generated-city-building-market-workshop-06-20270101",
       "path": "/images/nexus-city/buildings/generated/city-building-clockwork-workshop-06.jpg",
-      "role": "runtime-isolated-2.5d-building-sprite",
-      "runtimeLoaded": true,
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
       "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
       "provider": "Magnific",
       "creationId": "9ZS0APHNYZ",
-      "runtimeIntegration": "Dedicated 1x1 source image for the matching stable building ID. Runtime removes border-connected magenta, trims transparent bounds, palette-quantizes and pixel-snaps it before placement on the existing 2.5D ground anchor."
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
     },
     {
       "id": "magnific-generated-city-building-market-workshop-07-20270101",
       "path": "/images/nexus-city/buildings/generated/city-building-village-bakery-07.jpg",
-      "role": "runtime-isolated-2.5d-building-sprite",
-      "runtimeLoaded": true,
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
       "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
       "provider": "Magnific",
       "creationId": "rgQ4U1Gxtc",
-      "runtimeIntegration": "Dedicated 1x1 source image for the matching stable building ID. Runtime removes border-connected magenta, trims transparent bounds, palette-quantizes and pixel-snaps it before placement on the existing 2.5D ground anchor."
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
     },
     {
       "id": "magnific-generated-city-building-artisan-guild-08-20270101",
