@@ -57,7 +57,7 @@ describe('online WorldClock action queue', () => {
     };
     const authoritative = {
       worldTimeMs: 200, realMsRemainder: 125, paused: true,
-      serverSyncAt: 190, schemaVersion: 2 as const
+      serverSyncAt: '2026-12-31T03:30:00.000Z', schemaVersion: 2 as const
     };
     const merged = mergeAuthoritativeWorldClock(local, authoritative);
     expect(merged.worldClock).toEqual(authoritative);
