@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y,NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y,NEXUS_CITY_NATIVE_CHARACTER_SCALE,NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 

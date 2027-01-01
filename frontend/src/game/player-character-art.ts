@@ -39,7 +39,7 @@ function pixel(
   alpha = 1
 ): void {
   graphics.fillStyle(quantizePixelColor(color), alpha);
-  graphics.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, width, height);
+  graphics.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, Math.max(2,Math.round(width / 2) * 2), Math.max(2,Math.round(height / 2) * 2));
 }
 
 export function drawAstrixPlayerPixelCharacter(
@@ -74,7 +74,7 @@ export function drawAstrixPlayerPixelCharacter(
     pixel(graphics, 0x171b2c, centerX + side * 2*horizontalOutputScale, centerY - 20, 4*horizontalOutputScale, 6);
     pixel(graphics, side < 0 ? 0x55c8e8 : 0x9b7bff,
       centerX + side * 2*horizontalOutputScale, centerY - 18, 2*horizontalOutputScale, 2);
-    pixel(graphics, 0xe6f7ff, centerX + side * 2, centerY - 18, 2, 2, 0.82);
+    pixel(graphics, 0xe6f7ff, centerX + side * 2*horizontalOutputScale, centerY - 18, 2*horizontalOutputScale, 2, 0.82);
   } else {
     // Rear-facing characters keep a visible cybernetic hair clasp.
     pixel(graphics, 0x171b2c, centerX + 2*horizontalOutputScale, centerY - 25, 6*horizontalOutputScale, 4);
