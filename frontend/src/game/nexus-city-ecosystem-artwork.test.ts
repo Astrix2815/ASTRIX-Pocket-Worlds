@@ -12,7 +12,8 @@ describe('Nexus City ecosystem pixel-art cohesion',()=>{
   it('quantizes every tested botanical and festival fixture to the shared 32-colour palette',()=>{
     const types=['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone',
       'clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch',
-      'festival-bunting','pumpkin-crate','snowman','star-map-table','astral-orrery'];
+      'festival-bunting','pumpkin-crate','snowman','star-map-table','star-lantern','astral-orrery',
+      'songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'];
     for(const type of types){
       const colours:number[]=[];
       const graphics={
