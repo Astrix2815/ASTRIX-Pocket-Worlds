@@ -3,15 +3,15 @@
  * coordinates remain unchanged; only the presentation layer uses these values.
  */
 export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
-  actorHeightPx: 104,
-  desktopCameraZoom: 1.2,
-  mobileCameraZoom: 0.78,
-  buildingFit: 0.92,
-  tree: 1.46,
-  woodlandTree: 1.62,
+  actorHeightPx: 110,
+  desktopCameraZoom: 1.24,
+  mobileCameraZoom: 0.82,
+  buildingFit: 0.96,
+  tree: 1.5,
+  woodlandTree: 1.68,
   fixtureSmall: 1.38,
-  fixtureMedium: 1.28,
-  fixtureLarge: 1.36,
+  fixtureMedium: 1.34,
+  fixtureLarge: 1.42,
   heartroot: 0.30,
   elevationStepPx: 20
 } as const);
