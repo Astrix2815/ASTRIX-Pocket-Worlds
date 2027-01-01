@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getWorldCharacter, WORLD_CHARACTERS } from './world-characters';
+import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 import {
   drawFineVoxelCharacter,
   getFineVoxelCharacterCreatureTrait,
@@ -114,13 +115,15 @@ describe('Nexus native reference-guided pixel character designs', () => {
       expect(WORLD_CHARACTERS.some(character=>character.id===id)).toBe(true);
       expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain(id);
       const pixels:Array<[number,number,number,number,number]>=[];
+      const colours:number[]=[];
       let colour=0;
       const graphics={
-        fillStyle:(next:number)=>{colour=next;},
+        fillStyle:(next:number)=>{colour=next;colours.push(next);},
         fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
       } as unknown as import('phaser').GameObjects.Graphics;
       drawFineVoxelCharacter(graphics,0,120,getWorldCharacter(id),0,'down',{emotion:'neutral'});
       expect(pixels.length,id+' native fallback detail').toBeGreaterThan(120);
+      for(const next of colours)expect(ASTRIX_PIXEL_PALETTE,id+' palette colour '+next).toContain(next);
       return JSON.stringify(pixels);
     });
     expect(new Set(signatures).size).toBe(3);
