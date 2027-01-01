@@ -306,7 +306,7 @@ describe('Nexus City daily interior economy',()=>{
 
   it('keeps a ready crop and the original inventory when a harvest cannot fit',()=>{
     const estate=createDefaultEstateState();
-    const inventory={...createDefaultInventory(),items:{petal:99,leaf:99,seed:99}};
+    const inventory={...createDefaultInventory(),items:{petal:792,leaf:792,seed:792}};
     const farm={
       schemaVersion:1 as const,
       planters:{
