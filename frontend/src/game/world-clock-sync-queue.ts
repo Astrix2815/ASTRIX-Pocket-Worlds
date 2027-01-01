@@ -1,3 +1,14 @@
+import type { WorldClockState } from '../core/world-clock';
+
+export function mergeAuthoritativeWorldClock<T extends { worldClock: WorldClockState }>(
+  localSave: T,
+  authoritativeClock: WorldClockState
+): T {
+  // Cloud clock synchronization owns only the world clock field. Preserve
+  // local inventory, estate, NPC relationships and gameplay progress.
+  return { ...localSave, worldClock: authoritativeClock };
+}
+
 export type WorldClockSyncAction = 'resume' | 'tick' | 'pause' | 'sleep';
 
 export interface QueuedWorldClockSyncAction {
