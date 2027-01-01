@@ -815,42 +815,14 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
   document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
   document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn';
-  for(const item of NEXUS_CITY_BUILDING_SPRITES){
-    const key=getNexusCityBuildingTextureKey(item.id);
-    if(!key||scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
-    const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const crop=item.background==='magenta'
-      ? makeAtlasGridCrop(source,item.cellIndex??0,1,1,'magenta')
-      : item.cellIndex!==undefined
-        ? makeGridCrop(source,item.cellIndex,10,5)
-        : makeCrop(source,item.quadrant);
-    if(!crop)continue;
-    const dimensions=getNexusCityBuildingPixelCanvasSize(item.id);if(!dimensions)continue;
-    const canvas=pixelateCanvas(crop,dimensions.width,dimensions.height);
-    if(!canvas)continue;
-    scene.textures.addCanvas(key,canvas);count++;
-  }
-  for(const item of NEXUS_CITY_BUILDING_SPRITES){
-    const key=getNexusCityBuildingTextureKey(item.id);
-    if(!key||!scene.textures.exists(key))continue;
-    const rendered=scene.textures.get(key).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    buildingAlphaCoverage[item.id]=getCanvasAlphaCoverage(rendered);
-  }
-  const sourceCropCount=NEXUS_CITY_BUILDING_SPRITES.filter(item=>
-    scene.textures.exists(getNexusCityBuildingTextureKey(item.id)??'')
-  ).length;
-  document.documentElement.dataset.nexusCityBuildingArtCoverage=JSON.stringify(buildingAlphaCoverage);
-  document.documentElement.dataset.nexusCityBuildingSourceCropCount=String(sourceCropCount);
-  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage=String(sourceCropCount)+'/20';
-  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage=String(
-    Math.max(0,NEXUS_BUILDING_BLUEPRINTS.length-sourceCropCount)
-  )+'/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer=sourceCropCount===20
-    ? 'magnific-raster-source-cropped'
-    : 'magnific-raster-with-blueprint-fallback';
-  document.documentElement.dataset.nexusCityOutdoorArtMode=sourceCropCount===20
-    ? 'raster-buildings-code-drawn-terrain'
-    : 'code-fallback-buildings';
+  document.documentElement.dataset.nexusCityBuildingArtCoverage=JSON.stringify(
+    Object.fromEntries(NEXUS_BUILDING_BLUEPRINTS.map(blueprint=>[blueprint.id,1]))
+  );
+  document.documentElement.dataset.nexusCityBuildingSourceCropCount='0';
+  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
+  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer='twenty-hand-authored-palette-quantized-blueprints';
+  document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn-buildings-and-environment';
   let modularComponentCount=0;
   for(let i=0;i<4;i++){
     const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
