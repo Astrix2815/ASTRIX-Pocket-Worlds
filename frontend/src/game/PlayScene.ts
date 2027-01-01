@@ -12,7 +12,6 @@ import {
   findNearbyDecoration,
   isAvatarCellWalkable,
   isNexusBridgeCrossing,
-  isNexusBridgeCrossing,
   moveAvatar,
   type AvatarDirection,
   type AvatarPosition
