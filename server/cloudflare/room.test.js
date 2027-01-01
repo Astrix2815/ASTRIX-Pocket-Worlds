@@ -655,9 +655,8 @@ test("a co-op participant remains in the session when all sockets disconnect for
   await room.webSocketClose(guestSecond);
   const session = lastMessage(owner, "coop-session-state").session;
   assert.equal(session.participants.length, 2);
-  assert.equal(session.participants.some((item) =>
-    item.accountId === createPublicPlayerAccountId("guest-coop-two-sockets")
-  ), true);
+  const guestAccountId = await createPublicPlayerAccountId("guest-coop-two-sockets");
+  assert.equal(session.participants.some((item) => item.accountId === guestAccountId), true);
 });
 
 test("private invitation codes can be revoked and remove access already granted by that code", async () => {
@@ -824,8 +823,8 @@ test("preserves a guest's co-op readiness and contributions across a transient d
   await room.webSocketClose(guest);
   const disconnected = await state.storage.get("lobby:coop-session");
   assert.equal(disconnected.participants.length, 2);
-  const guestAccountId = createPublicPlayerAccountId("guest-reconnect-account");
-  const hostAccountId = createPublicPlayerAccountId("guest-reconnect-host-account");
+  const guestAccountId = await createPublicPlayerAccountId("guest-reconnect-account");
+  const hostAccountId = await createPublicPlayerAccountId("guest-reconnect-host-account");
   assert.equal(disconnected.participants.find((item) => item.accountId === guestAccountId)?.ready, true);
   assert.deepEqual(disconnected.contributions["prepare-soil"], [hostAccountId]);
 
@@ -866,7 +865,7 @@ test("removes a co-op guest after an explicit lobby leave while preserving trans
 
   const persisted = await state.storage.get("lobby:coop-session");
   assert.equal(persisted.participants.length, 1);
-  assert.equal(persisted.participants[0].accountId, createPublicPlayerAccountId("explicit-leave-host-account"));
+  assert.equal(persisted.participants[0].accountId, await createPublicPlayerAccountId("explicit-leave-host-account"));
   assert.equal(lastMessage(guest, "left")?.type, "left");
   assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
 });
