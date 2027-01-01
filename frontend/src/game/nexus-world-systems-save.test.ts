@@ -7,6 +7,9 @@ import {
 } from './nexus-world-systems-save';
 import { createNexusActivityProgress, recordNexusActivityAction } from './nexus-activity-progress';
 import { createDefaultPlayerSave, parsePlayerSave, serializePlayerSave } from '../storage/player-save';
+import { addInventoryItem, createDefaultInventory } from './inventory';
+import { createDefaultEstateState } from './estate';
+import { applyNexusCityEconomyAction, NEXUS_CITY_PLANTER } from './nexus-city-economy';
 import { crossbreedWorldseed } from './nexus-worldseed';
 import {
   addNexusPhoto,
@@ -382,6 +385,113 @@ describe('Nexus world systems Player Save envelope', () => {
       });
     expect(finalSave.worldSystems.activityProgress?.missions.find((mission) => mission.id === 'daily-2027-01-05-photo')?.activityId)
       .toBe('photo');
+  });
+
+
+  it('keeps the two-day planter lifecycle durable through Player Save v8 reloads', () => {
+    const firstTownDay = new Date('2027-01-05T05:00:00.000Z');
+    const secondTownDay = new Date('2027-01-06T05:00:00.000Z');
+    let save = createDefaultPlayerSave(firstTownDay);
+    save.inventory = addInventoryItem(createDefaultInventory(), 'seed', 1).inventory;
+
+    const applyCrop = (step: 'plant' | 'water' | 'harvest', now: Date) =>
+      applyNexusCityEconomyAction(
+        save.estate,
+        save.inventory,
+        {
+          action: 'city-crop',
+          buildingId: NEXUS_CITY_PLANTER.buildingId,
+          interactionId: NEXUS_CITY_PLANTER.interactionId,
+          step
+        },
+        now,
+        save.farm
+      );
+
+    const planted = applyCrop('plant', firstTownDay);
+    expect(planted.ok).toBe(true);
+    if (!planted.ok || !planted.farm) throw new Error('Expected a persisted planted crop.');
+    save = parsePlayerSave(serializePlayerSave({ ...save, inventory: planted.inventory, farm: planted.farm }));
+    expect(save.farm.planters['garden-planter']).toMatchObject({
+      cropId: 'sunroom-petal',
+      plantedDay: '2027-01-05',
+      wateredDays: []
+    });
+
+    const firstWater = applyCrop('water', firstTownDay);
+    expect(firstWater.ok).toBe(true);
+    if (!firstWater.ok || !firstWater.farm) throw new Error('Expected first watering to persist.');
+    const duplicateWater = applyNexusCityEconomyAction(
+      save.estate, firstWater.inventory,
+      { action: 'city-crop', buildingId: NEXUS_CITY_PLANTER.buildingId,
+        interactionId: NEXUS_CITY_PLANTER.interactionId, step: 'water' },
+      firstTownDay, firstWater.farm
+    );
+    expect(duplicateWater).toMatchObject({ ok: false, code: 'CITY_CROP_ALREADY_WATERED' });
+    save = parsePlayerSave(serializePlayerSave({ ...save, inventory: firstWater.inventory, farm: firstWater.farm }));
+
+    const secondWater = applyNexusCityEconomyAction(
+      save.estate, save.inventory,
+      { action: 'city-crop', buildingId: NEXUS_CITY_PLANTER.buildingId,
+        interactionId: NEXUS_CITY_PLANTER.interactionId, step: 'water' },
+      secondTownDay, save.farm
+    );
+    expect(secondWater.ok).toBe(true);
+    if (!secondWater.ok || !secondWater.farm) throw new Error('Expected second watering to persist.');
+    save = parsePlayerSave(serializePlayerSave({ ...save, inventory: secondWater.inventory, farm: secondWater.farm }));
+    expect(save.farm.planters['garden-planter']?.wateredDays).toEqual(['2027-01-05', '2027-01-06']);
+
+    const harvested = applyNexusCityEconomyAction(
+      save.estate, save.inventory,
+      { action: 'city-crop', buildingId: NEXUS_CITY_PLANTER.buildingId,
+        interactionId: NEXUS_CITY_PLANTER.interactionId, step: 'harvest' },
+      secondTownDay, save.farm
+    );
+    expect(harvested.ok).toBe(true);
+    if (!harvested.ok || !harvested.farm) throw new Error('Expected harvest to return the cleared farm state.');
+    save = parsePlayerSave(serializePlayerSave({ ...save, inventory: harvested.inventory, farm: harvested.farm }));
+    expect(save.farm.planters['garden-planter']).toBeUndefined();
+    expect(save.inventory.items).toMatchObject({ petal: 3, leaf: 2, seed: 1 });
+
+    const duplicateHarvest = applyNexusCityEconomyAction(
+      save.estate, save.inventory,
+      { action: 'city-crop', buildingId: NEXUS_CITY_PLANTER.buildingId,
+        interactionId: NEXUS_CITY_PLANTER.interactionId, step: 'harvest' },
+      secondTownDay, save.farm
+    );
+    expect(duplicateHarvest).toMatchObject({ ok: false, code: 'CITY_PLANTER_EMPTY' });
+  });
+
+  it('migrates legacy v4 planter markers into Farm v1 without retaining them in bounded harvest history', () => {
+    const current = createDefaultPlayerSave(new Date('2027-01-07T05:00:00.000Z'));
+    const legacy: Record<string, unknown> = {
+      ...current,
+      schemaVersion: 4,
+      inventory: {
+        ...current.inventory,
+        harvestedNodes: [
+          'nexus-city:crop:planted:garden-planter',
+          'nexus-city:crop:watered:2027-01-05:garden-planter',
+          'nexus-city:crop:watered:2027-01-06:garden-planter',
+          'ordinary-gather:keep-me'
+        ]
+      }
+    };
+    delete legacy.farm;
+    delete legacy.worldClock;
+    delete legacy.playerCharacters;
+    delete legacy.activePlayerCharacterId;
+    delete legacy.worldSystems;
+
+    const migrated = parsePlayerSave(JSON.stringify(legacy));
+    expect(migrated.schemaVersion).toBe(8);
+    expect(migrated.farm.planters['garden-planter']).toMatchObject({
+      cropId: 'sunroom-petal',
+      plantedDay: '2027-01-05',
+      wateredDays: ['2027-01-05', '2027-01-06']
+    });
+    expect(migrated.inventory.harvestedNodes).toEqual(['ordinary-gather:keep-me']);
+    expect(migrated.estate).toEqual(createDefaultEstateState());
   });
 
 });
