@@ -25,6 +25,7 @@ import {
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS, shouldCheckpointWorldClock, type WorldClockState } from '../core/world-clock';
+import { enqueueWorldClockSyncAction, takeNextWorldClockSyncAction, type QueuedWorldClockSyncAction, type WorldClockSyncAction } from './world-clock-sync-queue';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
@@ -281,6 +282,8 @@ export class PlayScene extends Phaser.Scene {
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private worldClockSyncTimer?: Phaser.Time.TimerEvent;
   private worldClockSyncBusy = false;
+  private worldClockSyncInFlightAction?: WorldClockSyncAction;
+  private worldClockSyncPendingActions: QueuedWorldClockSyncAction[] = [];
   private worldClockUncheckpointedMs = 0;
   private currentAtmosphere?: WorldAtmosphere;
   private npcIdleTimer?: Phaser.Time.TimerEvent;
@@ -584,15 +587,24 @@ export class PlayScene extends Phaser.Scene {
   };
 
   private async syncOnlineWorldClock(
-    action: 'resume' | 'tick' | 'pause' | 'sleep',
+    action: WorldClockSyncAction,
     allowDuringShutdown = false
   ): Promise<void> {
     if (this.world.id !== 'astrix-multiverse-lobby' ||
         !isOnlineAccountConfigured() ||
-        this.worldClockSyncBusy ||
         (this.isShuttingDown && !allowDuringShutdown)) return;
+    if (this.worldClockSyncBusy) {
+      this.worldClockSyncPendingActions = enqueueWorldClockSyncAction(
+        this.worldClockSyncPendingActions,
+        this.worldClockSyncInFlightAction,
+        action,
+        allowDuringShutdown
+      );
+      return;
+    }
 
     this.worldClockSyncBusy = true;
+    this.worldClockSyncInFlightAction = action;
     try {
       const client = getPlayerSaveCloudClient();
       const remote = await client.get<PlayerSaveDocument>();
@@ -632,6 +644,15 @@ export class PlayScene extends Phaser.Scene {
       }
     } finally {
       this.worldClockSyncBusy = false;
+      this.worldClockSyncInFlightAction = undefined;
+      const queued = takeNextWorldClockSyncAction(
+        this.worldClockSyncPendingActions,
+        this.isShuttingDown
+      );
+      this.worldClockSyncPendingActions = queued.remaining;
+      if (queued.next) {
+        void this.syncOnlineWorldClock(queued.next.action, queued.next.allowDuringShutdown);
+      }
     }
   }
 
