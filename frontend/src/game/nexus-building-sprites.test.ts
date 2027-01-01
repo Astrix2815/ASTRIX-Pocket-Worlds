@@ -66,8 +66,8 @@ describe('Nexus City source-art integration',()=>{
   });
   it('loads the reviewed Magnific building atlas while keeping unique interior room art',()=>{
     expect(NEXUS_CITY_ATLAS_SOURCES.some(source=>source.file==='/images/nexus-city/source-atlases/magnific/buildings.jpg')).toBe(false);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(18);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(source=>source.kind==='buildings')).toHaveLength(16);
+    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(15);
+    expect(NEXUS_CITY_ATLAS_SOURCES.filter(source=>source.kind==='buildings')).toHaveLength(13);
     expect(NEXUS_CITY_ATLAS_SOURCES).toContainEqual({key:'nexus-city-generated-building-city-building-cottage-01',file:'/images/nexus-city/buildings/generated/city-building-cottage-01.jpg',kind:'buildings'});
     expect(NEXUS_CITY_ATLAS_SOURCES.slice(-2)).toEqual([
       {key:'nexus-city-generated-nature-atlas',file:'/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',kind:'nature'},
@@ -237,14 +237,14 @@ describe('Nexus City source-art integration',()=>{
     expect(rasterAssets.every(item=>item.runtimeTextureKey==='nexus-city-building-'+item.id&&
       item.renderer==='registerNexusCityArtTextures')).toBe(true);
   });
-  it('maps twenty unique reviewed building-source cells to live raster runtime textures',()=>{
-    expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(16);
-    expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(20);
+  it('maps thirteen unique generated building sprites to live raster runtime textures',()=>{
+    expect(NEXUS_CITY_BUILDING_SPRITES).toHaveLength(13);
+    expect(new Set(NEXUS_CITY_BUILDING_SPRITES.map(x=>x.id)).size).toBe(13);
     const sourceSlots=NEXUS_CITY_BUILDING_SPRITES.map(item=>
       item.atlasKey+'#'+(item.cellIndex===undefined?'quadrant:'+item.quadrant:'cell:'+item.cellIndex)
     );
-    expect(new Set(sourceSlots).size).toBe(16);
-    expect(NEXUS_CITY_BUILDING_SPRITES.filter(item=>item.background==='magenta')).toHaveLength(16);
+    expect(new Set(sourceSlots).size).toBe(13);
+    expect(NEXUS_CITY_BUILDING_SPRITES.filter(item=>item.background==='magenta')).toHaveLength(13);
     expect(NEXUS_CITY_BUILDING_SPRITES.filter(item=>item.background!=='magenta')).toHaveLength(0);
     expect(NEXUS_CITY_BUILDING_SPRITES.filter(item=>item.background==='magenta').every(item=>item.cellIndex===0)).toBe(true);
     for(const item of NEXUS_CITY_BUILDING_SPRITES){
@@ -279,16 +279,16 @@ describe('Nexus City source-art integration',()=>{
       'city-building-forest-cabin-18':'nexus-city-generated-building-city-building-forest-cabin-18#cell:0',
       'city-building-garden-house-19':'nexus-city-generated-building-city-building-garden-house-19#cell:0',
     };
-    expect(Object.keys(expected)).toHaveLength(16);
+    expect(Object.keys(expected)).toHaveLength(13);
     for(const [id,slot] of Object.entries(expected))expect(assignments.get(id)).toBe(slot);
   });
-  it('reports sixteen raster sprites and four distinct code-drawn blueprint fallbacks',()=>{
-    expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:16,codeFallback:4,archivedSource:0,covered:20});
+  it('reports thirteen raster sprites and seven distinct code-drawn blueprint fallbacks',()=>{
+    expect(getNexusCityBuildingArtCoverage()).toEqual({total:20,raster:13,codeFallback:7,archivedSource:0,covered:20});
     for(const item of NEXUS_CITY_BUILDING_SPRITES)expect(getNexusCityBuildingArtMode(item.id)).toBe('raster');
-    for(const id of ['city-building-observatory-11','city-building-cottage-14','city-building-forest-cabin-17','city-building-cottage-20'])expect(getNexusCityBuildingArtMode(id)).toBe('code');
+    for(const id of ['city-building-observatory-11','city-building-cottage-14','city-building-forest-cabin-17','city-building-cottage-20','city-building-market-workshop-05','city-building-market-workshop-06','city-building-market-workshop-07'])expect(getNexusCityBuildingArtMode(id)).toBe('code');
     expect(getNexusCityBuildingArtMode('unknown-building')).toBeUndefined();
   });
-  it('keeps the four former atlas buildings on their unique hand-authored blueprints',()=>{
+  it('keeps the seven former atlas or garbled-sign buildings on unique hand-authored blueprints',()=>{
     for(const id of ['city-building-observatory-11','city-building-cottage-14','city-building-forest-cabin-17','city-building-cottage-20']){
       expect(getNexusCityBuildingSpriteAssignment(id)).toBeUndefined();
       expect(getNexusCityBuildingTextureKey(id)).toBeUndefined();
