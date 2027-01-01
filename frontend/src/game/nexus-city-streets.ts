@@ -90,7 +90,19 @@ export function applyNexusCityStreetPlan(
       } else if (kind === 'terrace') {
         if (radius <= 1.06) surface = radius > 0.8 ? 'sand' : 'stone';
       } else if (kind === 'market') {
-        surface = (x === left || x === left + w - 1 || y === top || y === top + h - 1) ? 'sand' : 'stone';
+        // Market courts are walkable public rooms, not solid paved rectangles.
+        // Keep a slim perimeter promenade, a single central trading aisle and
+        // compact vendor hardstands; leave planted breathing pockets between
+        // stalls so the six-district city reads as an inhabited neighbourhood.
+        const edge = x === left || x === left + w - 1 || y === top || y === top + h - 1;
+        const aisle = Math.abs(x - (left + Math.floor(w / 2))) <= 0 ||
+          Math.abs(y - (top + Math.floor(h / 2))) <= 0;
+        const vendorPad = (
+          (x >= left + 2 && x <= left + 3 && y >= top + 1 && y <= top + 2) ||
+          (x >= left + w - 4 && x <= left + w - 3 && y >= top + h - 3 && y <= top + h - 2)
+        );
+        if (edge) surface = 'sand';
+        else if (aisle || vendorPad) surface = 'stone';
       } else {
         // The civic square has planted corners, with a broad paved center.
         if (!(Math.abs(u) > 0.69 && Math.abs(v) > 0.65)) surface = 'stone';
