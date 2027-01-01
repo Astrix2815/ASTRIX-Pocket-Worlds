@@ -80,7 +80,7 @@ describe('Nexus City soft-isometric projection', () => {
     expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
     expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.2);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.7);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.78);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
