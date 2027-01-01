@@ -11,7 +11,7 @@ import { drawFineVoxelCharacter, type FineVoxelCharacter, type FineVoxelCharacte
  */
 /**
  * Imported full-colour player portraits are fitted into a 128px rig whose
- * maximum body crop is 108px tall. Match the shared 84px visible Nexus City actor height.
+ * maximum body crop is 108px tall. Match the shared 96px visible Nexus City actor height.
  */
 export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_HEIGHT = NEXUS_CITY_VISUAL_SCALE.actorHeightPx;
 export const NEXUS_CITY_IMPORTED_PLAYER_AVATAR_RIG_HEIGHT = 108;
