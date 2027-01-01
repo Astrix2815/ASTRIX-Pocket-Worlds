@@ -36,21 +36,6 @@ export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.
     kind: 'buildings'
   },
   {
-    key: 'nexus-city-generated-building-city-building-market-workshop-05',
-    file: '/images/nexus-city/buildings/generated/city-building-market-hall-05.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-market-workshop-06',
-    file: '/images/nexus-city/buildings/generated/city-building-clockwork-workshop-06.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-market-workshop-07',
-    file: '/images/nexus-city/buildings/generated/city-building-village-bakery-07.jpg',
-    kind: 'buildings'
-  },
-  {
     key: 'nexus-city-generated-building-city-building-artisan-guild-08',
     file: '/images/nexus-city/buildings/generated/city-building-artisan-guildhall-08.jpg',
     kind: 'buildings'
@@ -128,9 +113,6 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
   { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-generated-building-city-building-townhouse-03', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-cottage-04', atlasKey: 'nexus-city-generated-building-city-building-cottage-04', quadrant: 0, cellIndex: 0, background: 'magenta' },
   // Existing source cells selected from the CI contact sheets; no stable IDs or footprints change.
-  { id: 'city-building-market-workshop-05', atlasKey: 'nexus-city-generated-building-city-building-market-workshop-05', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-market-workshop-06', atlasKey: 'nexus-city-generated-building-city-building-market-workshop-06', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-market-workshop-07', atlasKey: 'nexus-city-generated-building-city-building-market-workshop-07', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-generated-building-city-building-artisan-guild-08', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-observatory-09', atlasKey: 'nexus-city-generated-building-city-building-observatory-09', quadrant: 0, cellIndex: 0, background: 'magenta' },
   { id: 'city-building-observatory-10', atlasKey: 'nexus-city-generated-building-city-building-observatory-10', quadrant: 0, cellIndex: 0, background: 'magenta' },
