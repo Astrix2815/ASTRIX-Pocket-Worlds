@@ -352,27 +352,6 @@ function trimAlpha(source:HTMLCanvasElement):HTMLCanvasElement|undefined {
   ctx.drawImage(source,minX,minY,out.width,out.height,0,0,out.width,out.height);
   return out;
 }
-function makeGridCrop(
-  source:CanvasImageSource&{width:number;height:number},
-  index:number,
-  columns=10,
-  rows=5
-):HTMLCanvasElement|undefined{
-  if(!Number.isInteger(index)||index<0||index>=columns*rows)return;
-  // Use the exact fractional grid boundaries. Flooring a 204.8px cell before
-  // multiplying its row/column drifts progressively across the 10×5 atlas and
-  // can pull neighbouring artwork into the bottom of a building crop.
-  const bounds=getNexusCityAtlasGridCellBounds(
-    source.width,source.height,index,columns,rows,6,6,(index===28||index===33)?12:6
-  );
-  if(!bounds)return;
-  const {left,top,width,height}=bounds;
-  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-  const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)return;
-  context.drawImage(source,left,top,width,height,0,0,width,height);
-  removeWhiteBorder(context,width,height);
-  return trimAlpha(canvas);
-}
 type AtlasBackgroundMode='paper'|'black'|'charcoal'|'transparent'|'checkerboard'|'magenta';
 
 function removeDarkBorder(context:CanvasRenderingContext2D,width:number,height:number,mode:'black'|'charcoal'):void{
