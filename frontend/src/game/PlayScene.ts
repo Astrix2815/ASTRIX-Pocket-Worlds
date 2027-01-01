@@ -25,7 +25,7 @@ import {
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS, shouldCheckpointWorldClock, type WorldClockState } from '../core/world-clock';
-import { enqueueWorldClockSyncAction, mergeAuthoritativeWorldClock, takeNextWorldClockSyncAction, type QueuedWorldClockSyncAction, type WorldClockSyncAction } from './world-clock-sync-queue';
+import { enqueueWorldClockSyncAction, getWorldClockVisibilityAction, mergeAuthoritativeWorldClock, takeNextWorldClockSyncAction, type QueuedWorldClockSyncAction, type WorldClockSyncAction } from './world-clock-sync-queue';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
@@ -504,7 +504,7 @@ export class PlayScene extends Phaser.Scene {
     });
 
     if (this.world.id === 'astrix-multiverse-lobby' && isOnlineAccountConfigured()) {
-      void this.syncOnlineWorldClock('resume');
+      void this.syncOnlineWorldClock(getWorldClockVisibilityAction(document.hidden));
       this.worldClockSyncTimer = this.time.addEvent({
         delay: WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS,
         loop: true,
