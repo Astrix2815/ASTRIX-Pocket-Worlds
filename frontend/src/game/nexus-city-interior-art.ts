@@ -1,4 +1,5 @@
 import { getNexusInteriorLayout } from './nexus-city-interiors';
+import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 
 export interface NexusCityInteriorArtSpec {
   buildingId:string;
@@ -99,8 +100,28 @@ export function getNexusCityInteriorAmbientProps(buildingId:string):readonly Nex
   ).slice(0,4);
 }
 
+/** Convert every room material to the shared 32-colour ASTRIX palette. */
+export function normalizeNexusInteriorColor(color:string):string{
+  if(!/^#[0-9a-f]{6}$/i.test(color))return '#262431';
+  const rgb=Number.parseInt(color.slice(1),16);
+  const normalized=quantizePixelColor(rgb);
+  return '#'+normalized.toString(16).padStart(6,'0');
+}
+
+/** Interior geometry follows the same two-source-pixel cluster grammar as the outdoor world. */
+export function snapNexusInteriorRect(x:number,y:number,w:number,h:number):{x:number;y:number;width:number;height:number}{
+  const step=2;
+  const left=Math.round(x/step)*step;
+  const top=Math.round(y/step)*step;
+  const right=Math.max(left+step,Math.round((x+w)/step)*step);
+  const bottom=Math.max(top+step,Math.round((y+h)/step)*step);
+  return {x:left,y:top,width:right-left,height:bottom-top};
+}
+
 function rect(ctx:CanvasContext,x:number,y:number,w:number,h:number,color:string):void{
-  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
+  const snapped=snapNexusInteriorRect(x,y,w,h);
+  ctx.fillStyle=normalizeNexusInteriorColor(color);
+  ctx.fillRect(snapped.x,snapped.y,snapped.width,snapped.height);
 }
 function drawWindow(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,wide=false):void{
   const w=wide?56:42,h=30;
