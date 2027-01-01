@@ -219,7 +219,7 @@ export function getNexusCityLandscapeFixtures(
   // neighborhoods feel inhabited at normal gameplay zoom. These are authored
   // placements (not random scatter), remain visual-only, and are clipped by
   // the live walkability grid so doorways, roads, water and saved anchors stay safe.
-  const streetscape: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number,string])[]>> = {
+  const streetscape: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number,LobbyCityFixture['type']])[]>> = {
     residential:[[9,34,'bench'],[28,34,'planter'],[6,47,'flower-cart'],[33,52,'lamp'],[12,76,'notice-board'],[29,76,'bench'],[6,40,'banner'],[34,58,'planter']],
     commercial:[[44,6,'market-stall'],[58,6,'cafe-table'],[72,6,'market-stall'],[46,39,'notice-board'],[62,39,'flower-cart'],[77,31,'lamp'],[42,28,'banner'],[76,12,'planter']],
     creative:[[86,43,'sign'],[112,43,'banner'],[86,78,'bench'],[113,78,'lamp'],[89,33,'planter'],[110,33,'notice-board'],[88,58,'flower-cart'],[114,58,'lamp']],
