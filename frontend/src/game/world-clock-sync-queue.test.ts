@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   enqueueWorldClockSyncAction,
+  mergeAuthoritativeWorldClock,
   takeNextWorldClockSyncAction,
   type QueuedWorldClockSyncAction
 } from './world-clock-sync-queue';
@@ -45,4 +46,24 @@ describe('online WorldClock action queue', () => {
       remaining: [queue[1]]
     });
   });
+  it('merges only the authoritative clock and preserves every other local save field', () => {
+    const local = {
+      worldClock: { worldTimeMs: 100, realMsRemainder: 0, paused: false, serverSyncAt: null, schemaVersion: 2 as const },
+      inventory: { items: { wood: 42 } },
+      estate: { coins: 1_200, buildings: [{ plotId: 'lot-northwest' }] },
+      npcChat: { conversations: { npc_mira: { rapport: 37 } } },
+      worldSystems: { skillProgress: { gardening: 12 } }
+    };
+    const authoritative = {
+      worldTimeMs: 200, realMsRemainder: 125, paused: true,
+      serverSyncAt: 190, schemaVersion: 2 as const
+    };
+    const merged = mergeAuthoritativeWorldClock(local, authoritative);
+    expect(merged.worldClock).toEqual(authoritative);
+    expect(merged.inventory).toBe(local.inventory);
+    expect(merged.estate).toBe(local.estate);
+    expect(merged.npcChat).toBe(local.npcChat);
+    expect(merged.worldSystems).toBe(local.worldSystems);
+  });
+
 });
