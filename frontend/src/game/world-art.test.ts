@@ -559,6 +559,27 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
     expect(new Set(seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','))).size).toBe(4);
   });
+  it('brings street lamps to life at dusk and adds wet-ground reflections in poor weather',()=>{
+    const render=(dayPart:'morning'|'evening'|'night',weather:'sunny'|'drizzle')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'lamp',128,96,'district-lamp',{season:'summer',dayPart,weather});
+      return pixels;
+    };
+    const morning=render('morning','sunny');
+    const evening=render('evening','sunny');
+    const night=render('night','sunny');
+    const rainyNight=render('night','drizzle');
+    expect(evening).not.toEqual(morning);
+    expect(night).not.toEqual(evening);
+    expect(rainyNight).not.toEqual(night);
+    expect(night.every(([,x,y,w,h,a])=>[x,y,w,h].every(Number.isInteger)&&w>0&&h>0&&a>=0&&a<=1)).toBe(true);
+  });
+
   it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
     const render = (identity: string) => {
       const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];
