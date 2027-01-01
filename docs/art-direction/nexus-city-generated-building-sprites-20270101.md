@@ -2,7 +2,7 @@
 
 ## Result
 
-Sixteen new, individually generated building sprites have been added and connected to their matching stable Nexus City building IDs. Each image uses the same elevated 3/4 isometric camera, front/right facade visibility, 64×32 ground-plane projection, upper-left lighting and shared pixel-art material treatment.
+Sixteen individually generated building sprites were produced for the twenty stable Nexus City building identities. Thirteen remain connected as dedicated runtime raster sprites; the three storefronts now use code-drawn 2px ASTRIX lettering to remove generated gibberish. The other four legacy atlas-only buildings also use distinct code blueprints. All twenty retain the same elevated 3/4 isometric direction, 64×32 ground-plane projection, upper-left lighting and shared palette contract.
 
 Dedicated generated art covers Meadow Cottage, Glasshouse Conservatory, Meadow Rowhouse, Riverside Cottage, Market Hall, Clockwork Workshop, Village Bakery, Artisan Guildhall, Astral Dome Observatory, Meridian Clocktower, Creator Gallery, Willowbank Inn, Harbour Boathouse, Canal Corner House, Herbalist Cabin and Sunroom Garden House.
 
