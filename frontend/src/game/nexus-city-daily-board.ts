@@ -20,7 +20,7 @@ export type NexusDailyActivityId =
   | 'picnic'
   | 'tea-date'
   | 'stargazing'
-  | 'photo'
+  | 'browse-shops'
   | 'dance'
   | 'tend-garden'
   | 'celebrate-birthday'
@@ -74,7 +74,7 @@ const COZY_ACTIVITIES: readonly ActivityTemplate[] = [
   { id: 'picnic', category: 'cozy', goal: 1 },
   { id: 'tea-date', category: 'cozy', goal: 1 },
   { id: 'stargazing', category: 'cozy', goal: 1 },
-  { id: 'photo', category: 'cozy', goal: 1 },
+  { id: 'browse-shops', category: 'cozy', goal: 2 },
   { id: 'dance', category: 'cozy', goal: 1 },
   { id: 'tend-garden', category: 'cozy', goal: 1 }
 ];
@@ -104,7 +104,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'Enjoy a little picnic', description: () => 'Share a picnic and take a quiet break outdoors.' },
       'tea-date': { title: () => 'Share a tea date', description: () => 'Invite a friend for a warm cup of tea and a chat.' },
       stargazing: { title: () => 'Watch the stars', description: () => 'Find a peaceful spot and enjoy the night sky.' },
-      photo: { title: () => 'Capture a town memory', description: () => 'Take a photo of a place or moment you would like to remember.' },
+      'browse-shops': { title: () => 'Visit a couple of shops', description: () => 'Browse two different town shops and see what is in stock.' },
       dance: { title: () => 'Dance to a favorite tune', description: () => 'Share a dance and let the town feel a little livelier.' },
       'tend-garden': { title: () => 'Care for something growing', description: () => 'Spend a moment tending a garden or checking on a planter.' }
     },
@@ -125,7 +125,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'Cùng đi picnic', description: () => 'Chia sẻ một buổi picnic và nghỉ ngơi ngoài trời.' },
       'tea-date': { title: () => 'Cùng hẹn hò uống trà', description: () => 'Mời một người bạn uống trà ấm và trò chuyện nhé.' },
       stargazing: { title: () => 'Cùng ngắm sao', description: () => 'Tìm một nơi yên bình và tận hưởng bầu trời đêm.' },
-      photo: { title: () => 'Lưu giữ một khoảnh khắc', description: () => 'Chụp ảnh một nơi chốn hoặc khoảnh khắc bạn muốn ghi nhớ.' },
+      'browse-shops': { title: () => 'Ghé thăm hai cửa hàng', description: () => 'Ghé hai cửa hàng khác nhau và xem các mặt hàng trong ngày.' },
       dance: { title: () => 'Cùng nhảy theo điệu nhạc', description: () => 'Chia sẻ một điệu nhảy để thị trấn thêm rộn ràng.' },
       'tend-garden': { title: () => 'Chăm sóc mầm cây', description: () => 'Dành chút thời gian chăm vườn hoặc kiểm tra chậu cây.' }
     },
@@ -146,7 +146,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '小さなピクニック', description: () => 'ピクニックを楽しみ、外でゆっくり休もう。' },
       'tea-date': { title: () => 'お茶デートをする', description: () => '友だちを誘って温かいお茶を飲みながら話そう。' },
       stargazing: { title: () => '星空を眺める', description: () => '静かな場所を見つけて夜空を楽しもう。' },
-      photo: { title: () => '街の思い出を撮る', description: () => '覚えておきたい場所や瞬間を写真に残そう。' },
+      'browse-shops': { title: () => 'お店を二軒見て回る', description: () => '街の異なる二軒のお店を訪れて、品ぞろえを見てみよう。' },
       dance: { title: () => '好きな曲に合わせて踊る', description: () => '一緒に踊って、街を少し賑やかにしよう。' },
       'tend-garden': { title: () => '植物の世話をする', description: () => '庭の手入れをしたり、プランターを確認したりしよう。' }
     },
@@ -167,7 +167,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '来一场小野餐', description: () => '一起分享野餐，在户外放松片刻。' },
       'tea-date': { title: () => '约朋友喝茶', description: () => '邀请一位朋友喝杯热茶，聊聊天吧。' },
       stargazing: { title: () => '一起看星星', description: () => '找个安静的地方，好好欣赏夜空。' },
-      photo: { title: () => '记录城镇回忆', description: () => '为想要记住的地点或瞬间拍一张照片。' },
+      'browse-shops': { title: () => '逛逛两家商店', description: () => '去镇上两家不同的商店看看今日的商品。' },
       dance: { title: () => '随着喜欢的旋律起舞', description: () => '一起跳支舞，让城镇变得更热闹。' },
       'tend-garden': { title: () => '照料正在生长的植物', description: () => '花点时间打理花园或看看种植箱。' }
     },
@@ -188,7 +188,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'छोटी-सी पिकनिक करें', description: () => 'मिलकर पिकनिक मनाएँ और बाहर थोड़ा आराम करें।' },
       'tea-date': { title: () => 'चाय पर मिलें', description: () => 'किसी दोस्त को गर्म चाय और बातचीत के लिए बुलाएँ।' },
       stargazing: { title: () => 'तारे देखें', description: () => 'कोई शांत जगह ढूँढ़ें और रात के आकाश का आनंद लें।' },
-      photo: { title: () => 'शहर की याद सँजोएँ', description: () => 'किसी पसंदीदा जगह या पल की तस्वीर लें।' },
+      'browse-shops': { title: () => 'दो दुकानों पर जाएँ', description: () => 'शहर की दो अलग-अलग दुकानों पर जाकर उपलब्ध सामान देखें।' },
       dance: { title: () => 'पसंदीदा धुन पर नाचें', description: () => 'साथ में नाचें और शहर को थोड़ा और जीवंत बनाएँ।' },
       'tend-garden': { title: () => 'पौधों की देखभाल करें', description: () => 'बगीचे को सँवारें या पौधों के गमले देखें।' }
     },
@@ -209,7 +209,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '작은 소풍 즐기기', description: () => '함께 피크닉을 즐기며 야외에서 잠시 쉬어 보세요.' },
       'tea-date': { title: () => '차 데이트 즐기기', description: () => '친구를 초대해 따뜻한 차를 마시며 이야기해 보세요.' },
       stargazing: { title: () => '별 바라보기', description: () => '조용한 장소를 찾아 밤하늘을 즐겨 보세요.' },
-      photo: { title: () => '마을의 추억 남기기', description: () => '기억하고 싶은 장소나 순간을 사진으로 남겨 보세요.' },
+      'browse-shops': { title: () => '상점 두 곳 둘러보기', description: () => '마을의 서로 다른 상점 두 곳을 방문해 오늘의 상품을 살펴보세요.' },
       dance: { title: () => '좋아하는 음악에 맞춰 춤추기', description: () => '함께 춤추며 마을에 활기를 더해 보세요.' },
       'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' }
     },
