@@ -1220,9 +1220,12 @@ export class PlayScene extends Phaser.Scene {
       : this.currentAtmosphere.season==='spring' ? 'spring-petal'
         : this.currentAtmosphere.season==='summer' ? 'summer-mote'
           : this.currentAtmosphere.season==='autumn' ? 'autumn-leaf' : 'winter-snow';
+    // Cover all six districts and the central greenway instead of concentrating
+    // ambient particles in four distant corners. The points sit above planted
+    // public space, away from the principal spawn and indoor interaction layer.
     const anchors=effect==='winter-snow'
-      ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
-      : [{x:12,y:36},{x:38,y:84},{x:84,y:48},{x:108,y:104}];
+      ? [{x:18,y:30},{x:60,y:18},{x:102,y:28},{x:20,y:62},{x:60,y:60},{x:101,y:63},{x:18,y:101},{x:60,y:105},{x:103,y:101}]
+      : [{x:16,y:30},{x:60,y:18},{x:103,y:28},{x:18,y:62},{x:60,y:60},{x:103,y:63},{x:18,y:102},{x:60,y:105},{x:103,y:101}];
     const alpha=this.currentAtmosphere.weather==='misty'?0.34
       :this.currentAtmosphere.weather==='drizzle'?0.46
         :this.currentAtmosphere.dayPart==='night'?0.62
