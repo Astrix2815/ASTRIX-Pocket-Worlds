@@ -151,6 +151,15 @@ test('captures connected Nexus districts and a playable interior', async ({ page
     await page.locator('#app-language-select').selectOption('en');
     const canvas = page.locator('#game-canvas canvas');
     await expect(canvas).toBeVisible();
+    if(version==='after'){
+      const html=page.locator('html');
+      await expect(html).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
+      await expect(html).toHaveAttribute('data-nexus-city-building-source-crop-count','13');
+      await expect(html).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage','7/20');
+      await expect(html).toHaveAttribute('data-nexus-city-tree-art-v2','7/7');
+      await expect(html).toHaveAttribute('data-nexus-city-prop-art-v2','15/15');
+      await expect(html).toHaveAttribute('data-nexus-city-path-fixture-art-v2','2/2');
+    }
     await canvas.screenshot({ path: join(output, 'spawn.png') });
     await page.locator('#play-minimap-toggle').click();
     await page.locator('#play-minimap-canvas').screenshot({ path: join(output, 'overview.png') });
