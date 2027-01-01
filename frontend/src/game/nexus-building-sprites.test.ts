@@ -181,7 +181,7 @@ describe('Nexus City source-art integration',()=>{
     expect(getNexusCityBuildingPixelCanvasSize('unknown-building')).toBeUndefined();
   });
   it('fits landmark art below the full isometric footprint envelope',()=>{
-    expect(NEXUS_CITY_BUILDING_DISPLAY_SCALE).toBe(0.92);
+    expect(NEXUS_CITY_BUILDING_DISPLAY_SCALE).toBe(0.96);
     expect(NEXUS_CITY_TREE_DISPLAY_SCALE).toBe(1.46);
     expect(NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE).toBe(1.62);
     expect(getNexusCityTreeFixtureDisplayScale('woods-tree-01')).toBe(1.62);
