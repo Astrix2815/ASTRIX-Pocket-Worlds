@@ -313,7 +313,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'market-courtyard-lantern',type:'star-lantern',x:80,y:22 },
   { id:'observatory-skywalk-telescope',type:'astral-orrery',x:108,y:60 },
   { id:'observatory-skywalk-bench',type:'bench',x:88,y:68 },
-  { id:'atrium-garden-arch',type:'flower-arch',x:44,y:68 },
+  { id:'atrium-garden-arch',type:'flower-arch',x:40,y:64 },
   { id:'atrium-gathering-table',type:'cafe-table',x:76,y:52 },
   { id:'riverside-dock-rest-stop',type:'bench',x:30,y:92 },
   { id:'riverside-water-garden',type:'lily-pad',x:28,y:116 },
