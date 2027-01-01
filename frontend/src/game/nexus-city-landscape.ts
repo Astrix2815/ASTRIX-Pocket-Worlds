@@ -27,8 +27,12 @@ export function getNexusCityLandscapeFixtures(
     [87,53],[99,59],[111,67],[88,73],       // artisan terraces
     [45,91],[56,94],[70,95],[75,107],[51,112],[61,116], // civic greenway
     [48,50],[72,50],[48,70],[72,70],[60,84],[60,92],[60,100],
-    [5,88],[25,93],[32,111],               // waterfront banks
-    [84,97],[100,89],[104,110],[89,112]     // woodland
+    [5,88],[25,93],[32,111],[39,103],[28,116],[7,102], // waterfront banks
+    [84,97],[100,89],[104,110],[89,112],[114,102],[82,116], // woodland
+    [4,61],[23,48],[30,62],[35,80],          // additional residential greenways
+    [42,20],[78,28],[58,40],[76,38],         // market pocket gardens
+    [84,64],[114,64],[88,80],[110,78],       // observatory terraces
+    [39,78],[80,80],[43,86],[76,88]          // civic and river approaches
   ];
   // Small public groves give the broad greenway parcels a clear use. Trees
   // occupy grass clearings and benches sit beside them, away from doorsteps.
@@ -38,7 +42,12 @@ export function getNexusCityLandscapeFixtures(
     [86,48],[105,61],[96,72],                 // artisan gardens
     [43,92],[55,103],[68,111],[31,109],       // waterfront parks
     [84,87],[102,94],[86,110],                 // woodland clearings
-    [52,51],[64,51],[78,62],[46,77]                            // civic gardens
+    [52,51],[64,51],[78,62],[46,77],                            // civic gardens
+    [22,48],[30,62],[4,62],[35,82],                             // residential infill groves
+    [42,20],[78,28],[58,40],[76,38],                            // market infill groves
+    [84,64],[114,64],[88,80],[110,78],                          // observatory infill groves
+    [30,104],[38,108],[114,102],[82,116],                       // river and woodland infill
+    [39,78],[80,80],[43,86],[76,88]                             // civic greenway infill
   ];
   const isClearGrass=(x:number,y:number,radius:number):boolean=>{
     for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
