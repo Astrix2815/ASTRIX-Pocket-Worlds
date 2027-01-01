@@ -197,7 +197,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => 'तारे देखें', description: () => 'कोई शांत जगह ढूँढ़ें और रात के आकाश का आनंद लें।' },
       'browse-shops': { title: () => 'दो दुकानों पर जाएँ', description: () => 'शहर की दो अलग-अलग दुकानों पर जाकर उपलब्ध सामान देखें।' },
       dance: { title: () => 'पसंदीदा धुन पर नाचें', description: () => 'साथ में नाचें और शहर को थोड़ा और जीवंत बनाएँ।' },
-      'tend-garden': { title: () => 'पौधों की देखभाल करें', description: () => 'बगीचे को सँवारें या पौधों के गमले देखें।' }
+      'tend-garden': { title: () => 'पौधों की देखभाल करें', description: () => 'बगीचे को सँवारें या पौधों के गमले देखें।' },
+      'workshop-production': { title: () => 'कार्यशाला में कुछ बनाएँ', description: () => 'शहर की कार्यशाला में एक वस्तु बनाएँ।' }
     },
     birthday: { title: (name) => name + ' का जन्मदिन मनाएँ', description: (name) => name + ' को ढूँढ़ें और जन्मदिन की शुभकामनाएँ दें।' },
     festival: { title: () => 'आज के नगर उत्सव में शामिल हों', description: () => 'उत्सव वाले इलाके में जाएँ और मौसम का जश्न मनाएँ।' }
@@ -219,7 +220,7 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       'browse-shops': { title: () => '상점 두 곳 둘러보기', description: () => '마을의 서로 다른 상점 두 곳을 방문해 오늘의 상품을 살펴보세요.' },
       dance: { title: () => '좋아하는 음악에 맞춰 춤추기', description: () => '함께 춤추며 마을에 활기를 더해 보세요.' },
       'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' },
-      'workshop-production': { title: () => '공방에서 제작하기', description: () => '마을 작업장에서 아이템 하나를 제작해 보세요。' }
+      'workshop-production': { title: () => '공방에서 제작하기', description: () => '마을 작업장에서 아이템 하나를 제작해 보세요.' }
     },
     birthday: { title: (name) => name + '의 생일 축하하기', description: (name) => name + '을(를) 찾아 생일 인사를 전해 보세요.' },
     festival: { title: () => '오늘의 마을 축제에 참여하기', description: () => '축제 구역을 찾아 계절 모임을 즐겨 보세요.' }
