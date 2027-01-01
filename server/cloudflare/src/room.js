@@ -32,6 +32,14 @@ const COOP_OBJECTIVES = Object.freeze({
   "arcade-party": ["choose-arcade-game", "complete-round", "share-result"],
   "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"]
 });
+export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
+  "festival-parade": Object.freeze({ "route-markers": { type: "move" }, "float-ready": { type: "emote", emote: "dance" }, "crowd-cheer": { type: "emote", emote: "cheer" } }),
+  "garden-tending": Object.freeze({ "prepare-soil": { type: "move" }, "water-plots": { type: "emote", emote: "heart" }, "collect-seeds": { type: "emote", emote: "wave" } }),
+  "photo-expedition": Object.freeze({ "landmark-shot": { type: "move" }, "wildlife-shot": { type: "move" }, "group-photo": { type: "emote", emote: "heart" } }),
+  "scavenger-relay": Object.freeze({ "find-first-clue": { type: "move" }, "find-second-clue": { type: "move" }, "return-relic": { type: "emote", emote: "wave" } }),
+  "arcade-party": Object.freeze({ "choose-arcade-game": { type: "move" }, "complete-round": { type: "emote", emote: "dance" }, "share-result": { type: "emote", emote: "cheer" } }),
+  "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } })
+});
 
 function normalizeBlockedAccountIds(value) {
   if (value === undefined) return [];
@@ -875,6 +883,8 @@ export class PocketWorldRoom {
             displayName: meta.displayName,
             blockedAccountIds: meta.blockedAccountIds ?? [],
             ready: false,
+            readyAt: null,
+            lastObjectiveActionAt: 0,
             joinedAt: now
           });
         }
@@ -886,7 +896,10 @@ export class PocketWorldRoom {
           return { error: "COOP_NOT_PARTICIPANT", message: "Join this co-op activity before changing its state." };
         }
         if (message.type === "coop-ready") {
-          session.participants[participantIndex].ready = message.ready === true;
+          const ready = message.ready === true;
+          session.participants[participantIndex].ready = ready;
+          session.participants[participantIndex].readyAt = ready ? now : null;
+          session.participants[participantIndex].lastObjectiveActionAt = 0;
           session.participants[participantIndex].playerId = meta.id;
           session.state = session.participants.length >= 2 && session.participants.every((item) => item.ready)
             ? "active"
@@ -902,7 +915,21 @@ export class PocketWorldRoom {
           const contributors = Array.isArray(session.contributions?.[message.objectiveId])
             ? session.contributions[message.objectiveId]
             : [];
-          if (!contributors.includes(meta.publicAccountId)) contributors.push(meta.publicAccountId);
+          if (!contributors.includes(meta.publicAccountId)) {
+            const requirement = COOP_OBJECTIVE_ACTIONS[session.activityId]?.[message.objectiveId];
+            const participant = session.participants[participantIndex];
+            const action = meta.lastCoopAction;
+            const lastObjectiveActionAt = Number.isFinite(participant.lastObjectiveActionAt)
+              ? participant.lastObjectiveActionAt : 0;
+            if (!requirement || !action || !Number.isFinite(action.at) ||
+                !Number.isFinite(participant.readyAt) || action.at < participant.readyAt ||
+                action.at <= lastObjectiveActionAt || action.type !== requirement.type ||
+                (requirement.type === "emote" && action.emote !== requirement.emote)) {
+              return { error: "COOP_ACTION_REQUIRED", message: "Perform the required lobby movement or activity emote after becoming ready before checking in." };
+            }
+            participant.lastObjectiveActionAt = action.at;
+            contributors.push(meta.publicAccountId);
+          }
           session.contributions[message.objectiveId] = contributors;
           if (objectiveIds.every((id) => (session.contributions?.[id]?.length ?? 0) >= 2)) {
             session.state = "completed";
@@ -1015,7 +1042,10 @@ export class PocketWorldRoom {
         return;
       }
       if (meta.x === message.x && meta.y === message.y) return;
-      const next = { ...meta, x: message.x, y: message.y };
+      const next = {
+        ...meta, x: message.x, y: message.y,
+        lastCoopAction: { type: "move", at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1) }
+      };
       updateAttachment(socket, next);
       this.broadcast("lobby", { type: "player-moved", playerId: meta.id, accountId: meta.publicAccountId ?? null, x: next.x, y: next.y }, socket);
       return;
@@ -1024,6 +1054,10 @@ export class PocketWorldRoom {
     if (message.type === "emote") {
       const allowed = ["wave", "heart", "dance", "cheer"];
       if (!allowed.includes(message.emote)) return;
+      updateAttachment(socket, {
+        ...meta,
+        lastCoopAction: { type: "emote", emote: message.emote, at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1) }
+      });
       this.broadcast("lobby", { type: "player-emote", playerId: meta.id, accountId: meta.publicAccountId ?? null, emote: message.emote }, socket);
       return;
     }
