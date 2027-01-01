@@ -2,25 +2,23 @@
 
 ## Result
 
-Sixteen individually generated building sprites were produced for the twenty stable Nexus City building identities. Thirteen remain connected as dedicated runtime raster sprites; the three storefronts now use code-drawn 2px ASTRIX lettering to remove generated gibberish. The other four legacy atlas-only buildings also use distinct code blueprints. All twenty retain the same elevated 3/4 isometric direction, 64×32 ground-plane projection, upper-left lighting and shared palette contract.
+Sixteen individually generated building renders were produced for the twenty stable Nexus City building identities. After the full cohesion pass, all twenty exteriors now use distinct hand-authored Phaser code blueprints as the single runtime renderer. The sixteen generated renders remain archived references and are not mixed into live gameplay. This removes the raster-versus-code style split and guarantees one 32-colour ASTRIX palette, 2px source grid, lighting grammar and ground-contact treatment across every building.
 
-Dedicated generated art covers Meadow Cottage, Glasshouse Conservatory, Meadow Rowhouse, Riverside Cottage, Market Hall, Clockwork Workshop, Village Bakery, Artisan Guildhall, Astral Dome Observatory, Meridian Clocktower, Creator Gallery, Willowbank Inn, Harbour Boathouse, Canal Corner House, Herbalist Cabin and Sunroom Garden House.
-
-Moon Archive, Willow Cottage, Pinecrest A-Frame and Whisperwood Cottage intentionally retain their prior reviewed atlas sources. Their new generations were not accepted because the silhouette/identity did not meet the brief; no weak replacements were forced into runtime.
+All twenty identities retain their dedicated silhouettes and architectural signatures: Meadow Cottage, Glasshouse Conservatory, Meadow Rowhouse, Riverside Cottage, Market Hall, Clockwork Workshop, Village Bakery, Artisan Guildhall, Astral Dome Observatory, Meridian Clocktower, Moon Archive, Creator Gallery, Willowbank Inn, Willow Cottage, Harbour Boathouse, Canal Corner House, Pinecrest A-Frame, Herbalist Cabin, Sunroom Garden House and Whisperwood Cottage.
 
 ## Runtime integration
 
-- New source files live in `frontend/public/images/nexus-city/buildings/generated/`.
-- Each new file is a dedicated 1×1 source image and is loaded only in Nexus City Play Mode.
-- Border-connected magenta flood fill removes the generated background while preserving enclosed sprite details.
-- Existing alpha trim, 32-colour palette quantization, 2px pixel snap, visual scale, bottom-center anchor, depth sorting, foundation and ground-shadow logic remain in place.
+- All twenty stable building IDs resolve through NEXUS_BUILDING_BLUEPRINTS and drawNexusBuilding.
+- Generated building renders remain in frontend/public/images/nexus-city/buildings/generated/ as non-runtime visual references.
+- Market Hall, Clockwork Workshop and Village Bakery use exact 2px bitmap lettering: MARKET HALL, CLOCKWORK / WORKSHOP and VILLAGE / BAKERY.
+- The exterior renderer quantizes every material to the shared 32-colour palette and snaps drawing geometry to the 2px source grid across spring, summer, autumn and winter atmosphere inputs.
 - The 20 stable building IDs, footprints, entrances, interiors, collision and save data are unchanged.
 
 ## Visual review notes
 
-The generated sprites were inspected individually. Their silhouettes and camera are suitable for a first runtime integration, but the small sign areas on Market Hall, Clockwork Workshop and Village Bakery contain generated lettering and remain flagged for cleanup. The gallery and inn still need a close gameplay-zoom review to confirm that their silhouettes read distinctly from surrounding houses.
+Automated renderer tests now cover all twenty unique silhouettes, palette membership and 2px geometry across all four seasons. Desktop/mobile gameplay-zoom screenshots still need human inspection for placement, visual density, landmark readability, and how each exterior reads against its district.
 
-The remaining 45 resident rigs still require the separate source-mapping and visual-QA pass; this building-art batch does not claim to complete the 80-resident artwork backlog.
+The 80-resident artwork pass is separate: 80 source/build mappings exist, 51 residents have native identity redraws, and Aster, Orbit and Postmark now have role-specific native fallback details while their unverified source rigs remain blocked. Full identity-by-identity contact-sheet review and owner sign-off remain pending.
 
 ## Compatibility
 
