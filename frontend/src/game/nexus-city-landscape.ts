@@ -47,7 +47,14 @@ export function getNexusCityLandscapeFixtures(
     // Market-court breathing pockets: low planting beds soften vendor aisles
     // and visually connect shopfronts instead of leaving paved voids.
     [49,12],[60,12],[73,19],[49,29],[60,29],[73,29],[52,20],[68,20],
-    [44,5],[76,5]
+    [44,5],[76,5],
+    // Full-city infill: additional small planted pockets at block corners and
+    // along district connectors. These are deliberately staggered, not grids.
+    [12,22],[28,25],[9,39],[30,45],[14,59],[27,76],[34,89],[12,96],
+    [24,107],[33,114],[46,17],[63,18],[71,31],[43,26],[77,34],[54,44],
+    [65,45],[82,20],[91,27],[106,31],[113,48],[88,59],[105,70],[93,77],
+    [47,60],[55,73],[66,75],[74,68],[57,88],[69,91],[80,103],[94,101],
+    [107,108],[97,116],[18,84],[29,95]
   ];
   // Small public groves give the broad greenway parcels a clear use. Trees
   // occupy grass clearings and benches sit beside them, away from doorsteps.
@@ -67,7 +74,14 @@ export function getNexusCityLandscapeFixtures(
     [43,38],[76,38],[86,38],[112,38],                           // shopfront green pockets
     [86,81],[112,81],[44,81],[74,81],                           // civic/observatory walks
     [8,83],[32,83],[8,113],[32,113],[86,113],[112,113],         // river and forest edges
-    [44,5],[76,5]                                               // market pocket groves
+    [44,5],[76,5],                                              // market pocket groves
+    // Additional compact groves make each district feel inhabited while
+    // preserving sightlines, paths and the reserved building/plot grid.
+    [13,24],[29,27],[10,41],[30,47],[14,61],[28,76],[34,91],[12,98],
+    [25,108],[33,115],[46,18],[63,19],[71,32],[44,27],[77,35],[54,45],
+    [65,46],[82,21],[92,28],[106,32],[113,49],[89,60],[105,71],[94,78],
+    [47,61],[55,74],[66,76],[74,69],[57,89],[69,92],[80,104],[95,102],
+    [107,109],[97,116],[18,85],[29,96]
   ];
   const isClearGrass=(x:number,y:number,radius:number):boolean=>{
     for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
