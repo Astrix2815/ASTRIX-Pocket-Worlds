@@ -99,8 +99,8 @@ const WORLD_CHARACTER_PIXEL_SCALE = 2;
 // 102px visible body (116px foot pivot minus the 14px transparent top margin).
 // Both are normalized to the shared 110px Nexus City actor-height contract.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorLifeBubbleGapPx;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 
 function getNexusCityProceduralFixtureDisplayScale(type:string):number {
@@ -4024,7 +4024,7 @@ export class PlayScene extends Phaser.Scene {
       const graphic = this.add.graphics();
       const shadow = this.add.graphics();
       drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42);
-      const label = this.add.text(0, -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8, player.displayName, {
+      const label = this.add.text(0, -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
