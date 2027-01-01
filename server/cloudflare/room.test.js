@@ -634,7 +634,7 @@ test("an explicit host Lobby leave cancels the co-op session instead of leaving 
   assert.equal(lastMessage(guest, "coop-session-state").session.state, "cancelled");
 });
 
-test("a co-op participant remains while another lobby socket for that account is connected", async () => {
+test("a co-op participant remains in the session when all sockets disconnect for reconnect", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner-coop-two-sockets", "lobby", "coop-two-sockets");
   const guest = new FakeSocket("guest-coop-two-sockets", "lobby", "coop-two-sockets");
@@ -654,8 +654,10 @@ test("a co-op participant remains while another lobby socket for that account is
   assert.equal(lastMessage(owner, "coop-session-state").session.participants.length, 2);
   await room.webSocketClose(guestSecond);
   const session = lastMessage(owner, "coop-session-state").session;
-  assert.equal(session.participants.length, 1);
-  assert.equal(session.participants[0].displayName, "Owner");
+  assert.equal(session.participants.length, 2);
+  assert.equal(session.participants.some((item) =>
+    item.accountId === createPublicPlayerAccountId("guest-coop-two-sockets")
+  ), true);
 });
 
 test("private invitation codes can be revoked and remove access already granted by that code", async () => {
@@ -822,8 +824,10 @@ test("preserves a guest's co-op readiness and contributions across a transient d
   await room.webSocketClose(guest);
   const disconnected = await state.storage.get("lobby:coop-session");
   assert.equal(disconnected.participants.length, 2);
-  assert.equal(disconnected.participants.find((item) => item.accountId === "guest-reconnect-account").ready, true);
-  assert.deepEqual(disconnected.contributions["prepare-soil"], ["guest-reconnect-host-account"]);
+  const guestAccountId = createPublicPlayerAccountId("guest-reconnect-account");
+  const hostAccountId = createPublicPlayerAccountId("guest-reconnect-host-account");
+  assert.equal(disconnected.participants.find((item) => item.accountId === guestAccountId)?.ready, true);
+  assert.deepEqual(disconnected.contributions["prepare-soil"], [hostAccountId]);
 
   const reconnectedRoom = new PocketWorldRoom(state, {}, async (token) => {
     if (typeof token !== "string" || !token.startsWith("valid:")) return null;
@@ -862,7 +866,7 @@ test("removes a co-op guest after an explicit lobby leave while preserving trans
 
   const persisted = await state.storage.get("lobby:coop-session");
   assert.equal(persisted.participants.length, 1);
-  assert.equal(persisted.participants[0].accountId, "explicit-leave-host-account");
+  assert.equal(persisted.participants[0].accountId, createPublicPlayerAccountId("explicit-leave-host-account"));
   assert.equal(lastMessage(guest, "left")?.type, "left");
   assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
 });
