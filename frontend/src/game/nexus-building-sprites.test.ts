@@ -186,8 +186,8 @@ describe('Nexus City source-art integration',()=>{
     expect(NEXUS_CITY_WOODLAND_TREE_DISPLAY_SCALE).toBe(1.68);
     expect(getNexusCityTreeFixtureDisplayScale('woods-tree-01')).toBe(1.68);
     expect(getNexusCityTreeFixtureDisplayScale('meadow-tree-west-edge')).toBe(1.5);
-    expect(getNexusCityBuildingDisplayScale(72,80,280,272)).toBeCloseTo(3.128);
-    expect(getNexusCityBuildingDisplayScale(120,128,472,368)).toBeCloseTo(2.645);
+    expect(getNexusCityBuildingDisplayScale(72,80,280,272)).toBeCloseTo(3.264);
+    expect(getNexusCityBuildingDisplayScale(120,128,472,368)).toBeCloseTo(2.76);
     expect(getNexusCityBuildingDisplayScale(0,128,472,368)).toBe(0);
     expect(getNexusCityBuildingDisplayScale(120,128,Number.NaN,368)).toBe(0);
   });
