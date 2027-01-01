@@ -229,7 +229,9 @@ describe('Nexus City source-art integration',()=>{
     expect(rasterAssets).toHaveLength(13);
     expect(codeAssets.map(item=>item.id).sort()).toEqual([
       'city-building-cottage-14','city-building-cottage-20',
-      'city-building-forest-cabin-17','city-building-observatory-11'
+      'city-building-forest-cabin-17','city-building-market-workshop-05',
+      'city-building-market-workshop-06','city-building-market-workshop-07',
+      'city-building-observatory-11'
     ]);
     expect(codeAssets.every(item=>item.status==='runtime-code-drawn'&&item.source===null&&
       item.runtimeTextureKey===null&&item.renderer==='drawNexusBuilding')).toBe(true);
