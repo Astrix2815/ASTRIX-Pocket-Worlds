@@ -363,7 +363,7 @@ function buildRigCanvas(
   reduced.width = drawWidth; reduced.height = drawHeight;
   const reducedContext = reduced.getContext('2d', { willReadFrequently: true });
   if (!reducedContext) return;
-  reducedContext.imageSmoothingEnabled = true;
+  reducedContext.imageSmoothingEnabled = false;
   reducedContext.drawImage(trimmed, 0, 0, drawWidth, drawHeight);
   const frame = reducedContext.getImageData(0, 0, drawWidth, drawHeight);
   const data = frame.data;
