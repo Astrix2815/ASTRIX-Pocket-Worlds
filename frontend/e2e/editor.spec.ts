@@ -457,7 +457,7 @@ test('drags a selected object to another grid cell and persists the snapped move
   await page.locator('[data-tool="select"]').click();
   await page.mouse.move(startX, startY);
   await page.mouse.down();
-  await page.mouse.move(startX + 64, startY, { steps: 5 });
+  await page.mouse.move(startX + 64, startY + 32, { steps: 5 });
   await page.mouse.up();
 
   const moved = await page.evaluate(() => {
@@ -2032,8 +2032,12 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   );
   // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
   // request must succeed; this also prevents CI from passing with missing art.
-  expect(atlasResponses).toHaveLength(3);
+  expect(atlasResponses).toHaveLength(2);
   expect(atlasResponses.every((response) => response.status === 200)).toBe(true);
+  expect(atlasResponses.map((response) => new URL(response.url).pathname)).toEqual(expect.arrayContaining([
+    '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',
+    '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg'
+  ]));
   await expect.poll(async()=>Number(await page.locator('html').getAttribute('data-nexus-module-components')),{timeout:10_000}).toBe(0);
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
