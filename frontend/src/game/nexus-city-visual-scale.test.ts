@@ -4,9 +4,9 @@ import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 describe('Nexus City shared visual scale', () => {
   it('uses one actor height across native characters, source rigs and imported avatars', () => {
     expect(NEXUS_CITY_VISUAL_SCALE.actorHeightPx).toBe(110);
-    expect(28 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28)).toBe(110);
-    expect(102 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 102)).toBe(110);
-    expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBe(110);
+    expect(28 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28)).toBeCloseTo(110, 8);
+    expect(102 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 102)).toBeCloseTo(110, 8);
+    expect(108 * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 108)).toBeCloseTo(110, 8);
   });
 
   it('keeps camera, buildings, fixtures, trees and elevation under one style contract', () => {
