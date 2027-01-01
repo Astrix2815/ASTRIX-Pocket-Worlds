@@ -150,14 +150,14 @@
     {
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-      "role": "reviewed-isometric-building-source-atlas",
-      "runtimeLoaded": true,
-      "reviewStatus": "20 reviewed, unique source cells are mapped to stable Nexus City building IDs and cropped into runtime raster textures; blueprints remain the fallback renderer.",
+      "role": "archived-reference-only-building-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "Archived source reference; four previous runtime crops have been replaced by hand-authored code blueprints. No building uses this atlas at runtime.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1024,
       "height": 576,
-      "runtimeIntegration": "Loaded in Nexus Play Mode as nexus-city-magnific-buildings-grid. Twenty mapped 10x5 source cells are cropped, cream-border keyed, alpha-trimmed and palette-quantized into stable Phaser textures; code blueprints remain the runtime fallback."
+      "runtimeIntegration": "Not loaded in Nexus Play Mode. Retained only as historical source material; all 20 building identities use 16 dedicated raster sprites and four code-drawn blueprints."
     },
     {
       "id": "magnific-ground-tiles",
