@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { getPlayHudInventoryLayout } from './play-hud-layout';
 
 describe('Play Mode inventory HUD layout', () => {
-  it('keeps all sixteen phone inventory markers on the left, clear of the right-side D-pad', () => {
+  it('keeps all fifteen phone inventory markers on the left, clear of the right-side D-pad', () => {
     const layout = getPlayHudInventoryLayout(390, 844);
-    expect(layout).toHaveLength(16);
-    expect(layout.map((item) => item.x)).toEqual([12, 43, 74, 12, 43, 74, 12, 43, 12, 43, 74, 12, 43, 74, 12, 43]);
-    expect(layout.map((item) => item.y)).toEqual([804, 804, 804, 773, 773, 773, 742, 742, 742, 711, 711, 711, 680, 680, 680, 649]);
-    expect(new Set(layout.map((item) => item.x + ':' + item.y)).size).toBe(16);
+    expect(layout).toHaveLength(15);
+    expect(layout.map((item) => item.x)).toEqual([12, 43, 74, 12, 43, 74, 12, 43, 12, 43, 74, 12, 43, 74, 12]);
+    expect(layout.map((item) => item.y)).toEqual([804, 804, 804, 773, 773, 773, 742, 742, 742, 711, 711, 711, 680, 680, 680]);
+    expect(new Set(layout.map((item) => item.x + ':' + item.y)).size).toBe(15);
     expect(layout.every((item) => item.x + item.slot <= 102 && item.y + item.slot <= 844)).toBe(true);
   });
 
