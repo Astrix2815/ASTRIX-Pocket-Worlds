@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y,NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y,NEXUS_CITY_NATIVE_CHARACTER_SCALE,NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 const playSceneSource=readFileSync(new URL('./PlayScene.ts',import.meta.url),'utf8');
+const playerArtSource=readFileSync(new URL('./player-character-art.ts',import.meta.url),'utf8');
 
 describe('Nexus City shared visual scale', () => {
   it('uses one actor height across native characters, source rigs and imported avatars', () => {
@@ -18,6 +20,8 @@ describe('Nexus City shared visual scale', () => {
     expect(playSceneSource).toContain('return nativeIdentityIds.has(id);');
     expect(playSceneSource).toContain("? 'unified-native-pixel'");
     expect(playSceneSource).toContain('NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE');
+    expect(playSceneSource).toContain('this.getNativeCharacterHorizontalOutputScale()');
+    expect(playerArtSource).toContain('horizontalOutputScale');
   });
 
   it('keeps NPC face overlays at the same normalized scale in every render/update path',()=>{

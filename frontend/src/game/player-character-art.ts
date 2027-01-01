@@ -48,7 +48,8 @@ export function drawAstrixPlayerPixelCharacter(
   centerY: number,
   walkFrame = 0,
   facing: ActorFacingDirection = 'down',
-  pose: FineVoxelCharacterPose = {}
+  pose: FineVoxelCharacterPose = {},
+  horizontalOutputScale = 1
 ): void {
   drawFineVoxelCharacter(
     graphics,
@@ -57,31 +58,32 @@ export function drawAstrixPlayerPixelCharacter(
     ASTRIX_PLAYER_PIXEL_CHARACTER,
     walkFrame,
     facing,
-    pose
+    pose,
+    horizontalOutputScale
   );
 
   // The visor is a distinct 2px-grid feature, not a smooth gradient overlay.
   if (facing.startsWith('down')) {
-    pixel(graphics, 0x171b2c, centerX - 6, centerY - 20, 12, 6);
-    pixel(graphics, 0x29314b, centerX - 4, centerY - 18, 8, 2);
-    pixel(graphics, 0x55c8e8, centerX - 4, centerY - 18, 4, 2);
-    pixel(graphics, 0x9b7bff, centerX, centerY - 18, 4, 2);
-    pixel(graphics, 0xe6f7ff, centerX - 4, centerY - 18, 2, 2, 0.92);
+    pixel(graphics, 0x171b2c, centerX - 6*horizontalOutputScale, centerY - 20, 12*horizontalOutputScale, 6);
+    pixel(graphics, 0x29314b, centerX - 4*horizontalOutputScale, centerY - 18, 8*horizontalOutputScale, 2);
+    pixel(graphics, 0x55c8e8, centerX - 4*horizontalOutputScale, centerY - 18, 4*horizontalOutputScale, 2);
+    pixel(graphics, 0x9b7bff, centerX, centerY - 18, 4*horizontalOutputScale, 2);
+    pixel(graphics, 0xe6f7ff, centerX - 4*horizontalOutputScale, centerY - 18, 2*horizontalOutputScale, 2, 0.92);
   } else if (facing === 'left' || facing === 'right') {
     const side = facing === 'left' ? -1 : 1;
-    pixel(graphics, 0x171b2c, centerX + side * 2, centerY - 20, 4, 6);
+    pixel(graphics, 0x171b2c, centerX + side * 2*horizontalOutputScale, centerY - 20, 4*horizontalOutputScale, 6);
     pixel(graphics, side < 0 ? 0x55c8e8 : 0x9b7bff,
-      centerX + side * 2, centerY - 18, 2, 2);
+      centerX + side * 2*horizontalOutputScale, centerY - 18, 2*horizontalOutputScale, 2);
     pixel(graphics, 0xe6f7ff, centerX + side * 2, centerY - 18, 2, 2, 0.82);
   } else {
     // Rear-facing characters keep a visible cybernetic hair clasp.
-    pixel(graphics, 0x171b2c, centerX + 2, centerY - 25, 6, 4);
-    pixel(graphics, 0x55c8e8, centerX + 4, centerY - 23, 2, 2);
-    pixel(graphics, 0x9b7bff, centerX + 2, centerY - 25, 2, 2);
+    pixel(graphics, 0x171b2c, centerX + 2*horizontalOutputScale, centerY - 25, 6*horizontalOutputScale, 4);
+    pixel(graphics, 0x55c8e8, centerX + 4*horizontalOutputScale, centerY - 23, 2*horizontalOutputScale, 2);
+    pixel(graphics, 0x9b7bff, centerX + 2*horizontalOutputScale, centerY - 25, 2*horizontalOutputScale, 2);
   }
 
   // Small asymmetric chest node keeps the player identity legible at game scale.
-  pixel(graphics, 0x171b2c, centerX + 2, centerY - 10, 4, 4);
-  pixel(graphics, 0x55c8e8, centerX + 2, centerY - 10, 2, 2);
-  pixel(graphics, 0x9b7bff, centerX + 4, centerY - 8, 2, 2);
+  pixel(graphics, 0x171b2c, centerX + 2*horizontalOutputScale, centerY - 10, 4*horizontalOutputScale, 4);
+  pixel(graphics, 0x55c8e8, centerX + 2*horizontalOutputScale, centerY - 10, 2*horizontalOutputScale, 2);
+  pixel(graphics, 0x9b7bff, centerX + 4*horizontalOutputScale, centerY - 8, 2*horizontalOutputScale, 2);
 }

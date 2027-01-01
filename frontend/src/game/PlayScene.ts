@@ -3911,14 +3911,14 @@ export class PlayScene extends Phaser.Scene {
       actorImage.setFlipX(npcArtFacesLeft(facing)).setPosition(0, 0);
     } else {
       graphic.setVisible(true).clear();
-      drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 });
+      drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 }, this.getNativeCharacterHorizontalOutputScale());
       let frame = 2;
       walkTimer = this.time.addEvent({
         delay: 100,
         repeat: 5,
         callback: () => {
           graphic.clear();
-          drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ });
+          drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ }, this.getNativeCharacterHorizontalOutputScale());
         }
       });
     }
@@ -4045,7 +4045,7 @@ export class PlayScene extends Phaser.Scene {
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.characterId = resident.id;
     visual.graphic.clear();
-    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing, {}, this.getNativeCharacterHorizontalOutputScale());
     visual.graphic.setScale(this.getNativeCharacterPixelScale());
     visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
@@ -4077,7 +4077,7 @@ export class PlayScene extends Phaser.Scene {
         visual.graphic.clear();
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
-        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing, {}, this.getNativeCharacterHorizontalOutputScale());
         visual.graphic.setScale(this.getNativeCharacterPixelScale());
       }
     }
@@ -4124,13 +4124,13 @@ export class PlayScene extends Phaser.Scene {
         bodyBase: character.appearance.bodyBase,
         style: character.appearance.style,
         palette: character.appearance.palette
-      }, this.walkFrame, this.facing, pose);
+      }, this.walkFrame, this.facing, pose, this.getNativeCharacterHorizontalOutputScale());
       // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
       // readable 48×84 foot-anchored player on both desktop and phone.
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
-      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose, this.getNativeCharacterHorizontalOutputScale());
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = '';
     }
