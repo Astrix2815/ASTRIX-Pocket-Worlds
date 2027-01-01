@@ -30,7 +30,6 @@ describe('Nexus world-life rewards', () => {
     expect(result.granted).toEqual([]);
   });
 
-
   it('grants a daily-board material reward only on the first completion transition', () => {
     const start = createNexusActivityProgress('2027-01-01', [
       { id: 'daily-2027-01-01-districts', activityId: 'visit-districts', goal: 1, distinctTargets: true }
@@ -50,6 +49,30 @@ describe('Nexus world-life rewards', () => {
     );
     expect(duplicate.inventory.items.seed).toBe(1);
     expect(duplicate.granted).toEqual([]);
+  });
+
+  it('defines rewards for every activity that the daily board can generate', () => {
+    const activityIds = [
+      'greet-resident', 'share-hangout', 'kind-reply', 'visit-districts', 'stroll',
+      'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing',
+      'browse-shops', 'dance', 'tend-garden', 'celebrate-birthday', 'attend-festival'
+    ];
+    for (const activityId of activityIds) {
+      expect(NEXUS_DAILY_ACTIVITY_REWARDS[activityId], activityId).toBeDefined();
+      expect(NEXUS_DAILY_ACTIVITY_REWARDS[activityId]!.amount).toBeGreaterThan(0);
+      expect(NEXUS_DAILY_ACTIVITY_REWARDS[activityId]!.amount).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('reports partial stack acceptance as both granted and ungranted amounts', () => {
+    const start = createNexusActivityProgress('2027-01-01', definitions);
+    const next = complete();
+    let inventory = createDefaultInventory();
+    inventory = addInventoryItem(inventory, 'petal', INVENTORY_STACK_LIMIT - 1).inventory;
+    const result = grantCompletedWorldLifeRewards(inventory, start.missions, next.missions);
+    expect(result.granted).toEqual([{ itemId: 'petal', amount: 1 }]);
+    expect(result.ungranted).toEqual([{ itemId: 'petal', amount: 1 }]);
+    expect(result.inventory.items.petal).toBe(INVENTORY_STACK_LIMIT);
   });
 
   it('keeps the inventory bounded and reports a reward that cannot fit', () => {
