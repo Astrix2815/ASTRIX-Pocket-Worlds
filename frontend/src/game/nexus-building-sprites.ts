@@ -796,9 +796,6 @@ export function getNexusCityFixtureTextureKey(_fixtureId:string,_fixtureType:str
 /** Called only in Nexus Play Mode after the reviewed source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
-  const buildingAlphaCoverage:Record<string,number>=Object.fromEntries(
-    NEXUS_BUILDING_BLUEPRINTS.map((blueprint)=>[blueprint.id,0])
-  );
   document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
   let interiorArtCount=0;
   for(const buildingId of Object.keys(NEXUS_CITY_INTERIOR_ASSIGNMENTS)){
