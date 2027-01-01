@@ -90,7 +90,7 @@ describe('ASTRIX Museum bridge HTTP client', () => {
   });
 
   it('rejects malformed visitor tokens and invalid revoke IDs before sending requests', async () => {
-    const fetcher = vi.fn<AstrixMuseumBridgeFetch>();
+    const fetcher = vi.fn<AstrixMuseumBridgeFetch>().mockResolvedValue(response(200, { ok: true, token: 'bad' }));
     const client = new AstrixMuseumBridgeClient('https://bot.example', fetcher);
     await expect(client.createPublicShare([])).rejects.toThrow(/invalid visitor link/i);
     await expect(client.revokePublicShare('not-a-uuid')).rejects.toThrow(/share ID is invalid/i);
