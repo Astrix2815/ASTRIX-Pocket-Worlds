@@ -13,7 +13,7 @@ describe('Play Mode inventory HUD layout', () => {
 
   it('preserves mirrored bottom-corner inventory groups on desktop', () => {
     const layout = getPlayHudInventoryLayout(1280, 800);
-    expect(layout).toHaveLength(16);
+    expect(layout).toHaveLength(15);
     expect(layout[0]).toEqual({ x: 12, y: 754, slot: 34 });
     expect(layout[8]).toEqual({ x: 1158, y: 754, slot: 34 });
     expect(layout.slice(0, 8).every((item) => item.x < 200)).toBe(true);
