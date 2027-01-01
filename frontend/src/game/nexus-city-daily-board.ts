@@ -20,6 +20,7 @@ export type NexusDailyActivityId =
   | 'picnic'
   | 'tea-date'
   | 'stargazing'
+  | 'photo'
   | 'browse-shops'
   | 'dance'
   | 'tend-garden'
@@ -38,7 +39,7 @@ export interface NexusDailyActivity {
   eventId?: string;
 }
 
-type CoreActivityId = Exclude<NexusDailyActivityId, 'celebrate-birthday' | 'attend-festival'>;
+type CoreActivityId = Exclude<NexusDailyActivityId, 'celebrate-birthday' | 'attend-festival' | 'photo'>;
 
 export interface NexusDailyActivityBoard {
   schemaVersion: 1;
