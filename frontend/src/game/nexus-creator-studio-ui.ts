@@ -15,21 +15,21 @@ import {
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
-import { deleteNexusCreatorMediaBlob, getNexusCreatorMediaBlob, saveNexusCreatorMediaBlob } from './nexus-creator-media';
+import { deleteNexusCreatorMediaBlob, getNexusCreatorMediaBlob, saveNexusCreatorMediaBlob, recordNexusCreatorCanvasClip, NEXUS_CREATOR_CLIP_DURATION_MS } from './nexus-creator-media';
 
 const STORAGE_KEY = 'astrix:nexus-creator-studio:v1';
 const COPY: Readonly<Record<AppLanguage, {
   title:string; location:string; shotTitle:string; caption:string; saveMemory:string;
   clipTitle:string; makeClip:string; lookbookTitle:string; makeLookbook:string;
   photos:string; clips:string; looks:string; privateNote:string; empty:string;
-  saved:string; error:string; placeholder:string;
+  saved:string; error:string; placeholder:string; recordClip:string; recording:string; clipSaved:string;
 }>> = {
-  en:{title:'Creator Studio',location:'Current scene',shotTitle:'Memory title',caption:'Caption / moment',saveMemory:'Capture & save photo',clipTitle:'Short-clip storyboard',makeClip:'Create storyboard',lookbookTitle:'Fashion lookbook',makeLookbook:'Create lookbook',photos:'Memory notes',clips:'Storyboards',looks:'Lookbooks',privateNote:'Photos are real screenshots stored on this device in IndexedDB; captions and albums are stored in Player Save v8. Storyboards are plans, not rendered videos. Nothing is uploaded or shared automatically.',empty:'Nothing created yet.',saved:'Saved in your private Creator Studio.',error:'Could not save this creator record.',placeholder:'Describe the moment…'},
-  vi:{title:'Xưởng sáng tạo',location:'Khung cảnh hiện tại',shotTitle:'Tên kỷ niệm',caption:'Chú thích / khoảnh khắc',saveMemory:'Chụp và lưu ảnh',clipTitle:'Kịch bản clip ngắn',makeClip:'Tạo storyboard',lookbookTitle:'Lookbook thời trang',makeLookbook:'Tạo lookbook',photos:'Ghi chú khoảnh khắc',clips:'Storyboard',looks:'Lookbook',privateNote:'Ảnh chụp màn hình thật được lưu trên thiết bị bằng IndexedDB; chú thích và album nằm trong Player Save v8. Storyboard là kế hoạch, chưa phải video render. Không tự động tải lên hoặc chia sẻ.',empty:'Chưa có nội dung.',saved:'Đã lưu vào Creator Studio riêng tư.',error:'Không thể lưu nội dung sáng tạo này.',placeholder:'Mô tả khoảnh khắc…'},
-  ja:{title:'クリエイタースタジオ',location:'現在のシーン',shotTitle:'思い出のタイトル',caption:'キャプション / 瞬間',saveMemory:'写真を撮影して保存',clipTitle:'ショート動画ストーリーボード',makeClip:'絵コンテを作成',lookbookTitle:'ファッションルックブック',makeLookbook:'ルックブックを作成',photos:'思い出メモ',clips:'絵コンテ',looks:'ルックブック',privateNote:'写真は実際のスクリーンショットとしてIndexedDBに保存され、キャプションとアルバムはPlayer Save v8に保存されます。ストーリーボードは動画ではありません。自動共有やアップロードはありません。',empty:'まだ作成されていません。',saved:'プライベートスタジオに保存しました。',error:'保存できませんでした。',placeholder:'この瞬間を説明…'},
-  'zh-CN':{title:'创作者工作室',location:'当前场景',shotTitle:'回忆标题',caption:'说明 / 瞬间',saveMemory:'拍摄并保存照片',clipTitle:'短片分镜',makeClip:'创建分镜',lookbookTitle:'时尚造型册',makeLookbook:'创建造型册',photos:'回忆记录',clips:'分镜',looks:'造型册',privateNote:'真实截图保存在本设备的IndexedDB中；说明文字和相册保存在Player Save v8中。分镜是计划，不是已渲染视频。不会自动分享或上传。',empty:'还没有创作内容。',saved:'已保存到私人创作者工作室。',error:'无法保存此创作记录。',placeholder:'描述这个瞬间…'},
-  hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'फ़ोटो लें और सहेजें',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'वास्तविक स्क्रीनशॉट इस डिवाइस पर IndexedDB में सहेजे जाते हैं; कैप्शन और एल्बम Player Save v8 में रहते हैं। स्टोरीबोर्ड वीडियो नहीं है। कुछ भी अपने-आप साझा या अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…'},
-  ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'사진 촬영 및 저장',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'실제 스크린샷은 이 기기의 IndexedDB에 저장되고 캡션과 앨범은 Player Save v8에 저장됩니다. 스토리보드는 렌더링된 영상이 아닙니다. 자동 공유나 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…'}
+  en:{title:'Creator Studio',location:'Current scene',shotTitle:'Memory title',caption:'Caption / moment',saveMemory:'Capture & save photo',recordClip:'Record 8-second clip',recording:'Recording an 8-second silent clip…',clipSaved:'Your private video clip was saved on this device.',clipTitle:'Short-clip storyboard',makeClip:'Create storyboard',lookbookTitle:'Fashion lookbook',makeLookbook:'Create lookbook',photos:'Memory notes',clips:'Storyboards',looks:'Lookbooks',privateNote:'Photos are real screenshots stored on this device in IndexedDB; captions and albums are stored in Player Save v8. Storyboards are plans, not rendered videos. Nothing is uploaded or shared automatically.',empty:'Nothing created yet.',saved:'Saved in your private Creator Studio.',error:'Could not save this creator record.',placeholder:'Describe the moment…'},
+  vi:{title:'Xưởng sáng tạo',location:'Khung cảnh hiện tại',shotTitle:'Tên kỷ niệm',caption:'Chú thích / khoảnh khắc',saveMemory:'Chụp và lưu ảnh',recordClip:'Quay clip 8 giây',recording:'Đang quay clip không âm thanh trong 8 giây…',clipSaved:'Clip riêng tư đã được lưu trên thiết bị này.',clipTitle:'Kịch bản clip ngắn',makeClip:'Tạo storyboard',lookbookTitle:'Lookbook thời trang',makeLookbook:'Tạo lookbook',photos:'Ghi chú khoảnh khắc',clips:'Storyboard',looks:'Lookbook',privateNote:'Ảnh chụp màn hình thật được lưu trên thiết bị bằng IndexedDB; chú thích và album nằm trong Player Save v8. Storyboard là kế hoạch, chưa phải video render. Không tự động tải lên hoặc chia sẻ.',empty:'Chưa có nội dung.',saved:'Đã lưu vào Creator Studio riêng tư.',error:'Không thể lưu nội dung sáng tạo này.',placeholder:'Mô tả khoảnh khắc…'},
+  ja:{title:'クリエイタースタジオ',location:'現在のシーン',shotTitle:'思い出のタイトル',caption:'キャプション / 瞬間',saveMemory:'写真を撮影して保存',recordClip:'8秒の動画を録画',recording:'音声なしの動画を8秒間録画しています…',clipSaved:'プライベート動画をこの端末に保存しました。',clipTitle:'ショート動画ストーリーボード',makeClip:'絵コンテを作成',lookbookTitle:'ファッションルックブック',makeLookbook:'ルックブックを作成',photos:'思い出メモ',clips:'絵コンテ',looks:'ルックブック',privateNote:'写真は実際のスクリーンショットとしてIndexedDBに保存され、キャプションとアルバムはPlayer Save v8に保存されます。ストーリーボードは動画ではありません。自動共有やアップロードはありません。',empty:'まだ作成されていません。',saved:'プライベートスタジオに保存しました。',error:'保存できませんでした。',placeholder:'この瞬間を説明…'},
+  'zh-CN':{title:'创作者工作室',location:'当前场景',shotTitle:'回忆标题',caption:'说明 / 瞬间',saveMemory:'拍摄并保存照片',recordClip:'录制8秒短片',recording:'正在录制8秒无声短片…',clipSaved:'私人短片已保存在此设备上。',clipTitle:'短片分镜',makeClip:'创建分镜',lookbookTitle:'时尚造型册',makeLookbook:'创建造型册',photos:'回忆记录',clips:'分镜',looks:'造型册',privateNote:'真实截图保存在本设备的IndexedDB中；说明文字和相册保存在Player Save v8中。分镜是计划，不是已渲染视频。不会自动分享或上传。',empty:'还没有创作内容。',saved:'已保存到私人创作者工作室。',error:'无法保存此创作记录。',placeholder:'描述这个瞬间…'},
+  hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'फ़ोटो लें और सहेजें',recordClip:'8 सेकंड की क्लिप रिकॉर्ड करें',recording:'8 सेकंड की मूक क्लिप रिकॉर्ड हो रही है…',clipSaved:'आपकी निजी वीडियो क्लिप इस डिवाइस पर सहेजी गई।',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'वास्तविक स्क्रीनशॉट इस डिवाइस पर IndexedDB में सहेजे जाते हैं; कैप्शन और एल्बम Player Save v8 में रहते हैं। स्टोरीबोर्ड वीडियो नहीं है। कुछ भी अपने-आप साझा या अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…'},
+  ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'사진 촬영 및 저장',recordClip:'8초 클립 녹화',recording:'8초 무음 클립을 녹화하는 중…',clipSaved:'비공개 영상 클립을 이 기기에 저장했습니다.',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'실제 스크린샷은 이 기기의 IndexedDB에 저장되고 캡션과 앨범은 Player Save v8에 저장됩니다. 스토리보드는 렌더링된 영상이 아닙니다. 자동 공유나 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…'}
 };
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
@@ -70,12 +70,15 @@ const clipInput=document.querySelector<HTMLInputElement>('#creator-clip-title');
 const lookbookInput=document.querySelector<HTMLInputElement>('#creator-lookbook-title');
 const memoryButton=document.querySelector<HTMLButtonElement>('#creator-save-memory');
 const clipButton=document.querySelector<HTMLButtonElement>('#creator-save-clip');
+const recordClipButton=document.querySelector<HTMLButtonElement>('#creator-record-clip');
 const lookbookButton=document.querySelector<HTMLButtonElement>('#creator-save-lookbook');
 const closeButton=document.querySelector<HTMLButtonElement>('#creator-close');
 const memoriesRoot=document.querySelector<HTMLElement>('#creator-memories');
 const albumsRoot=document.querySelector<HTMLElement>('#creator-albums');
 const mediaObjectUrls=new Set<string>();
 let galleryRenderVersion=0;
+const clipObjectUrls=new Set<string>();
+let clipRenderVersion=0;
 const clipsRoot=document.querySelector<HTMLElement>('#creator-storyboards');
 const lookbooksRoot=document.querySelector<HTMLElement>('#creator-lookbooks');
 let state=emptyState();
@@ -140,12 +143,33 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
     card.append(order);albumsRoot.append(card);
   }
 }
+async function renderClipGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
+  const version=++clipRenderVersion;
+  for(const url of clipObjectUrls)URL.revokeObjectURL(url);
+  clipObjectUrls.clear();
+  if(!clipsRoot)return;
+  clipsRoot.replaceChildren(makeNode('strong','creator-list-heading',copy.clips));
+  if(!state.clips.length){clipsRoot.append(makeNode('small','creator-list-empty',copy.empty));return;}
+  for(const clip of [...state.clips].reverse().slice(0,12)){
+    const card=document.createElement('article');card.className='creator-clip-card';
+    card.append(makeNode('strong','',clip.title));
+    const meta=makeNode('small','creator-photo-meta',clip.durationSeconds+'s · '+clip.sceneIds.length+' scene(s) · private');
+    const preview=document.createElement('video');preview.className='creator-clip-preview';preview.controls=true;preview.muted=true;preview.playsInline=true;preview.preload='metadata';preview.hidden=true;
+    card.append(preview,meta);clipsRoot.append(card);
+    void getNexusCreatorMediaBlob(clip.id).then(blob=>{
+      if(version!==clipRenderVersion||!card.isConnected)return;
+      if(!blob){meta.textContent+=' · storyboard only on this device';return;}
+      const url=URL.createObjectURL(blob);clipObjectUrls.add(url);preview.src=url;preview.hidden=false;
+      meta.textContent+=' · local video';
+    }).catch(()=>{if(version===clipRenderVersion&&card.isConnected)meta.textContent+=' · preview unavailable';});
+  }
+}
 function render():void{
   if(!dialog)return;
   const copy=COPY[getSavedAppLanguage()];
   if(locationLabel)locationLabel.textContent=copy.location+' · '+sceneId;
   void renderPhotoGallery(copy);
-  renderList(clipsRoot,copy.clips,state.clips.map((clip)=>({id:clip.id,title:clip.title,meta:clip.durationSeconds+'s · '+clip.sceneIds.length+' scene(s)'})),copy.empty);
+  void renderClipGallery(copy);
   renderList(lookbooksRoot,copy.looks,state.lookbooks.map((book)=>({id:book.id,title:book.title,meta:book.outfitId+' · '+book.poseIds.length+' poses'})),copy.empty);
   const headings=dialog.querySelectorAll<HTMLElement>('[data-creator-copy]');
   headings.forEach((element)=>{const key=element.dataset.creatorCopy as keyof typeof copy|undefined;if(key&&typeof copy[key]==='string')element.textContent=copy[key] as string;});
@@ -233,6 +257,27 @@ clipButton?.addEventListener('click',()=>{
     });
     persist(next,copy.saved);if(clipInput)clipInput.value='';
   }catch(error){showStatus(error instanceof Error?error.message:copy.error,true);}
+});
+recordClipButton?.addEventListener('click',async()=>{
+  const copy=COPY[getSavedAppLanguage()];
+  const title=(clipInput?.value??'').trim().slice(0,64)||'Nexus City moment';
+  const clipId=newId('clip');
+  recordClipButton.disabled=true;
+  showStatus(copy.recording);
+  try{
+    const blob=await recordNexusCreatorCanvasClip(NEXUS_CREATOR_CLIP_DURATION_MS);
+    await saveNexusCreatorMediaBlob(clipId,blob);
+    const next=createNexusClipStoryboard(state,{
+      id:clipId,title,templateId:'nexus-city-live-capture',sceneIds:[sceneId],
+      soundCueIds:[],durationSeconds:NEXUS_CREATOR_CLIP_DURATION_MS/1000,
+      visibility:'private',createdAt:capturedAt
+    });
+    persist(next,copy.clipSaved);
+    if(clipInput)clipInput.value='';
+  }catch(error){
+    await deleteNexusCreatorMediaBlob(clipId).catch(()=>{});
+    showStatus(error instanceof Error?error.message:copy.error,true);
+  }finally{recordClipButton.disabled=false;}
 });
 lookbookButton?.addEventListener('click',()=>{
   const copy=COPY[getSavedAppLanguage()];
