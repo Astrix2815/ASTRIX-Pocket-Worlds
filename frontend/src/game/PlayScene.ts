@@ -48,7 +48,7 @@ import { shouldSnapNexusRemoteMotion } from './nexus-city-remote-motion';
 import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
 import { getNexusCityLandscapeFixtures } from './nexus-city-landscape';
 import type { LobbyCityFixture } from './multiverse-lobby';
-import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y, NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y, NEXUS_CITY_NATIVE_CHARACTER_SCALE, NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getNexusCityFixtureDisplayScale } from './nexus-city-fixture-scale';
 import { canTraverseNexusIsoSlope, drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoWorldBounds, getNexusCitySurfaceElevation, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
@@ -97,9 +97,9 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 // Native voxel actors are authored at 28px tall; source rigs use their shared
 // 116px foot pivot. Both resolve to the same 112px gameplay display height.
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_NATIVE_CHARACTER_SCALE;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 
 function getNexusCityProceduralFixtureDisplayScale(type:CityFixtureType):number {

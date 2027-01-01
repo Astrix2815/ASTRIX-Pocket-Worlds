@@ -20,3 +20,11 @@ export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
   heartroot: 1.0,
   elevationStepPx: 20
 } as const);
+
+/** Native 28px procedural residents use the same visible height as source rigs. */
+export const NEXUS_CITY_NATIVE_CHARACTER_SCALE =
+  NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
+export const NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y =
+  -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
+export const NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y =
+  -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
