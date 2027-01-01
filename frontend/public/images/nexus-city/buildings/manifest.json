@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "status": "16-new-magnific-isolated-sprites-plus-4-reviewed-atlas-crops",
+  "status": "16-generated-sprites-plus-4-hand-authored-code-blueprints",
   "sourceFormat": "png-and-jpeg",
   "recommendedMinimum": {
     "width": 1024,
@@ -210,16 +210,12 @@
         "width": 7,
         "height": 7
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 21,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-observatory-11",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Replaced the legacy atlas crop with the matching hand-authored, palette-quantized Phaser blueprint. Stable ID, footprint, entrance and interior are preserved; dedicated generated sprite remains a future art deliverable.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-artisan-guild-12",
@@ -266,16 +262,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 27,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-14",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Replaced the legacy atlas crop with the matching hand-authored, palette-quantized Phaser blueprint. Stable ID, footprint, entrance and interior are preserved; dedicated generated sprite remains a future art deliverable.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-riverside-inn-15",
@@ -322,16 +314,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 25,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-forest-cabin-17",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Replaced the legacy atlas crop with the matching hand-authored, palette-quantized Phaser blueprint. Stable ID, footprint, entrance and interior are preserved; dedicated generated sprite remains a future art deliverable.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-forest-cabin-18",
@@ -378,16 +366,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 44,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-20",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Replaced the legacy atlas crop with the matching hand-authored, palette-quantized Phaser blueprint. Stable ID, footprint, entrance and interior are preserved; dedicated generated sprite remains a future art deliverable.",
+      "renderer": "drawNexusBuilding"
     }
   ],
   "sourceAtlases": [
@@ -431,15 +415,15 @@
     "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
     "magnificSpecialtyBuildingCellsUsed": 4,
-    "runtimeBuildingSprites": 20,
+    "runtimeBuildingSprites": 16,
     "standaloneBuildingPngExports": 0,
     "unassignedPixAICompletedBuildingQuadrants": 16,
-    "codeDrawnBuildingBlueprints": 20,
+    "codeDrawnBuildingBlueprints": 4,
     "generatedStandaloneBuildingSprites": 16
   },
   "backgroundRemoval": "Border-connected magenta flood fill for 16 isolated generated sprites; adaptive border-connected warm-paper flood fill for four retained source-atlas cells; enclosed pale materials are preserved.",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": false,
-  "assetDelivery": "Sixteen individually generated Magnific building sprites are loaded as unique 1x1 image sources and magenta-keyed at runtime; four stable buildings retain reviewed source-atlas crops. All 20 stable IDs retain their existing footprints, doors, interiors and save identities.",
-  "visualReviewNote": "Sixteen new sprites were visually inspected for complete silhouettes, shared elevated 3/4 camera and readable building identity. Market Hall, Clockwork Workshop and Village Bakery contain small sign lettering flagged for cleanup; four remaining buildings intentionally retain the prior reviewed atlas cells. Desktop/mobile gameplay review remains required."
+  "assetDelivery": "Sixteen individually generated sprites use unique 1x1 sources; four legacy atlas crops are no longer used at runtime and now render through distinct hand-authored Phaser blueprints. All 20 stable IDs retain their existing footprints, doors, interiors and save identities.",
+  "visualReviewNote": "Sixteen generated sprites retain their previous review status. Four legacy atlas crops were removed from runtime in favour of dedicated code-drawn silhouettes; desktop/mobile gameplay review remains required. Three storefront sign lettering issues remain flagged."
 }
