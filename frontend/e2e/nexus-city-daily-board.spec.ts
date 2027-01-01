@@ -51,3 +51,32 @@ test('shows the Nexus City daily activity board on desktop and mobile', async ({
   await expect(widget).toBeHidden();
   expect(pageErrors).toEqual([]);
 });
+
+test('records a collected hidden-find material drop in the daily gathering mission', async ({ page }) => {
+  test.setTimeout(120_000);
+  // This town date deterministically selects gather-materials for the explore slot.
+  await page.clock.setFixedTime(new Date('2026-12-30T05:00:00.000Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  const toggle = page.locator('#play-daily-board-toggle');
+  await toggle.click();
+  const mission = page.locator('.play-daily-board-card').filter({ hasText: 'Gather a few materials' });
+  await expect(mission).toBeVisible();
+  await expect(mission.locator('.play-daily-board-progress')).toContainText('0/3');
+
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
+      detail: {
+        activityIds: ['gather-materials'],
+        targetId: 'hidden-find-01',
+        actionId: 'collect:hidden-find-01'
+      }
+    }));
+  });
+  await expect(mission.locator('.play-daily-board-progress')).toContainText('1/3');
+  await page.reload();
+  await toggle.click();
+  const restoredMission = page.locator('.play-daily-board-card').filter({ hasText: 'Gather a few materials' });
+  await expect(restoredMission.locator('.play-daily-board-progress')).toContainText('1/3');
+});
+
