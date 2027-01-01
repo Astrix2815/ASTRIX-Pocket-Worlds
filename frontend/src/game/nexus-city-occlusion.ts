@@ -1,3 +1,5 @@
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+
 export interface NexusRenderBounds {
   left: number;
   top: number;
@@ -32,10 +34,10 @@ export function getNexusOcclusionAlpha(
 
   const halfWidth = Number.isFinite(player.halfWidth)
     ? Math.max(8, Math.min(40, player.halfWidth!))
-    : 22;
+    : NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx / 2;
   const height = Number.isFinite(player.height)
     ? Math.max(32, Math.min(160, player.height!))
-    : 110;
+    : NEXUS_CITY_VISUAL_SCALE.actorHeightPx;
   const actor = {
     left: player.x - halfWidth,
     right: player.x + halfWidth,
