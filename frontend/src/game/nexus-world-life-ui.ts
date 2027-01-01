@@ -8,6 +8,7 @@ import {
 } from './nexus-activity-progress';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { grantCompletedWorldLifeRewards } from './nexus-world-life-rewards';
 
 const STORAGE_KEY = 'astrix:nexus-world-activity-progress:v1';
 const MISSIONS: readonly NexusActivityMissionDefinition[] = Object.freeze([
@@ -21,12 +22,12 @@ const COPY: Readonly<Record<AppLanguage, {
   completed: string; progress: (current: number, goal: number) => string;
   note: string;
 }>> = {
-  en: { title: 'Daily life progress', residents: 'Greet 3 different residents', stroll: 'Walk 10 steps around town', shops: 'Visit 2 different shops', discoveries: 'Collect 3 different finds', completed: 'Complete', progress: (a,b) => a + ' / ' + b, note: 'Progress is stored in your Player Save for the town date. Use the existing cloud Player Save upload/download to carry it between devices. These activities do not grant currency or items yet.' },
-  vi: { title: 'Tiến độ đời sống hôm nay', residents: 'Chào hỏi 3 cư dân khác nhau', stroll: 'Đi bộ 10 bước quanh thị trấn', shops: 'Ghé thăm 2 cửa hàng khác nhau', discoveries: 'Thu thập 3 vật phẩm khác nhau', completed: 'Hoàn thành', progress: (a,b) => a + ' / ' + b, note: 'Tiến độ được lưu trong Player Save theo ngày thị trấn. Dùng chức năng tải lên/tải xuống Player Save trên cloud hiện có để chuyển tiến độ giữa các thiết bị. Hoạt động hiện chưa phát tiền hoặc vật phẩm.' },
-  ja: { title: '今日の生活の進み具合', residents: '別々の住民に3回あいさつ', stroll: '街を10歩歩く', shops: '別々のお店を2軒訪れる', discoveries: '異なる発見を3つ集める', completed: '完了', progress: (a,b) => a + ' / ' + b, note: '進行状況は街の日付ごとにPlayer Saveへ保存されます。既存のクラウドPlayer Saveのアップロード／ダウンロードで端末間に引き継げます。通貨やアイテムの報酬はまだありません。' },
-  'zh-CN': { title: '今日生活进度', residents: '向 3 位不同居民问好', stroll: '在城镇步行 10 步', shops: '拜访 2 家不同商店', discoveries: '收集 3 种不同发现', completed: '已完成', progress: (a,b) => a + ' / ' + b, note: '进度按城镇日期保存在 Player Save 中。使用现有的云端 Player Save 上传/下载功能即可在设备间转移进度。目前这些活动不会发放货币或物品。' },
-  hi: { title: 'आज की जीवन प्रगति', residents: '3 अलग-अलग निवासियों का अभिवादन करें', stroll: 'शहर में 10 कदम चलें', shops: '2 अलग-अलग दुकानों पर जाएँ', discoveries: '3 अलग-अलग चीज़ें इकट्ठा करें', completed: 'पूरा', progress: (a,b) => a + ' / ' + b, note: 'प्रगति नगर की तारीख के अनुसार आपके Player Save में सहेजी जाती है। डिवाइसों के बीच इसे ले जाने के लिए मौजूदा क्लाउड Player Save अपलोड/डाउनलोड का उपयोग करें। अभी कोई मुद्रा या वस्तु इनाम नहीं मिलता।' },
-  ko: { title: '오늘의 생활 진행도', residents: '서로 다른 주민 3명에게 인사하기', stroll: '마을에서 10걸음 걷기', shops: '서로 다른 상점 2곳 방문하기', discoveries: '서로 다른 발견물 3개 모으기', completed: '완료', progress: (a,b) => a + ' / ' + b, note: '진행도는 마을 날짜별로 Player Save에 저장됩니다. 기기 간에 진행도를 옮기려면 기존 클라우드 Player Save 업로드/다운로드 기능을 사용하세요. 아직 재화나 아이템 보상은 없습니다.' }
+  en: { title: 'Daily life progress', residents: 'Greet 3 different residents', stroll: 'Walk 10 steps around town', shops: 'Visit 2 different shops', discoveries: 'Collect 3 different finds', completed: 'Complete', progress: (a,b) => a + ' / ' + b, note: 'Progress is stored in your Player Save for the town date. Use the existing cloud Player Save upload/download to carry it between devices. Completing a mission adds its material reward to your Pocket Inventory. Rewards need available bag space.' },
+  vi: { title: 'Tiến độ đời sống hôm nay', residents: 'Chào hỏi 3 cư dân khác nhau', stroll: 'Đi bộ 10 bước quanh thị trấn', shops: 'Ghé thăm 2 cửa hàng khác nhau', discoveries: 'Thu thập 3 vật phẩm khác nhau', completed: 'Hoàn thành', progress: (a,b) => a + ' / ' + b, note: 'Tiến độ được lưu trong Player Save theo ngày thị trấn. Dùng chức năng tải lên/tải xuống Player Save trên cloud hiện có để chuyển tiến độ giữa các thiết bị. Hoàn thành nhiệm vụ sẽ nhận nguyên liệu trong Túi đồ. Túi cần còn chỗ trống để nhận thưởng.' },
+  ja: { title: '今日の生活の進み具合', residents: '別々の住民に3回あいさつ', stroll: '街を10歩歩く', shops: '別々のお店を2軒訪れる', discoveries: '異なる発見を3つ集める', completed: '完了', progress: (a,b) => a + ' / ' + b, note: '進行状況は街の日付ごとにPlayer Saveへ保存されます。既存のクラウドPlayer Saveのアップロード／ダウンロードで端末間に引き継げます。ミッションを完了すると素材がポケットバッグに追加されます。受け取りには空き容量が必要です。' },
+  'zh-CN': { title: '今日生活进度', residents: '向 3 位不同居民问好', stroll: '在城镇步行 10 步', shops: '拜访 2 家不同商店', discoveries: '收集 3 种不同发现', completed: '已完成', progress: (a,b) => a + ' / ' + b, note: '进度按城镇日期保存在 Player Save 中。使用现有的云端 Player Save 上传/下载功能即可在设备间转移进度。完成任务后，材料奖励会加入随身背包。背包需要有空位才能领取。' },
+  hi: { title: 'आज की जीवन प्रगति', residents: '3 अलग-अलग निवासियों का अभिवादन करें', stroll: 'शहर में 10 कदम चलें', shops: '2 अलग-अलग दुकानों पर जाएँ', discoveries: '3 अलग-अलग चीज़ें इकट्ठा करें', completed: 'पूरा', progress: (a,b) => a + ' / ' + b, note: 'प्रगति नगर की तारीख के अनुसार आपके Player Save में सहेजी जाती है। डिवाइसों के बीच इसे ले जाने के लिए मौजूदा क्लाउड Player Save अपलोड/डाउनलोड का उपयोग करें। मिशन पूरा करने पर सामग्री का इनाम पॉकेट इन्वेंटरी में जुड़ता है। इनाम पाने के लिए बैग में जगह होनी चाहिए।' },
+  ko: { title: '오늘의 생활 진행도', residents: '서로 다른 주민 3명에게 인사하기', stroll: '마을에서 10걸음 걷기', shops: '서로 다른 상점 2곳 방문하기', discoveries: '서로 다른 발견물 3개 모으기', completed: '완료', progress: (a,b) => a + ' / ' + b, note: '진행도는 마을 날짜별로 Player Save에 저장됩니다. 기기 간에 진행도를 옮기려면 기존 클라우드 Player Save 업로드/다운로드 기능을 사용하세요. 미션을 완료하면 재료 보상이 주머니 가방에 추가됩니다. 보상을 받으려면 가방에 빈칸이 있어야 합니다.' }
 };
 function readState(date: string): NexusActivityProgressState {
   const save = readPlayerSave(window.localStorage);
@@ -111,7 +112,9 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     if (next === current) return;
     state = next;
     const save = readPlayerSave(window.localStorage);
+    const rewardResult = grantCompletedWorldLifeRewards(save.inventory, current.missions, next.missions);
     updatePlayerSave(window.localStorage, {
+      inventory: rewardResult.inventory,
       worldSystems: { ...save.worldSystems, worldLifeProgress: next }
     });
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* A successful v8 write already contains the ledger. */ }
