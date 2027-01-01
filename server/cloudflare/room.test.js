@@ -748,6 +748,14 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
   await contributeCoopObjective(room, host, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  await send(room, host, { type: "emote", emote: "wave" });
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  await send(room, host, { type: "emote", emote: "heart" });
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[1].contributions, 1);
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, false);
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
