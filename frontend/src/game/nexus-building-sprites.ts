@@ -67,8 +67,9 @@ export function getNexusCityTreeFixtureDisplayScale(fixtureId:string):number{
 }
 
 export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|undefined {
-  if (getNexusCityBuildingSpriteAssignment(id)) return 'raster';
-  return getNexusBuildingBlueprint(id) ? 'code' : undefined;
+  const identity=getNexusSecondaryBuilding(id)?.templateId??getNexusEstateHouseTemplateId(id)??id;
+  if (getNexusCityBuildingSpriteAssignment(identity)) return 'raster';
+  return getNexusBuildingBlueprint(identity) ? 'code' : undefined;
 }
 
 const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
