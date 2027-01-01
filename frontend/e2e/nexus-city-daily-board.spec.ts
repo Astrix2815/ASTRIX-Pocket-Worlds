@@ -95,8 +95,8 @@ test('records a collected hidden-find material drop in the daily gathering missi
 
 test('tracks distinct shop visits in the daily board and restores them after reload', async ({ page }) => {
   test.setTimeout(120_000);
-  // 2027-01-05 deterministically selects browse-shops for the cozy slot.
-  await page.clock.setFixedTime(new Date('2027-01-05T05:00:00.000Z'));
+  // 2027-01-03 deterministically selects browse-shops for the cozy slot.
+  await page.clock.setFixedTime(new Date('2027-01-03T05:00:00.000Z'));
   await page.goto('/?preview=city');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
   const toggle = page.locator('#play-daily-board-toggle');
