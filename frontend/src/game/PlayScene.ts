@@ -38,7 +38,7 @@ import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
+import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE, type CityFixtureType } from './world-art';
 import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
