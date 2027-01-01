@@ -90,6 +90,49 @@ export function getNexusCityLandscapeFixtures(
       }
     }
   }
+  // Six authored pocket-garden chains give each district a readable planted
+  // frontage rhythm instead of relying on a few isolated decorative tufts.
+  // These are visual-only fixtures: every candidate is clipped to existing
+  // grass and the live walkability grid, preserving doors, roads and saves.
+  const pocketGardens: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number])[]>> = {
+    residential:[[8,44],[28,58],[18,75],[30,30]],
+    commercial:[[44,20],[72,31],[59,40],[45,8]],
+    creative:[[88,48],[108,60],[100,77],[112,28]],
+    nature:[[90,90],[108,103],[88,112],[110,115]],
+    community:[[8,93],[28,105],[40,114],[34,88]],
+    heartroot:[[47,51],[73,51],[47,72],[73,72]]
+  };
+  const districtArtIdentity: Readonly<Record<NexusCityDistrictId,string>> = {
+    residential:'meadow-homes', commercial:'market-street',
+    creative:'observatory-hill', nature:'whispering-woods',
+    community:'riverside', heartroot:'central-atrium'
+  };
+  const pocketOffsets: readonly (readonly [number,number])[] = [
+    [0,0],[2,1],[-2,1],[0,3]
+  ];
+  for (const district of Object.keys(pocketGardens) as NexusCityDistrictId[]) {
+    const anchors=pocketGardens[district];
+    let placed=0;
+    for (let garden=0;garden<anchors.length&&placed<3;garden++) {
+      const [cx,cy]=anchors[garden]!;
+      if (getNexusCityDistrict(cx,cy)!==district) continue;
+      let clusterSize=0;
+      for (let i=0;i<pocketOffsets.length&&clusterSize<3;i++) {
+        const [dx,dy]=pocketOffsets[i]!,x=cx+dx,y=cy+dy;
+        if (getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0)) continue;
+        const choices=PLANTS[district];
+        const type=choices[(garden+i+placed)%choices.length]!;
+        result.push({
+          id:'city-pocket-garden-'+district+'-'+garden+'-'+i+'-'+districtArtIdentity[district],
+          type,x,y
+        });
+        occupied.push({x,y});
+        clusterSize++;
+      }
+      if (clusterSize>=2) placed++;
+    }
+  }
+
   const offsets:readonly (readonly [number,number])[]=[
     [0,0],[2,0],[-2,1],[1,2],[-1,-2],[3,2],[-3,-1]
   ];
