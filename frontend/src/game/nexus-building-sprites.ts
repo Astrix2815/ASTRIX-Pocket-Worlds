@@ -1,4 +1,5 @@
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
+import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import type Phaser from 'phaser';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getNexusBuildingBlueprint, NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
@@ -73,7 +74,8 @@ export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssign
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 
 export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuildingSpriteAssignment | undefined {
-  return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === id);
+  const templateId = getNexusEstateHouseTemplateId(id) ?? id;
+  return NEXUS_CITY_BUILDING_SPRITES.find((item) => item.id === templateId);
 }
 /** Stable texture keys are independent of atlas cell coordinates and saved world IDs. */
 export function getNexusCityBuildingTextureKey(id: string): string | undefined {
@@ -282,7 +284,7 @@ export const NEXUS_PIXEL_ART_BLOCK_SIZE = 2;
 export const NEXUS_PIXEL_ART_PALETTE_SIZE = ASTRIX_PIXEL_PALETTE.length;
 
 export function getNexusCityBuildingPixelCanvasSize(id: string): { width: number; height: number } | undefined {
-  const blueprint = getNexusBuildingBlueprint(id);
+  const blueprint = getNexusBuildingBlueprint(getNexusEstateHouseTemplateId(id) ?? id);
   if (!blueprint) return undefined;
   return { width: blueprint.footprint[0] * 16 + 8, height: blueprint.footprint[1] * 16 + 16 };
 }
@@ -604,7 +606,8 @@ const NEXUS_CITY_INTERIOR_ASSIGNMENTS:Readonly<Record<string,number>>=Object.fre
 });
 
 export function getNexusCityInteriorTextureKey(buildingId:string):string|undefined{
-  const templateId=getNexusSecondaryBuilding(buildingId)?.templateId??buildingId;
+  const templateId=getNexusSecondaryBuilding(buildingId)?.templateId??
+    getNexusEstateHouseTemplateId(buildingId)??buildingId;
   const index=NEXUS_CITY_INTERIOR_ASSIGNMENTS[templateId];
   return index===undefined?undefined:getNexusCityInteriorArtKey(templateId);
 }
