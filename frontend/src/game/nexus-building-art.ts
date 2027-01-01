@@ -333,7 +333,7 @@ const PIXEL_SIGN_GLYPHS:Readonly<Record<string,readonly string[]>>=Object.freeze
 });
 function wordSign(p:Painter,c:Palette,x:number,y:number,lines:readonly string[]):void{
   const widest=Math.max(...lines.map(line=>line.length));
-  const width=widest*8+8,height=lines.length*8+8;
+  const width=widest*8+8,height=lines.length*12+12;
   p.line(c.timber,3,x,y-height-2,x,y+16);
   p.round(c.outline,x-width/2,y-height-4,width,height,2);
   p.round(c.timber,x-width/2+2,y-height-2,width-4,height-4,1);
@@ -346,7 +346,7 @@ function wordSign(p:Painter,c:Palette,x:number,y:number,lines:readonly string[])
       glyph.forEach((row,rowIndex)=>{
         [...row].forEach((pixel,columnIndex)=>{
           if(pixel==='1')p.rect(c.outline,left+charIndex*8+columnIndex*2,
-            y-height+2+lineIndex*8+rowIndex*2,2,2);
+            y-height+6+lineIndex*12+rowIndex*2,2,2);
         });
       });
     });
