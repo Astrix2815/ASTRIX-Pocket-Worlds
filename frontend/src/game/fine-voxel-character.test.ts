@@ -90,9 +90,9 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('keeps forty reference-guided residents on the native identity redraw path',()=>{
-    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(48);
-    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(48);
+  it('keeps fifty-one native residents on the identity redraw path',()=>{
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toHaveLength(51);
+    expect(new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).size).toBe(51);
     const exactNamedAndCanonicalIds=['npc_mira','npc_pip','npc_mochi','npc_lumi','npc_marsh','npc_tinsel','npc_ginger','npc_peko','npc_sol','npc_mistral','npc_peri','npc_emberly'];
     const supplementalMagnificIds=['npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
     for(const id of [...exactNamedAndCanonicalIds,...supplementalMagnificIds]){
@@ -107,6 +107,24 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
+
+  it('gives Aster, Orbit and Postmark distinct native pixel-art role props while source rigs remain blocked',()=>{
+    const ids=['npc_aster','npc_orbit','npc_postmark'];
+    const signatures=ids.map(id=>{
+      expect(WORLD_CHARACTERS.some(character=>character.id===id)).toBe(true);
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain(id);
+      const pixels:Array<[number,number,number,number,number]>=[];
+      let colour=0;
+      const graphics={
+        fillStyle:(next:number)=>{colour=next;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawFineVoxelCharacter(graphics,0,120,getWorldCharacter(id),0,'down',{emotion:'neutral'});
+      expect(pixels.length,id+' native fallback detail').toBeGreaterThan(120);
+      return JSON.stringify(pixels);
+    });
+    expect(new Set(signatures).size).toBe(3);
+  });
 
   it('uses explicit player-owned appearance styles without changing authored NPC styles', () => {
     const styles = { hair: 12, outfit: 5, accessory: 9, eye: 3, head: 7 };
