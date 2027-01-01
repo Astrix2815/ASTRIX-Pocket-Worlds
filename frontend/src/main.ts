@@ -2676,8 +2676,10 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
-        dispatch('astrix:nexus-world-action', {
-          activityId: 'hidden-object-hunt',
+        // Feed the shared daily/festival progression listener. Keep the
+        // collected target stable so repeat pickups cannot double-count it.
+        dispatch('astrix:daily-activity-action', {
+          activityIds: ['hidden-object-hunt'],
           targetId: detail.id,
           actionId: 'collect:' + detail.id
         });
