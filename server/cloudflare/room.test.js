@@ -801,6 +801,51 @@ test("limits stored private invitation records to 20 until each expires or is re
 });
 
 
+test("preserves a guest's co-op readiness and contributions across a transient disconnect and reconnect", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("guest-reconnect-host", "lobby", "coop-guest-reconnect");
+  const guest = new FakeSocket("guest-before-reconnect", "lobby", "coop-guest-reconnect");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "guest-reconnect-host-account");
+  await authenticate(room, guest, "guest-reconnect-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+
+  guest.close(1006, "temporary network loss");
+  await room.webSocketClose(guest);
+  const disconnected = await state.storage.get("lobby:coop-session");
+  assert.equal(disconnected.participants.length, 2);
+  assert.equal(disconnected.participants.find((item) => item.accountId === "guest-reconnect-account").ready, true);
+  assert.deepEqual(disconnected.contributions["prepare-soil"], ["guest-reconnect-host-account"]);
+
+  const reconnectedRoom = new PocketWorldRoom(state, {}, async (token) => {
+    if (typeof token !== "string" || !token.startsWith("valid:")) return null;
+    return { sub: token.slice("valid:".length), role: "authenticated", exp: Math.floor(Date.now() / 1000) + 900 };
+  });
+  const reconnectedGuest = new FakeSocket("guest-after-reconnect", "lobby", "coop-guest-reconnect");
+  state.acceptWebSocket(reconnectedGuest);
+  await authenticate(reconnectedRoom, reconnectedGuest, "guest-reconnect-account");
+  await send(reconnectedRoom, reconnectedGuest, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect"
+  });
+  await send(reconnectedRoom, reconnectedGuest, { type: "coop-join", sessionId });
+  const restored = lastMessage(reconnectedGuest, "coop-session-state").session;
+  assert.equal(restored.sessionId, sessionId);
+  assert.equal(restored.state, "active");
+  assert.equal(restored.selfJoined, true);
+  assert.equal(restored.selfReady, true);
+  assert.equal(restored.participants.length, 2);
+  assert.equal(restored.objectives[0].contributions, 1);
+  assert.equal(restored.objectives[0].selfContributed, false);
+});
+
 test("restores a persisted co-op session after the room instance restarts and the host reconnects", async () => {
   const { room, state } = createRoom();
   const host = new FakeSocket("host-before-restart", "lobby", "coop-reconnect-room");
