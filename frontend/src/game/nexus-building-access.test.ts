@@ -178,6 +178,11 @@ describe('Nexus City building access', () => {
           rotation: 0, scale: 1, locked: true
         });
         const grid = createAvatarWalkabilityGrid(world);
+        for (let y = originY; y < originY + template.footprint[1]; y++) {
+          for (let x = originX; x < originX + template.footprint[0]; x++) {
+            expect(isAvatarCellWalkableInGrid(grid, { x, y }), buildingId + ' collision matches its reviewed footprint').toBe(false);
+          }
+        }
         const door = getNexusBuildingDoorstepCandidates(
           { id: buildingId, x: plot.x, y: plot.y }, template.footprint
         )[0]!;
