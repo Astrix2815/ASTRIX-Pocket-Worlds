@@ -202,8 +202,8 @@ describe('NPC character-sheet runtime art', () => {
   it('keeps non-city source sheets on their compact shared scale',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
     expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE *
-      (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y)).toBeCloseTo(84,8);
-    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-95.5294,3);
+      (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y)).toBeCloseTo(96,8);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-109.1765,3);
     expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.78,5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y).toBe(116);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
