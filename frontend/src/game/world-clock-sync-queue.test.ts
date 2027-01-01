@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   enqueueWorldClockSyncAction,
+  getWorldClockVisibilityAction,
   mergeAuthoritativeWorldClock,
   takeNextWorldClockSyncAction,
   type QueuedWorldClockSyncAction
@@ -64,6 +65,11 @@ describe('online WorldClock action queue', () => {
     expect(merged.estate).toBe(local.estate);
     expect(merged.npcChat).toBe(local.npcChat);
     expect(merged.worldSystems).toBe(local.worldSystems);
+  });
+
+  it('keeps server time paused when PlayScene starts in a hidden tab', () => {
+    expect(getWorldClockVisibilityAction(true)).toBe('pause');
+    expect(getWorldClockVisibilityAction(false)).toBe('resume');
   });
 
 });
