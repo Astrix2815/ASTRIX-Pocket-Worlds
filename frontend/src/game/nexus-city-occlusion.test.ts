@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 const bounds = { left: 0, top: 0, right: 100, bottom: 120 };
 describe('Nexus City foreground occlusion', () => {
@@ -18,6 +19,12 @@ describe('Nexus City foreground occlusion', () => {
   it('keeps scenery behind the player and nonoverlapping scenery opaque', () => {
     expect(getNexusOcclusionAlpha(bounds, 10, { x: 50, y: 110 }, 20)).toBe(1);
     expect(getNexusOcclusionAlpha(bounds, 20, { x: 50, y: 240 }, 10)).toBe(1);
+  });
+  it('uses the shared actor silhouette height when callers omit an override', () => {
+    expect(getNexusOcclusionAlpha(
+      { left: 44, top: 1, right: 56, bottom: 8 }, 20,
+      { x: 50, y: 110 }, 10
+    )).toBe(NEXUS_CITY_VISUAL_SCALE.actorHeightPx >= 109 ? 0.36 : 1);
   });
   it('rejects malformed bounds without making scenery disappear', () => {
     expect(getNexusOcclusionAlpha(
