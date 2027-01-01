@@ -6,6 +6,7 @@ import { getNexusCityDailyActivityBoard, type NexusDailyActivity, type NexusDail
 import { createNexusActivityProgress, recordNexusActivityAction, type NexusActivityProgressState } from './nexus-activity-progress';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
+import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
 
 interface DailyBoardUiCopy {
   toggle: string;
@@ -27,7 +28,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: 'Town event',
     goal: (value) => 'Try it · ' + value,
     progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
-    note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Daily rewards are not enabled.'
+    note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Completing daily activities adds a small material reward to your Pocket Inventory when bag space is available.'
   },
   vi: {
     toggle: '📋 Hoạt động hôm nay',
@@ -37,7 +38,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: 'Sự kiện',
     goal: (value) => 'Thử nhé · ' + value,
     progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
-    note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Phần thưởng hằng ngày chưa bật.'
+    note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Hoàn thành hoạt động hằng ngày sẽ nhận nguyên liệu vào Túi đồ nếu còn chỗ trống.'
   },
   ja: {
     toggle: '📋 今日のアイデア',
@@ -47,7 +48,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: '街のイベント',
     goal: (value) => '目標 · ' + value,
     progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
-    note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー報酬はまだありません。'
+    note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー活動を完了すると、空き容量がある場合に素材がポケットバッグへ追加されます。'
   },
   'zh-CN': {
     toggle: '📋 今日活动',
@@ -57,7 +58,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: '城镇活动',
     goal: (value) => '目标 · ' + value,
     progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
-    note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。每日奖励尚未开放。'
+    note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。完成每日活动后，如背包有空位即可获得材料奖励。'
   },
   hi: {
     toggle: '📋 आज के सुझाव',
@@ -67,7 +68,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: 'शहर का आयोजन',
     goal: (value) => 'लक्ष्य · ' + value,
     progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
-    note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक इनाम अभी उपलब्ध नहीं हैं।'
+    note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक गतिविधि पूरी करने पर बैग में जगह होने पर सामग्री का इनाम मिलेगा।'
   },
   ko: {
     toggle: '📋 오늘의 활동',
@@ -151,9 +152,16 @@ function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityB
   return fresh;
 }
 
-function saveProgress(progress: NexusActivityProgressState): void {
+function saveProgress(progress: NexusActivityProgressState, previous: NexusActivityProgressState | null): void {
   const save = readPlayerSave(window.localStorage);
+  const rewardResult = grantCompletedNexusMissionRewards(
+    save.inventory,
+    previous?.missions ?? [],
+    progress.missions,
+    NEXUS_DAILY_ACTIVITY_REWARDS
+  );
   updatePlayerSave(window.localStorage, {
+    inventory: rewardResult.inventory,
     worldSystems: { ...save.worldSystems, activityProgress: progress }
   });
 }
@@ -302,7 +310,7 @@ window.addEventListener('astrix:daily-activity-action', (event) => {
 
   if (next !== currentProgress) {
     try {
-      saveProgress(next);
+      saveProgress(next, currentProgress);
       currentProgress = next;
       renderDailyBoard(true);
     } catch {
