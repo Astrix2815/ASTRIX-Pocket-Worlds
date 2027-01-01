@@ -2,7 +2,7 @@
 
 ## Scope of this pass
 
-This pass tightens the shared presentation rules across the existing outdoor terrain, all twenty generated interior plates, and NPC fallback sprites. It is a compatibility-safe renderer pass, not a claim that all source artwork has been redrawn or owner-approved.
+This pass tightens the shared presentation rules across all twenty building exteriors, all twenty generated interior plates, outdoor terrain, district fixtures and NPC native fallbacks. It is a compatibility-safe renderer pass, not a claim that all source artwork has been redrawn or owner-approved.
 
 ## Enforced runtime rules
 
