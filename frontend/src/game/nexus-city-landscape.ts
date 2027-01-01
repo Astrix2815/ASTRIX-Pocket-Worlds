@@ -44,7 +44,9 @@ export function getNexusCityLandscapeFixtures(
     [100,82],[113,82],[43,80],[58,80],[76,80],[6,82],
     [20,82],[34,82],[6,114],[30,114],[86,114],[101,114],
     [113,114],[91,93],[109,93],
-    // A pair of clear market-court planting pockets keeps this district represented.
+    // Market-court breathing pockets: low planting beds soften vendor aisles
+    // and visually connect shopfronts instead of leaving paved voids.
+    [49,12],[60,12],[73,19],[49,29],[60,29],[73,29],[52,20],[68,20],
     [44,5],[76,5]
   ];
   // Small public groves give the broad greenway parcels a clear use. Trees
