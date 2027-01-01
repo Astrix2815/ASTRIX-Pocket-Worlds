@@ -1,9 +1,8 @@
 import { ESTATE_PLOTS, HOUSE_STYLES } from './estate';
-import { getNexusBuildingFootprint } from './nexus-building-art';
 import { getNexusEstateHouseIdentity } from './nexus-building-identity';
 import { NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
-import { getNexusBuildingBlueprint } from './nexus-building-art';
-import { getNexusCityInteriorTextureKey } from './nexus-building-sprites';
+import { getNexusBuildingBlueprint, getNexusBuildingFootprint } from './nexus-building-art';
+import { getNexusCityBuildingArtMode, getNexusCityBuildingPixelCanvasSize, getNexusCityBuildingTextureKey, getNexusCityInteriorTextureKey } from './nexus-building-sprites';
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
@@ -147,6 +146,12 @@ describe('Nexus City building access', () => {
         expect(getNexusBuildingFootprint(buildingId), buildingId + ' footprint').toEqual(template.footprint);
         expect(getNexusCityInteriorTextureKey(buildingId), buildingId + ' room art')
           .toBe(getNexusCityInteriorTextureKey(identity!.templateId));
+        expect(getNexusCityBuildingTextureKey(buildingId), buildingId + ' exterior art')
+          .toBe(getNexusCityBuildingTextureKey(identity!.templateId));
+        expect(getNexusCityBuildingPixelCanvasSize(buildingId), buildingId + ' exterior canvas')
+          .toEqual(getNexusCityBuildingPixelCanvasSize(identity!.templateId));
+        expect(getNexusCityBuildingArtMode(buildingId), buildingId + ' exterior art mode')
+          .toBe(getNexusCityBuildingArtMode(identity!.templateId));
         const layout = getNexusInteriorLayout(buildingId);
         expect(layout, buildingId + ' interior').toMatchObject({
           buildingId,
