@@ -494,4 +494,49 @@ describe('Nexus world systems Player Save envelope', () => {
     expect(migrated.estate).toEqual(createDefaultEstateState());
   });
 
+
+  it('keeps an active crop when more than 512 unrelated gather-history entries are recorded', () => {
+    const now = new Date('2027-01-08T05:00:00.000Z');
+    const save = createDefaultPlayerSave(now);
+    save.farm = {
+      schemaVersion: 1,
+      planters: {
+        'garden-planter': {
+          cropId: 'sunroom-petal',
+          plantedDay: '2027-01-07',
+          wateredDays: ['2027-01-07']
+        }
+      }
+    };
+    save.inventory.harvestedNodes = Array.from(
+      { length: 512 }, (_, index) => 'legacy-gather:' + String(index).padStart(3, '0')
+    );
+
+    const gathered = applyNexusCityEconomyAction(
+      save.estate,
+      save.inventory,
+      {
+        action: 'city-gather',
+        buildingId: 'city-building-greenhouse-02',
+        interactionId: 'seedling'
+      },
+      now,
+      save.farm
+    );
+    expect(gathered.ok).toBe(true);
+    if (!gathered.ok) throw new Error('Expected an unrelated gather action to succeed.');
+    expect(gathered.inventory.harvestedNodes).toHaveLength(512);
+    expect(gathered.inventory.harvestedNodes).not.toContain('legacy-gather:000');
+
+    const restored = parsePlayerSave(serializePlayerSave({
+      ...save,
+      inventory: gathered.inventory
+    }));
+    expect(restored.farm.planters['garden-planter']).toEqual({
+      cropId: 'sunroom-petal',
+      plantedDay: '2027-01-07',
+      wateredDays: ['2027-01-07']
+    });
+  });
+
 });
