@@ -53,7 +53,7 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
   await expect(coop).toBeVisible();
   await expect(page.locator('#coop-title')).toBeVisible();
   const sessionCopy = [
-    ['en', 'Shared activity', 'Start shared activity', 'The server checks that two different signed-in players'],
+    ['en', 'Shared activity', 'Start shared activity', 'Every check-in requires a fresh server-observed move'],
     ['vi', 'Hoạt động chung', 'Bắt đầu hoạt động chung', 'Máy chủ kiểm tra hai tài khoản khác nhau'],
     ['ja', '共有アクティビティ', '共有アクティビティを開始', 'サーバーは異なる2つのログイン済みアカウント'],
     ['zh-CN', '共享活动', '开始共享活动', '服务器会检查两个不同的已登录账号'],
