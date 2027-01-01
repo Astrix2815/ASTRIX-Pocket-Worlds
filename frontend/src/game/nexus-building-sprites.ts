@@ -79,7 +79,8 @@ export function getNexusCityBuildingSpriteAssignment(id: string): NexusCityBuild
 }
 /** Stable texture keys are independent of atlas cell coordinates and saved world IDs. */
 export function getNexusCityBuildingTextureKey(id: string): string | undefined {
-  return getNexusCityBuildingSpriteAssignment(id) ? 'nexus-city-building-' + id : undefined;
+  const assignment = getNexusCityBuildingSpriteAssignment(id);
+  return assignment ? 'nexus-city-building-' + assignment.id : undefined;
 }
 
 export type NexusCityBuildingArtMode = 'raster' | 'code';
