@@ -160,6 +160,13 @@ window.addEventListener('astrix:play-interaction', (event) => {
   const date = currentDate() ?? '';
   record('greet-resident', residentId, 'greet:' + date + ':' + residentId);
 });
+window.addEventListener('astrix:daily-activity-action', (event) => {
+  const detail = (event as CustomEvent<{ activityIds?: unknown; targetId?: unknown; actionId?: unknown }>).detail;
+  if (!lobbyActive || !Array.isArray(detail?.activityIds) ||
+      !detail.activityIds.includes('browse-shops') ||
+      typeof detail.targetId !== 'string' || typeof detail.actionId !== 'string') return;
+  record('browse-shops', detail.targetId, detail.actionId);
+});
 window.addEventListener('astrix:city-economy-open', (event) => {
   const detail = (event as CustomEvent<{ buildingId?: unknown }>).detail;
   if (!lobbyActive || typeof detail?.buildingId !== 'string') return;
