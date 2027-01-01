@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PocketWorldRoom, normalizeRoomId, safeSignal } from "./src/room.js";
+import { PocketWorldRoom, normalizeRoomId, safeSignal, COOP_OBJECTIVE_ACTIONS } from "./src/room.js";
 import { createPublicPlayerAccountId } from "./src/public-player-id.js";
 
 class FakeSocket {
@@ -91,6 +91,20 @@ function lastMessage(socket, type) {
 async function send(room, socket, message) {
   await room.webSocketMessage(socket, JSON.stringify(message));
 }
+
+async function contributeCoopObjective(room, socket, sessionId, activityId, objectiveId) {
+  const requirement = COOP_OBJECTIVE_ACTIONS[activityId]?.[objectiveId];
+  assert.ok(requirement, 'objective must have a server action requirement');
+  if (requirement.type === "move") {
+    const meta = socket.deserializeAttachment();
+    const x = meta.x < 119 ? meta.x + 1 : meta.x - 1;
+    await send(room, socket, { type: "move", x, y: meta.y });
+  } else {
+    await send(room, socket, { type: "emote", emote: requirement.emote });
+  }
+  await send(room, socket, { type: "coop-objective", sessionId, objectiveId });
+}
+
 
 async function authenticate(room, socket, userId) {
   await send(room, socket, { type: "authenticate", token: "valid:" + userId });
@@ -730,11 +744,14 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
 
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
+  await contributeCoopObjective(room, host, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, false);
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
-  await send(room, guest, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  await contributeCoopObjective(room, guest, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, true);
   assert.equal(lastMessage(guest, "coop-session-state").session.objectives[0].complete, true);
 });
@@ -846,13 +863,13 @@ test("completes every supported co-op activity only after two distinct accounts 
     assert.equal(lastMessage(host, "coop-session-state").session.state, "active", activityId);
 
     for (const objectiveId of objectiveIds) {
-      await send(room, host, { type: "coop-objective", sessionId, objectiveId });
+      await contributeCoopObjective(room, host, sessionId, activityId, objectiveId);
       assert.equal(
         lastMessage(host, "coop-session-state").session.objectives.find((item) => item.id === objectiveId).complete,
         false,
         activityId + ":" + objectiveId + " must require a second account"
       );
-      await send(room, guest, { type: "coop-objective", sessionId, objectiveId });
+      await contributeCoopObjective(room, guest, sessionId, activityId, objectiveId);
     }
     assert.equal(lastMessage(host, "coop-session-state").session.state, "completed", activityId);
     assert.equal(lastMessage(guest, "coop-session-state").session.state, "completed", activityId);
@@ -923,7 +940,7 @@ test("preserves a guest's co-op readiness and contributions across a transient d
   await send(room, guest, { type: "coop-join", sessionId });
   await send(room, host, { type: "coop-ready", sessionId, ready: true });
   await send(room, guest, { type: "coop-ready", sessionId, ready: true });
-  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
 
   guest.close(1006, "temporary network loss");
