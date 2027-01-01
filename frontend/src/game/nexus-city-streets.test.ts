@@ -1,5 +1,5 @@
 import { getNexusBuildingDoorstepCandidates } from './nexus-building-access';
-import { getNexusCityDistrict, NEXUS_CITY_DISTRICT_PLANS, NEXUS_CITY_COURTS } from './nexus-city-block-plan';
+import { getNexusCityDistrict, NEXUS_CITY_DISTRICT_PLANS, NEXUS_CITY_COURTS, NEXUS_STREET_SECTIONS } from './nexus-city-block-plan';
 import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
@@ -68,6 +68,17 @@ describe('unified Nexus City streets', () => {
       Array.from({ length: 120 }, (_, x) => x).find(x => getNexusCityDistrict(x, y) === 'commercial')
     );
     expect(new Set(boundary).size).toBeGreaterThan(1);
+  });
+
+  it('provides fine-grain pedestrian block connections and pocket courts in every district', () => {
+    expect(NEXUS_STREET_SECTIONS.length).toBeGreaterThanOrEqual(100);
+    const microCourts = NEXUS_CITY_COURTS.filter(court =>
+      court.bounds[2] <= 8 && court.bounds[3] <= 7
+    );
+    expect(microCourts.length).toBeGreaterThanOrEqual(10);
+    for (const district of NEXUS_CITY_DISTRICT_PLANS) {
+      expect(microCourts.some(court => court.district === district.id), district.id).toBe(true);
+    }
   });
 
   it('retains planted cores in garden courts and paved surfaces in civic courts', () => {
