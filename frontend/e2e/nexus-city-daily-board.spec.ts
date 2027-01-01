@@ -119,6 +119,23 @@ test('tracks distinct shop visits in the daily board and restores them after rel
   });
   await expect(mission.locator('.play-daily-board-progress')).toContainText('1/2');
 
+  // Reload with a partially completed objective. A fresh action ID for the
+  // same shop must not count again because the target ledger is persisted.
+  await page.reload();
+  await toggle.click();
+  const restoredPartial = page.locator('.play-daily-board-card').filter({ hasText: 'Visit a couple of shops' });
+  await expect(restoredPartial.locator('.play-daily-board-progress')).toContainText('1/2');
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
+      detail: {
+        activityIds: ['browse-shops'],
+        targetId: 'city-building-market-hall-01',
+        actionId: 'shop:market-hall:after-reload'
+      }
+    }));
+  });
+  await expect(restoredPartial.locator('.play-daily-board-progress')).toContainText('1/2');
+
   await page.evaluate(() => {
     window.dispatchEvent(new CustomEvent('astrix:daily-activity-action', {
       detail: {
