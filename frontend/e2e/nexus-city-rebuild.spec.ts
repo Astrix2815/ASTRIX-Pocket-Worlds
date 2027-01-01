@@ -161,32 +161,32 @@ test('captures connected Nexus districts and a playable interior', async ({ page
       await expect(html).toHaveAttribute('data-nexus-city-prop-art-v2','15/15');
       await expect(html).toHaveAttribute('data-nexus-city-path-fixture-art-v2','2/2');
     }
-    await canvas.screenshot({ path: join(output, 'spawn.png') });
+    await canvas.screenshot({ path: join(output, 'nexus-city-spawn.png') });
     await page.locator('#play-minimap-toggle').click();
-    await page.locator('#play-minimap-canvas').screenshot({ path: join(output, 'overview.png') });
+    await page.locator('#play-minimap-canvas').screenshot({ path: join(output, 'nexus-city-overview.png') });
     if (version === 'after') {
       await page.locator('#play-city-overview').click();
       await expect(page.locator('html')).toHaveAttribute('data-nexus-city-overview', 'true');
-      await canvas.screenshot({ path: join(output, 'city-panorama.png') });
+      await canvas.screenshot({ path: join(output, 'nexus-city-panorama.png') });
       await page.locator('#play-city-overview').click();
       await expect(page.locator('html')).toHaveAttribute('data-nexus-city-overview', 'false');
     }
     await page.locator('#play-minimap-toggle').click();
     for (const district of NEXUS_CITY_REVIEW_CAPTURE_TARGETS) {
       await moveNexusPreviewTo(page, district.x, district.y, district.via);
-      await canvas.screenshot({ path: join(output, district.id + '.png') });
-      await page.screenshot({ path: join(output, district.id + '-screen.png') });
+      await canvas.screenshot({ path: join(output, 'nexus-city-' + district.id + '.png') });
+      await page.screenshot({ path: join(output, 'nexus-city-' + district.id + '-screen.png') });
     }
     await moveNexusPreviewTo(page, 6, 9);
     if (testInfo.project.name === 'mobile-chromium') await page.locator('#play-interact-button').click();
     else await page.keyboard.press('e');
     await expect(page.locator('html')).toHaveAttribute('data-nexus-interior', 'city-building-cottage-01');
-    await canvas.screenshot({ path: join(output, 'interior.png') });
+    await canvas.screenshot({ path: join(output, 'nexus-city-interior.png') });
     await page.keyboard.press('Escape');
     await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
     await moveNexusPreviewTo(page, 60, 65);
     await expect(page.locator('html')).toHaveAttribute('data-nearby-interaction-type', 'npc');
-    await canvas.screenshot({ path: join(output, 'npc.png') });
+    await canvas.screenshot({ path: join(output, 'nexus-city-npc.png') });
   }
   expect(errors).toEqual([]);
 });
