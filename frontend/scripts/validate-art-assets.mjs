@@ -68,7 +68,8 @@ if (buildingManifest) {
     fail('Building manifest must describe exactly 20 stable building assets.');
   } else {
     if (!unique(assets.map((asset) => asset.id))) fail('Building IDs must be unique.');
-    const sourceSlots=assets.map((asset)=>{
+    const sourceAssets=assets.filter(asset=>asset.outputKind!=='phaser-graphics-code-blueprint');
+    const sourceSlots=sourceAssets.map((asset)=>{
       const source=asset.source;
       if(!source||typeof source.file!=='string')return 'invalid:'+String(asset.id);
       return source.file+'#'+(source.layout==='2x2'
@@ -87,7 +88,7 @@ if (buildingManifest) {
         fail('Building ' + (asset.id || '<unknown>') + ' must declare a supported runtime raster, source-cropped or Phaser code-blueprint output kind.');
       }
       if (isCodeBlueprint) {
-        if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null) {
+        if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null || asset.source !== null) {
           fail('Building ' + asset.id + ' must declare its code renderer and must not claim a runtime raster texture key.');
         }
         const blueprintSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-art.ts'), 'utf8').catch(() => '');
