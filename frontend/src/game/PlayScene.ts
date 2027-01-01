@@ -467,7 +467,7 @@ export class PlayScene extends Phaser.Scene {
     this.walkAnimationAccumulatorMs = 0;
     if (this.usesNexusIsoProjection()) {
       this.avatarShadowGraphics = this.add.graphics();
-      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42);
     }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
@@ -3022,7 +3022,7 @@ export class PlayScene extends Phaser.Scene {
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
         shadowGraphic = this.add.graphics();
-        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,24,8,0x263a35,0.34);
+        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42);
         this.npcShadowGraphics.set(decoration.id,shadowGraphic);
       }
 
@@ -4020,7 +4020,7 @@ export class PlayScene extends Phaser.Scene {
     if (!visual) {
       const graphic = this.add.graphics();
       const shadow = this.add.graphics();
-      drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
+      drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42);
       const label = this.add.text(0, -96, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
