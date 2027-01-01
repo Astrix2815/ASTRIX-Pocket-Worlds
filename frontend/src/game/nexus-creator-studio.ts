@@ -75,6 +75,16 @@ export function createNexusClipStoryboard(state: NexusCreatorStudioState, clip: 
       !validDate(clip.createdAt)) throw new TypeError('Invalid short-clip storyboard');
   return { ...state, clips: [...state.clips, { ...clip, sceneIds: [...clip.sceneIds], soundCueIds: [...clip.soundCueIds] }] };
 }
+/** Remove a storyboard or its linked local video without changing other creator records. */
+export function deleteNexusClipStoryboard(
+  state: NexusCreatorStudioState,
+  clipId: string
+): NexusCreatorStudioState {
+  if (!validId(clipId) || !isValidNexusCreatorStudio(state)) throw new TypeError('Invalid clip deletion.');
+  if (!state.clips.some((clip) => clip.id === clipId)) return state;
+  return { ...state, clips: state.clips.filter((clip) => clip.id !== clipId) };
+}
+
 export function createNexusLookbook(state: NexusCreatorStudioState, lookbook: NexusLookbook): NexusCreatorStudioState {
   if (state.lookbooks.length >= MAX_LOOKBOOKS || !validId(lookbook.id) || state.lookbooks.some((item) => item.id === lookbook.id) ||
       !validId(lookbook.outfitId) || !validId(lookbook.sceneId) || !lookbook.title.trim() ||
