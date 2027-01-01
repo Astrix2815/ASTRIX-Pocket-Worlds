@@ -15,10 +15,12 @@ test('keeps the default player visible at the projected camera center',async({pa
       .removeAlpha().raw().toBuffer();
     let cyan=0;
     for(let i=0;i<region.length;i+=3){
-      // The player art quantizes its cyan accent to the shared pixel palette (#65adb4).
-      const isCyan=Math.abs(region[i]!-0x65)<9&&Math.abs(region[i+1]!-0xad)<9&&Math.abs(region[i+2]!-0xb4)<9;
-      const isAstrixViolet=Math.abs(region[i]!-0x9b)<9&&Math.abs(region[i+1]!-0x7b)<9&&Math.abs(region[i+2]!-0xff)<9;
-      if(isCyan||isAstrixViolet)cyan++;
+      // Player cyan/violet accents are quantized through the shared 32-colour
+      // palette before reaching the canvas. These are the palette's nearest
+      // colours for #55c8e8 and #9b7bff respectively.
+      const isQuantizedCyan=Math.abs(region[i]!-0x4c)<9&&Math.abs(region[i+1]!-0x78)<9&&Math.abs(region[i+2]!-0x47)<9;
+      const isQuantizedViolet=Math.abs(region[i]!-0xd8)<9&&Math.abs(region[i+1]!-0xb4)<9&&Math.abs(region[i+2]!-0x54)<9;
+      if(isQuantizedCyan||isQuantizedViolet)cyan++;
     }
     return cyan;
   };
