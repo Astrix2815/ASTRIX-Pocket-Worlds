@@ -529,15 +529,10 @@ export class PocketWorldRoom {
       const next = { ...meta, blockedAccountIds };
       updateAttachment(socket, next);
       if (meta.channel === "lobby") {
-        // A block-list change also applies to an in-flight co-op session. Do not
-        // leave blocked accounts in a shared activity merely hidden from presence.
-        const session = await this.state.storage.get(COOP_SESSION_KEY);
-        const blockedCoopAccounts = (session?.participants ?? [])
-          .filter((participant) => playersAreBlocked(next, participant))
-          .map((participant) => participant.accountId);
-        if (blockedCoopAccounts.length) {
-          await this.removeCoopParticipants(blockedCoopAccounts);
-        }
+        // Persist the updated block list in the account-bound co-op participant
+        // record as well as removing any newly blocked participants. This keeps
+        // the safety decision effective while the blocker is temporarily offline.
+        await this.updateCoopParticipantBlockList(meta.publicAccountId, blockedAccountIds);
       }
       for (const peer of this.joinedPeers(meta.channel, socket)) {
         const peerAccountId = peer.meta.publicAccountId;
@@ -727,6 +722,38 @@ export class PocketWorldRoom {
         }))
       }
     });
+  }
+
+  async updateCoopParticipantBlockList(accountId, blockedAccountIds) {
+    const nextSession = await this.state.storage.transaction(async (txn) => {
+      const session = await txn.get(COOP_SESSION_KEY);
+      if (!session || !Array.isArray(session.participants)) return null;
+      const participants = session.participants.map((participant) =>
+        participant.accountId === accountId
+          ? { ...participant, blockedAccountIds: [...blockedAccountIds] }
+          : participant
+      ).filter((participant) => !playersAreBlocked(
+        { publicAccountId: accountId, blockedAccountIds },
+        participant
+      ) || participant.accountId === accountId);
+      if (participants.length === session.participants.length &&
+          session.participants.every((participant, index) =>
+            participant.blockedAccountIds?.join("|") === participants[index]?.blockedAccountIds?.join("|")
+          )) return null;
+      const hostRemoved = !participants.some((participant) => participant.accountId === session.hostAccountId);
+      const updated = {
+        ...session,
+        participants,
+        state: hostRemoved
+          ? "cancelled"
+          : participants.length >= 2 && participants.every((participant) => participant.ready)
+            ? "active"
+            : "waiting"
+      };
+      await txn.put(COOP_SESSION_KEY, updated);
+      return updated;
+    });
+    if (nextSession) await this.broadcastCoopSession(nextSession);
   }
 
   async removeCoopParticipants(accountIds) {
