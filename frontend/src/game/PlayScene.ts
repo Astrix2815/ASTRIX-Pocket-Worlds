@@ -3206,7 +3206,7 @@ export class PlayScene extends Phaser.Scene {
       ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcReviewedSourceArtReferenceState = this.pendingNexusCityAssets
-      ? '0/80'
+      ? NEXUS_PLAYABLE_SOURCE_ART_IDS.length + '/80'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount

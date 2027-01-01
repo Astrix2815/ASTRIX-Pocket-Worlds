@@ -2285,7 +2285,7 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','0/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','80/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','0/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','29/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','not-applicable');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','4');
