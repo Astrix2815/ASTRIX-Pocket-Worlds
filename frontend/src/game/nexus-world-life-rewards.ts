@@ -13,11 +13,23 @@ export const NEXUS_WORLD_LIFE_REWARDS: Readonly<Record<string, NexusWorldLifeRew
   'daily-discoveries': { itemId: 'seed', amount: 2 }
 });
 
-/** Apply rewards only for missions that have just crossed into completed state. */
-export function grantCompletedWorldLifeRewards(
+export const NEXUS_DAILY_ACTIVITY_REWARDS: Readonly<Record<string, NexusWorldLifeReward>> = Object.freeze({
+  'greet-resident': { itemId: 'petal', amount: 1 },
+  'stroll-together': { itemId: 'leaf', amount: 1 },
+  'visit-districts': { itemId: 'seed', amount: 1 },
+  'visit-homes': { itemId: 'wood', amount: 1 },
+  'browse-shops': { itemId: 'thread', amount: 1 },
+  'hidden-object-hunt': { itemId: 'glass_bead', amount: 1 },
+  'celebrate-birthday': { itemId: 'petal', amount: 2 },
+  'join-festival': { itemId: 'glass_bead', amount: 2 }
+});
+
+/** Apply rewards only when a mission crosses from incomplete to completed. */
+export function grantCompletedNexusMissionRewards(
   inventory: InventoryState,
   previous: readonly NexusActivityMissionProgress[],
-  next: readonly NexusActivityMissionProgress[]
+  next: readonly NexusActivityMissionProgress[],
+  rewards: Readonly<Record<string, NexusWorldLifeReward>>
 ): { inventory: InventoryState; granted: readonly NexusWorldLifeReward[]; ungranted: readonly NexusWorldLifeReward[] } {
   let result = inventory;
   const granted: NexusWorldLifeReward[] = [];
@@ -26,13 +38,21 @@ export function grantCompletedWorldLifeRewards(
 
   for (const mission of next) {
     if (!mission.completed || wasCompleted.has(mission.id)) continue;
-    const reward = NEXUS_WORLD_LIFE_REWARDS[mission.id];
+    const reward = rewards[mission.activityId] ?? rewards[mission.id];
     if (!reward) continue;
     const outcome = addInventoryItem(result, reward.itemId, reward.amount);
     result = outcome.inventory;
     if (outcome.added === reward.amount) granted.push(reward);
-    else ungranted.push({ itemId: reward.itemId, amount: outcome.remaining });
+    else if (outcome.remaining > 0) ungranted.push({ itemId: reward.itemId, amount: outcome.remaining });
   }
 
   return { inventory: result, granted, ungranted };
+}
+
+export function grantCompletedWorldLifeRewards(
+  inventory: InventoryState,
+  previous: readonly NexusActivityMissionProgress[],
+  next: readonly NexusActivityMissionProgress[]
+): { inventory: InventoryState; granted: readonly NexusWorldLifeReward[]; ungranted: readonly NexusWorldLifeReward[] } {
+  return grantCompletedNexusMissionRewards(inventory, previous, next, NEXUS_WORLD_LIFE_REWARDS);
 }
