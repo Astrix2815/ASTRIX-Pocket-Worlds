@@ -11,75 +11,10 @@ export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: strin
 
 /**
  * Reviewed source art already in the repository is loaded only for Nexus Play
- * Mode. The thirteen dedicated generated building sprites are cropped to transparent
- * pixel textures; seven former atlas/sign-texture buildings use distinct stable blueprints.
+ * Mode. All twenty building identities use distinct hand-authored, palette-quantized
+ * Phaser blueprints. Generated building renders remain archived visual references.
  */
 export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  {
-    key: 'nexus-city-generated-building-city-building-cottage-01',
-    file: '/images/nexus-city/buildings/generated/city-building-cottage-01.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-greenhouse-02',
-    file: '/images/nexus-city/buildings/generated/city-building-greenhouse-02.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-townhouse-03',
-    file: '/images/nexus-city/buildings/generated/city-building-townhouse-03.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-cottage-04',
-    file: '/images/nexus-city/buildings/generated/city-building-cottage-04.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-artisan-guild-08',
-    file: '/images/nexus-city/buildings/generated/city-building-artisan-guildhall-08.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-observatory-09',
-    file: '/images/nexus-city/buildings/generated/city-building-astral-observatory-09.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-observatory-10',
-    file: '/images/nexus-city/buildings/generated/city-building-meridian-clocktower-10.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-artisan-guild-12',
-    file: '/images/nexus-city/buildings/generated/city-building-creator-gallery-12.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-riverside-inn-13',
-    file: '/images/nexus-city/buildings/generated/city-building-willowbank-inn-13.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-riverside-inn-15',
-    file: '/images/nexus-city/buildings/generated/city-building-harbour-boathouse-15.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-townhouse-16',
-    file: '/images/nexus-city/buildings/generated/city-building-canal-corner-house-16.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-forest-cabin-18',
-    file: '/images/nexus-city/buildings/generated/city-building-herbalist-cabin-18.jpg',
-    kind: 'buildings'
-  },
-  {
-    key: 'nexus-city-generated-building-city-building-garden-house-19',
-    file: '/images/nexus-city/buildings/generated/city-building-sunroom-garden-house-19.jpg',
-    kind: 'buildings'
-  },
   {
     key: 'nexus-city-generated-nature-atlas',
     file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',
@@ -107,22 +42,7 @@ export function getNexusCityBuildingDisplayScale(
 }
 
 /** Thirteen dedicated generated sprites, cropped and palette-quantized when Nexus Play Mode starts. */
-export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([
-  { id: 'city-building-cottage-01', atlasKey: 'nexus-city-generated-building-city-building-cottage-01', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-greenhouse-02', atlasKey: 'nexus-city-generated-building-city-building-greenhouse-02', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-townhouse-03', atlasKey: 'nexus-city-generated-building-city-building-townhouse-03', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-cottage-04', atlasKey: 'nexus-city-generated-building-city-building-cottage-04', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  // Existing source cells selected from the CI contact sheets; no stable IDs or footprints change.
-  { id: 'city-building-artisan-guild-08', atlasKey: 'nexus-city-generated-building-city-building-artisan-guild-08', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-observatory-09', atlasKey: 'nexus-city-generated-building-city-building-observatory-09', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-observatory-10', atlasKey: 'nexus-city-generated-building-city-building-observatory-10', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-artisan-guild-12', atlasKey: 'nexus-city-generated-building-city-building-artisan-guild-12', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-riverside-inn-13', atlasKey: 'nexus-city-generated-building-city-building-riverside-inn-13', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-riverside-inn-15', atlasKey: 'nexus-city-generated-building-city-building-riverside-inn-15', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-townhouse-16', atlasKey: 'nexus-city-generated-building-city-building-townhouse-16', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-forest-cabin-18', atlasKey: 'nexus-city-generated-building-city-building-forest-cabin-18', quadrant: 0, cellIndex: 0, background: 'magenta' },
-  { id: 'city-building-garden-house-19', atlasKey: 'nexus-city-generated-building-city-building-garden-house-19', quadrant: 0, cellIndex: 0, background: 'magenta' },
-]);
+export const NEXUS_CITY_BUILDING_SPRITES: readonly NexusCityBuildingSpriteAssignment[] = Object.freeze([]);
 
 export const NEXUS_CITY_PROCEDURAL_SPECIALTIES = Object.freeze([] as const);
 
@@ -177,7 +97,7 @@ export function getNexusCityBuildingArtCoverage():{total:number;raster:number;co
     total,
     raster:NEXUS_CITY_BUILDING_SPRITES.length,
     codeFallback:Math.max(0,total-NEXUS_CITY_BUILDING_SPRITES.length),
-    archivedSource:0,
+    archivedSource:13,
     covered:total
   };
 }
@@ -890,8 +810,8 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   }
   document.documentElement.dataset.nexusCityInteriorArtCoverage=String(interiorArtCount)+'/20';
   document.documentElement.dataset.nexusCityInteriorRenderer='20-unique-2px-pixel-rooms';
-  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='0/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer='magnific-raster-source-crops-with-blueprint-fallback';
+  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
+  document.documentElement.dataset.nexusCityBuildingRenderer='twenty-hand-authored-palette-quantized-blueprints';
   document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
   document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
   document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn';
