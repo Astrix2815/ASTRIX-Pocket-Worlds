@@ -2494,6 +2494,9 @@ export class PlayScene extends Phaser.Scene {
     const anchor = this.getDecorationGroundAnchor(decoration);
     const point = this.getWorldRenderPoint(anchor.x, anchor.y);
     if(this.usesNexusIsoProjection()&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
+    // A newly built player home uses the same reviewed pixel architecture,
+    // footprint, raised plinth and entrance threshold as its city template.
+    if(this.usesNexusIsoProjection()&&this.drawNexusBuildingSprite(decoration))return;
     const graphic = this.add.graphics();
     const foundationAnchor = this.drawNexusProceduralBuildingFoundation(graphic, decoration);
     drawWorldDecoration(graphic, decoration.type, point.x, point.y, decoration.id, this.currentAtmosphere);
