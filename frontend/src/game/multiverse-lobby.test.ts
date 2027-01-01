@@ -393,7 +393,7 @@ describe('Nexus City world template', () => {
     expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(7);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(2);
     const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
     expect(allTreeFixtures).toHaveLength(24);
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));
