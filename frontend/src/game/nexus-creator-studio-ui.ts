@@ -1,5 +1,9 @@
 import {
   addNexusPhoto,
+  deleteNexusPhoto,
+  updateNexusPhoto,
+  updateNexusPhotoAlbumVisibility,
+  reorderNexusPhotoAlbum,
   createNexusClipStoryboard,
   createNexusCreatorStudio,
   createNexusLookbook,
@@ -11,6 +15,7 @@ import {
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
+import { deleteNexusCreatorMediaBlob, getNexusCreatorMediaBlob, saveNexusCreatorMediaBlob } from './nexus-creator-media';
 
 const STORAGE_KEY = 'astrix:nexus-creator-studio:v1';
 const COPY: Readonly<Record<AppLanguage, {
@@ -68,6 +73,9 @@ const clipButton=document.querySelector<HTMLButtonElement>('#creator-save-clip')
 const lookbookButton=document.querySelector<HTMLButtonElement>('#creator-save-lookbook');
 const closeButton=document.querySelector<HTMLButtonElement>('#creator-close');
 const memoriesRoot=document.querySelector<HTMLElement>('#creator-memories');
+const albumsRoot=document.querySelector<HTMLElement>('#creator-albums');
+const mediaObjectUrls=new Set<string>();
+let galleryRenderVersion=0;
 const clipsRoot=document.querySelector<HTMLElement>('#creator-storyboards');
 const lookbooksRoot=document.querySelector<HTMLElement>('#creator-lookbooks');
 let state=emptyState();
@@ -85,11 +93,58 @@ function renderList(root:HTMLElement|null,label:string,items:readonly {id:string
     root.append(row);
   }
 }
+async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
+  const version=++galleryRenderVersion;
+  for(const url of mediaObjectUrls)URL.revokeObjectURL(url);
+  mediaObjectUrls.clear();
+  if(!memoriesRoot)return;
+  memoriesRoot.replaceChildren(makeNode('strong','creator-list-heading',copy.photos));
+  if(!state.photos.length)memoriesRoot.append(makeNode('small','creator-list-empty',copy.empty));
+  for(const photo of [...state.photos].reverse().slice(0,24)){
+    const row=document.createElement('article');row.className='creator-photo-card';row.dataset.photoId=photo.id;
+    const preview=document.createElement('img');preview.className='creator-photo-preview';preview.alt=photo.caption||'Nexus City memory';preview.loading='lazy';
+    const copyColumn=document.createElement('div');copyColumn.className='creator-photo-copy';
+    const caption=document.createElement('textarea');caption.className='creator-photo-caption';caption.maxLength=240;caption.value=photo.caption;caption.setAttribute('aria-label','Photo caption');
+    const audience=document.createElement('select');audience.className='creator-photo-audience';audience.setAttribute('aria-label','Photo visibility');
+    for(const [value,label] of [['private','Private'],['friends','Friends'],['public','Public']]){const option=document.createElement('option');option.value=value;option.textContent=label;audience.append(option);}
+    audience.value=photo.visibility;
+    const actions=document.createElement('div');actions.className='creator-photo-actions';
+    const save=makeNode('button','button button-quiet','Save changes');save.type='button';save.dataset.action='save-photo';
+    const remove=makeNode('button','button button-quiet','Delete');remove.type='button';remove.dataset.action='delete-photo';
+    actions.append(save,remove);copyColumn.append(caption,audience,actions);
+    const meta=makeNode('small','creator-photo-meta',new Date(photo.capturedAt).toLocaleString()+' · '+photo.sceneId);
+    copyColumn.append(meta);row.append(preview,copyColumn);memoriesRoot.append(row);
+    void getNexusCreatorMediaBlob(photo.id).then(blob=>{
+      if(version!==galleryRenderVersion||!row.isConnected||!blob)return;
+      const url=URL.createObjectURL(blob);mediaObjectUrls.add(url);preview.src=url;
+    }).catch(()=>{});
+  }
+  if(!albumsRoot)return;
+  albumsRoot.replaceChildren(makeNode('strong','creator-list-heading','Albums'));
+  if(!state.albums.length)albumsRoot.append(makeNode('small','creator-list-empty',copy.empty));
+  for(const album of [...state.albums].reverse()){
+    const card=document.createElement('article');card.className='creator-album-card';
+    const heading=document.createElement('div');heading.className='creator-album-heading';
+    heading.append(makeNode('strong','',album.title));
+    const visibility=document.createElement('select');visibility.dataset.albumId=album.id;visibility.className='creator-photo-audience';visibility.setAttribute('aria-label','Album visibility');
+    for(const [value,label] of [['private','Private'],['friends','Friends'],['public','Public']]){const option=document.createElement('option');option.value=value;option.textContent=label;visibility.append(option);}
+    visibility.value=album.visibility;heading.append(visibility);card.append(heading);
+    const order=document.createElement('div');order.className='creator-album-order';
+    album.assetIds.forEach((photoId,index)=>{
+      const photo=state.photos.find(item=>item.id===photoId);if(!photo)return;
+      const item=makeNode('span','',photo.caption||photoId);item.title=photoId;
+      const up=makeNode('button','button button-quiet','↑');up.type='button';up.dataset.action='album-move';up.dataset.albumId=album.id;up.dataset.photoId=photoId;up.dataset.direction='-1';up.disabled=index===0;
+      const down=makeNode('button','button button-quiet','↓');down.type='button';down.dataset.action='album-move';down.dataset.albumId=album.id;down.dataset.photoId=photoId;down.dataset.direction='1';down.disabled=index===album.assetIds.length-1;
+      const entry=document.createElement('div');entry.className='creator-album-order-item';entry.append(item,up,down);order.append(entry);
+    });
+    card.append(order);albumsRoot.append(card);
+  }
+}
 function render():void{
   if(!dialog)return;
   const copy=COPY[getSavedAppLanguage()];
   if(locationLabel)locationLabel.textContent=copy.location+' · '+sceneId;
-  renderList(memoriesRoot,copy.photos,state.photos.map((photo)=>({id:photo.id,title:photo.caption||photo.id,meta:photo.capturedAt+' · shot note'})),copy.empty);
+  void renderPhotoGallery(copy);
   renderList(clipsRoot,copy.clips,state.clips.map((clip)=>({id:clip.id,title:clip.title,meta:clip.durationSeconds+'s · '+clip.sceneIds.length+' scene(s)'})),copy.empty);
   renderList(lookbooksRoot,copy.looks,state.lookbooks.map((book)=>({id:book.id,title:book.title,meta:book.outfitId+' · '+book.poseIds.length+' poses'})),copy.empty);
   const headings=dialog.querySelectorAll<HTMLElement>('[data-creator-copy]');
@@ -104,21 +159,68 @@ function persist(next:NexusCreatorStudioState,message:string):void{
   try{saveState(next);state=next;showStatus(message);render();}
   catch(error){showStatus(error instanceof Error?error.message:COPY[getSavedAppLanguage()].error,true);}
 }
-memoryButton?.addEventListener('click',()=>{
+async function captureGameCanvas():Promise<Blob>{
+  const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas canvas');
+  if(!canvas||canvas.width<1||canvas.height<1)throw new Error('The game canvas is not ready. Return to the world and try again.');
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/webp',0.9));
+  if(!blob||blob.size<1024)throw new Error('Could not capture the current frame. Move back into the world and try again.');
+  if(blob.size>12*1024*1024)throw new Error('This screenshot is too large to store on this device.');
+  return blob;
+}
+memoryButton?.addEventListener('click',async()=>{
   const copy=COPY[getSavedAppLanguage()];
   const caption=(captionInput?.value??'').trim();
   const title=(titleInput?.value??'').trim().slice(0,64);
   if(!caption){showStatus(copy.placeholder,true);return;}
+  memoryButton.disabled=true;
+  const photoId=newId('memory');
   try{
-    const photoId=newId('memory');
-    const photo= {id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',caption:((title?title+' · ':'')+caption).slice(0,240),visibility:'private' as const};
+    const blob=await captureGameCanvas();
+    await saveNexusCreatorMediaBlob(photoId,blob);
+    const photo={id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',caption:((title?title+' · ':'')+caption).slice(0,240),visibility:'private' as const};
     const withPhoto=addNexusPhoto(state,photo);
-    const album=createNexusPhotoAlbum(withPhoto,{
-      id:newId('album'),title:title||'Nexus memories',assetIds:[photoId],createdAt:capturedAt,visibility:'private'
-    });
-    persist(album,copy.saved);
+    const next=createNexusPhotoAlbum(withPhoto,{id:newId('album'),title:title||'Nexus memories',assetIds:[photoId],createdAt:capturedAt,visibility:'private'});
+    persist(next,copy.saved);
     if(captionInput)captionInput.value='';
-  }catch(error){showStatus(error instanceof Error?error.message:copy.error,true);}
+    if(titleInput)titleInput.value='';
+  }catch(error){
+    await deleteNexusCreatorMediaBlob(photoId).catch(()=>{});
+    showStatus(error instanceof Error?error.message:copy.error,true);
+  }finally{memoryButton.disabled=false;}
+});
+memoriesRoot?.addEventListener('click',async(event)=>{
+  const target=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-action]'):null;
+  const row=target?.closest<HTMLElement>('[data-photo-id]');const photoId=row?.dataset.photoId;const action=target?.dataset.action;
+  if(!photoId||!action)return;
+  try{
+    if(action==='save-photo'){
+      const caption=row?.querySelector<HTMLTextAreaElement>('.creator-photo-caption')?.value??'';
+      const visibility=row?.querySelector<HTMLSelectElement>('.creator-photo-audience')?.value;
+      const next=updateNexusPhoto(state,photoId,{caption,visibility:visibility as 'private'|'friends'|'public'});
+      persist(next,COPY[getSavedAppLanguage()].saved);
+    }else if(action==='delete-photo'){
+      if(!window.confirm('Delete this photo and remove it from its albums?'))return;
+      const next=deleteNexusPhoto(state,photoId);persist(next,COPY[getSavedAppLanguage()].saved);
+      await deleteNexusCreatorMediaBlob(photoId);
+    }
+  }catch(error){showStatus(error instanceof Error?error.message:COPY[getSavedAppLanguage()].error,true);}
+});
+albumsRoot?.addEventListener('change',(event)=>{
+  const select=event.target instanceof HTMLSelectElement?event.target:null;
+  const albumId=select?.dataset.albumId;if(!albumId||!select)return;
+  try{persist(updateNexusPhotoAlbumVisibility(state,albumId,select.value as 'private'|'friends'|'public'),COPY[getSavedAppLanguage()].saved);}
+  catch(error){showStatus(error instanceof Error?error.message:COPY[getSavedAppLanguage()].error,true);}
+});
+albumsRoot?.addEventListener('click',(event)=>{
+  const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-action="album-move"]'):null;
+  if(!button)return;
+  const album=state.albums.find(item=>item.id===button.dataset.albumId);const photoId=button.dataset.photoId;
+  if(!album||!photoId)return;
+  const ids=[...album.assetIds];const index=ids.indexOf(photoId);const nextIndex=index+Number(button.dataset.direction);
+  if(index<0||nextIndex<0||nextIndex>=ids.length)return;
+  [ids[index],ids[nextIndex]]=[ids[nextIndex],ids[index]];
+  try{persist(reorderNexusPhotoAlbum(state,album.id,ids),COPY[getSavedAppLanguage()].saved);}
+  catch(error){showStatus(error instanceof Error?error.message:COPY[getSavedAppLanguage()].error,true);}
 });
 clipButton?.addEventListener('click',()=>{
   const copy=COPY[getSavedAppLanguage()];

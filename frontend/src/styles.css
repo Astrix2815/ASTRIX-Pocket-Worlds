@@ -2861,3 +2861,22 @@ html:not([data-preview-mode="city"]) .play-minimap-widget {
   left: auto;
   right: 0;
 }
+
+/* Creator Studio real screenshot gallery */
+.creator-photo-card { display:grid; grid-template-columns:minmax(100px,34%) minmax(0,1fr); gap:10px; margin-top:10px; padding:9px; border:1px solid rgba(126,211,190,.2); border-radius:11px; background:rgba(11,24,27,.55); }
+.creator-photo-preview { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:7px; background:linear-gradient(135deg,#183d3a,#29304b); }
+.creator-photo-copy { display:grid; align-content:start; gap:7px; min-width:0; }
+.creator-photo-caption { width:100%; min-height:52px; resize:vertical; }
+.creator-photo-audience { width:100%; min-height:30px; color:inherit; background:#172b30; border:1px solid rgba(126,211,190,.25); border-radius:7px; padding:5px; }
+.creator-photo-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.creator-photo-actions button,.creator-album-order-item button { min-height:28px; padding:4px 9px; font-size:10px; }
+.creator-photo-meta { color:#9aabb0; font-size:9px; overflow-wrap:anywhere; }
+.creator-album-card { display:grid; gap:8px; margin-top:9px; padding:9px; border:1px solid rgba(126,211,190,.18); border-radius:10px; }
+.creator-album-heading { display:grid; grid-template-columns:minmax(0,1fr) minmax(95px,120px); gap:8px; align-items:center; }
+.creator-album-order { display:grid; gap:5px; }
+.creator-album-order-item { display:grid; grid-template-columns:minmax(0,1fr) 30px 30px; gap:5px; align-items:center; color:#c4d6d5; font-size:10px; }
+.creator-album-order-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media(max-width:620px) {
+  .creator-photo-card { grid-template-columns:1fr; }
+  .creator-photo-preview { max-height:210px; }
+}
