@@ -707,6 +707,7 @@ export interface NexusBuildingFrontageVariant {
   readonly style: number;
   readonly accent: number;
   readonly mirrored: boolean;
+  readonly districtAccent: number | undefined;
 }
 export function getNexusBuildingFrontageVariant(identity:string):NexusBuildingFrontageVariant {
   let hash=2166136261;
@@ -715,12 +716,12 @@ export function getNexusBuildingFrontageVariant(identity:string):NexusBuildingFr
     hash=Math.imul(hash,16777619);
   }
   const value=hash>>>0;
-  return Object.freeze({style:value%8,accent:(value>>>8)%5,mirrored:(value&0x10000)!==0});
+  return Object.freeze({style:value%8,accent:(value>>>8)%5,mirrored:(value&0x10000)!==0,districtAccent:getNexusCityDistrictAccent(identity)});
 }
 function drawNexusBuildingFrontageVariant(p:Painter,c:Palette,identity:string):void {
   const variant=getNexusBuildingFrontageVariant(identity);
   const accent=[c.accent,c.metal,c.warm,c.glass,c.moss][variant.accent]!;
-  const districtAccent=getNexusCityDistrictAccent(identity);
+  const districtAccent=variant.districtAccent;
   const side=variant.mirrored?1:-1;
   // All ornaments stay on the lower facade band, use the same snapped painter,
   // and leave the canonical entrance/roof silhouette untouched.

@@ -9,6 +9,7 @@ import {
 } from './nexus-building-art';
 import { drawWorldDecoration } from './world-art';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
+import { NEXUS_CITY_DISTRICT_ACCENTS } from './nexus-city-ecosystem-artwork';
 import { NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
 
 const EXPECTED_IDS = [
@@ -141,6 +142,21 @@ describe('Nexus City authored architecture', () => {
       ornamentFingerprints.add(ornaments.map(call=>call.kind+':'+call.args.join(',')).join('|'));
     }
     expect(ornamentFingerprints.size).toBeGreaterThanOrEqual(30);
+  });
+
+  it('carries the six regional colour signatures onto secondary building fronts',()=>{
+    const districtExamples=[
+      ['meadow-townhouse-row-01',NEXUS_CITY_DISTRICT_ACCENTS['meadow-homes']],
+      ['market-shopfront-row-03',NEXUS_CITY_DISTRICT_ACCENTS['market-street']],
+      ['atrium-arcade-north-west',NEXUS_CITY_DISTRICT_ACCENTS['central-atrium']],
+      ['riverside-inn-row-01',NEXUS_CITY_DISTRICT_ACCENTS.riverside],
+      ['observatory-rowhouse-01',NEXUS_CITY_DISTRICT_ACCENTS['observatory-hill']],
+      ['forest-cabin-row-01',NEXUS_CITY_DISTRICT_ACCENTS['whispering-woods']]
+    ] as const;
+    for(const [id,accent] of districtExamples){
+      expect(getNexusBuildingFrontageVariant(id).districtAccent).toBe(accent);
+      expect(ASTRIX_PIXEL_PALETTE).toContain(accent);
+    }
   });
 
   it('keeps every exterior on the shared 32-colour palette and two-pixel drawing grid',()=>{
