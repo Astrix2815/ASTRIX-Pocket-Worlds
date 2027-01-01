@@ -12,7 +12,7 @@ describe('Nexus City foreground occlusion', () => {
       { left: 44, top: 2, right: 56, bottom: 12 }, 20, { x: 50, y: 110 }, 10
     )).toBe(0.36);
     expect(getNexusOcclusionAlpha(
-      { left: 44, top: 116, right: 56, bottom: 120 }, 20, { x: 50, y: 110 }, 10
+      { left: 44, top: 108, right: 56, bottom: 120 }, 20, { x: 50, y: 110 }, 10
     )).toBe(0.36);
   });
   it('keeps scenery behind the player and nonoverlapping scenery opaque', () => {
