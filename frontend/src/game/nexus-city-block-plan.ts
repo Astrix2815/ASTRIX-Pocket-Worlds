@@ -140,7 +140,28 @@ export const NEXUS_STREET_SECTIONS: readonly NexusStreetSection[] = [
   { from:[115,80], to:[115,116], sidewalk:false },
   { from:[84,116], to:[115,116], sidewalk:false },
   { from:[91,95], to:[109,95], sidewalk:false },
-  { from:[91,112], to:[109,112], sidewalk:false }
+  { from:[91,112], to:[109,112], sidewalk:false },
+  // Fine-grain neighbourhood streets: short cross-lanes and pocket connections
+  // create walkable blocks with frequent doors, corners and sightline breaks.
+  { from:[8,20], to:[34,20], sidewalk:false },
+  { from:[8,43], to:[34,43], sidewalk:false },
+  { from:[8,62], to:[34,62], sidewalk:false },
+  { from:[8,91], to:[34,91], sidewalk:false },
+  { from:[8,105], to:[34,105], sidewalk:false },
+  { from:[44,12], to:[76,12], sidewalk:false, surface:'stone' },
+  { from:[44,30], to:[76,30], sidewalk:false, surface:'stone' },
+  { from:[44,39], to:[76,39], sidewalk:false },
+  { from:[86,20], to:[114,20], sidewalk:false, surface:'stone' },
+  { from:[86,30], to:[114,30], sidewalk:false },
+  { from:[86,91], to:[114,91], sidewalk:false },
+  { from:[86,101], to:[114,101], sidewalk:false },
+  { from:[86,110], to:[114,110], sidewalk:false },
+  { from:[44,86], to:[76,86], sidewalk:false },
+  { from:[44,92], to:[76,92], sidewalk:false },
+  { from:[12,86], to:[12,114], sidewalk:false },
+  { from:[28,86], to:[28,114], sidewalk:false },
+  { from:[44,102], to:[76,102], sidewalk:false },
+  { from:[44,110], to:[76,110], sidewalk:false }
 ];
 
 export interface NexusCityCourt {
@@ -188,7 +209,20 @@ export const NEXUS_CITY_COURTS: readonly NexusCityCourt[] = [
   { bounds:[35,104,10,9], district:'community', kind:'garden' },
   { bounds:[95,96,10,9], district:'nature', kind:'clearing' },
   { bounds:[52,77,6,7], district:'heartroot', kind:'garden' },
-  { bounds:[64,77,6,7], district:'heartroot', kind:'garden' }
+  { bounds:[64,77,6,7], district:'heartroot', kind:'garden' },
+  // Micro-plazas and planted pocket courts complete the street block rhythm.
+  { bounds:[7,29,7,6], district:'residential', kind:'garden' },
+  { bounds:[25,39,8,6], district:'residential', kind:'garden' },
+  { bounds:[8,92,8,7], district:'community', kind:'garden' },
+  { bounds:[25,107,8,6], district:'community', kind:'garden' },
+  { bounds:[44,13,8,6], district:'commercial', kind:'market' },
+  { bounds:[69,31,8,6], district:'commercial', kind:'market' },
+  { bounds:[87,20,8,6], district:'creative', kind:'terrace' },
+  { bounds:[103,38,8,7], district:'creative', kind:'terrace' },
+  { bounds:[45,84,8,6], district:'heartroot', kind:'garden' },
+  { bounds:[67,88,8,6], district:'heartroot', kind:'garden' },
+  { bounds:[88,92,8,7], district:'nature', kind:'clearing' },
+  { bounds:[103,107,8,6], district:'nature', kind:'clearing' }
 ];
 
 export function isNexusHomesteadLot(x: number, y: number): boolean {
