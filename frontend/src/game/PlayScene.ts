@@ -2496,12 +2496,6 @@ export class PlayScene extends Phaser.Scene {
       isNexusCityLegacyTreeDecorationId(decoration.id);
   }
 
-  private isNexusCityBlueprintBuildingExperiment(): boolean {
-    return this.pendingNexusCityAssets &&
-      document.documentElement.dataset.previewMode === 'city' &&
-      new URLSearchParams(window.location.search).get('buildingArt') === 'blueprint';
-  }
-
   /** Mark the actual interactive facade with a small projected stone threshold. */
   private drawNexusDoorThreshold(
     graphic:Phaser.GameObjects.Graphics, building:{id:string;x:number;y:number}, footprint:readonly [number,number]
