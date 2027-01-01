@@ -927,7 +927,7 @@ export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
     if(!key||scene.textures.exists(key)||!scene.textures.exists(item.atlasKey))continue;
     const source=scene.textures.get(item.atlasKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
     const crop=item.background==='magenta'
-      ? makeGridCrop(source,item.cellIndex??0,1,1,'magenta')
+      ? makeAtlasGridCrop(source,item.cellIndex??0,1,1,'magenta')
       : item.cellIndex!==undefined
         ? makeGridCrop(source,item.cellIndex,10,5)
         : makeCrop(source,item.quadrant);
