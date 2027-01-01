@@ -342,7 +342,7 @@ function wordSign(p:Painter,c:Palette,x:number,y:number,lines:readonly string[])
     const lineWidth=line.length*8;
     const left=x-lineWidth/2;
     [...line].forEach((character,charIndex)=>{
-      const glyph=PIXEL_SIGN_GLYPHS[character]??PIXEL_SIGN_GLYPHS[' '];
+      const glyph=PIXEL_SIGN_GLYPHS[character]??PIXEL_SIGN_GLYPHS[' ']!;
       glyph.forEach((row,rowIndex)=>{
         [...row].forEach((pixel,columnIndex)=>{
           if(pixel==='1')p.rect(c.outline,left+charIndex*8+columnIndex*2,
