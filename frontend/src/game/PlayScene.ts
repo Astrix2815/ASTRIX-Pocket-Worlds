@@ -95,8 +95,9 @@ import {
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-// Native voxel actors are authored at 28px tall; source rigs use their shared
-// 116px foot pivot. Both resolve to the same 104px gameplay display height.
+// Native voxel actors are authored at 28px tall; reviewed source rigs use a
+// 102px visible body (116px foot pivot minus the 14px transparent top margin).
+// Both are normalized to the shared 110px Nexus City actor-height contract.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
@@ -4023,7 +4024,7 @@ export class PlayScene extends Phaser.Scene {
       const graphic = this.add.graphics();
       const shadow = this.add.graphics();
       drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42);
-      const label = this.add.text(0, -96, player.displayName, {
+      const label = this.add.text(0, -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
