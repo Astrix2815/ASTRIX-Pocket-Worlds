@@ -2676,10 +2676,10 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
-        // Feed the shared daily/festival progression listener. Keep the
-        // collected target stable so repeat pickups cannot double-count it.
+        // Material drops from hidden finds also count toward the daily
+        // gathering mission when it is on today's board.
         dispatch('astrix:daily-activity-action', {
-          activityIds: ['hidden-object-hunt'],
+          activityIds: ['gather-materials'],
           targetId: detail.id,
           actionId: 'collect:' + detail.id
         });
