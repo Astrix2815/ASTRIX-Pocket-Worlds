@@ -610,6 +610,30 @@ test("leaving a lobby removes the account from its active co-op session", async 
   assert.equal(guest.state.joined, false);
 });
 
+test("an explicit host Lobby leave cancels the co-op session instead of leaving a ghost host", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host-explicit-coop-leave", "lobby", "coop-explicit-leave");
+  const guest = new FakeSocket("guest-explicit-coop-leave", "lobby", "coop-explicit-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "host-explicit-coop-leave");
+  await authenticate(room, guest, "guest-explicit-coop-leave");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-leave", displayName: "Host" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-leave", displayName: "Guest" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
+
+  await send(room, host, { type: "leave" });
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.state, "cancelled");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].displayName, "Guest");
+  assert.equal(lastMessage(guest, "coop-session-state").session.state, "cancelled");
+});
+
 test("a co-op participant remains while another lobby socket for that account is connected", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner-coop-two-sockets", "lobby", "coop-two-sockets");
