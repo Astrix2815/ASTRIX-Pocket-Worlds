@@ -9,7 +9,6 @@ import {
   WORLDSEED_PLOT_IDS,
   WORLDSEED_STARTER_SPECIES_IDS,
   WORLDSEED_GARDEN_STORAGE_KEY,
-  WORLDSEED_JOURNAL_LIMIT,
   parseLegacyWorldseedGardenSave,
   areLegacyWorldseedGardenSavesEqual,
   createWorldseedGarden,
@@ -28,7 +27,6 @@ import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 
 const STORAGE_KEY = WORLDSEED_GARDEN_STORAGE_KEY;
 const PLOT_IDS = WORLDSEED_PLOT_IDS;
-const JOURNAL_LIMIT = WORLDSEED_JOURNAL_LIMIT;
 interface SavedWorldseedGarden {
   schemaVersion: 1;
   garden: WorldseedGardenState;
