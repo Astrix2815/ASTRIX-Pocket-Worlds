@@ -194,8 +194,22 @@ describe('Nexus City world template', () => {
 
   it('adds thirty-eight visual-only raster house fronts while preserving routes, interiors and the saved world',()=>{
     const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
-    expect(NEXUS_CITY_FIXTURES).toHaveLength(247);
+    expect(NEXUS_CITY_FIXTURES).toHaveLength(259);
     expect(infill).toHaveLength(38);
+    const districtLandmarks=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.id.endsWith('-rest-stop')||
+      fixture.id.endsWith('-pergola')||fixture.id.endsWith('-courtyard-cafe')||
+      fixture.id.endsWith('-courtyard-lantern')||fixture.id.endsWith('-skywalk-telescope')||
+      fixture.id.endsWith('-skywalk-bench')||fixture.id.endsWith('-garden-arch')||
+      fixture.id.endsWith('-gathering-table')||fixture.id.endsWith('-water-garden')||
+      fixture.id.endsWith('-mushroom-lantern'));
+    expect(districtLandmarks).toHaveLength(12);
+    expect(new Set(districtLandmarks.map(fixture=>fixture.id)).size).toBe(12);
+    expect(districtLandmarks.map(fixture=>fixture.id)).toEqual(expect.arrayContaining([
+      'meadow-orchard-pergola','meadow-lane-rest-stop','market-courtyard-cafe',
+      'market-courtyard-lantern','observatory-skywalk-telescope','observatory-skywalk-bench',
+      'atrium-garden-arch','atrium-gathering-table','riverside-dock-rest-stop',
+      'riverside-water-garden','woods-moonlit-rest-stop','woods-mushroom-lantern'
+    ]));
     expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(38);
     const districtCounts={
       meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
