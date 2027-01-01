@@ -43,9 +43,14 @@ function normalizeBlockedAccountIds(value) {
 }
 
 function playersAreBlocked(left, right) {
-  if (!left?.publicAccountId || !right?.publicAccountId) return false;
-  return (Array.isArray(left.blockedAccountIds) && left.blockedAccountIds.includes(right.publicAccountId)) ||
-    (Array.isArray(right.blockedAccountIds) && right.blockedAccountIds.includes(left.publicAccountId));
+  // Lobby socket metadata uses publicAccountId; persisted co-op participants
+  // use accountId. Normalize both shapes so the same safety rule applies to
+  // live presence, restored sessions and reconnect attempts.
+  const leftAccountId = left?.publicAccountId ?? left?.accountId;
+  const rightAccountId = right?.publicAccountId ?? right?.accountId;
+  if (!leftAccountId || !rightAccountId) return false;
+  return (Array.isArray(left.blockedAccountIds) && left.blockedAccountIds.includes(rightAccountId)) ||
+    (Array.isArray(right.blockedAccountIds) && right.blockedAccountIds.includes(leftAccountId));
 }
 
 export function normalizeRoomId(value) {
