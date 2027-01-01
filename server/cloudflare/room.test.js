@@ -807,7 +807,14 @@ test("removes a co-op participant immediately when either account blocks them", 
   assert.equal(persisted.participants.length, 1);
   assert.equal(persisted.participants[0].accountId, await createPublicPlayerAccountId("block-coop-host-account"));
   assert.equal(persisted.state, "waiting");
+  assert.deepEqual(persisted.participants[0].blockedAccountIds, [guestAccountId]);
   assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
+  await send(room, guest, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
+
+  // The block must still hold if the blocker temporarily disconnects.
+  host.close(1006, "temporary network loss");
+  await room.webSocketClose(host);
   await send(room, guest, { type: "coop-join", sessionId });
   assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
 });
