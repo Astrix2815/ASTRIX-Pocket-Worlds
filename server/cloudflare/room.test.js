@@ -655,8 +655,9 @@ test("a co-op participant remains in the session when all sockets disconnect for
   await room.webSocketClose(guestSecond);
   const session = lastMessage(owner, "coop-session-state").session;
   assert.equal(session.participants.length, 2);
-  const guestAccountId = await createPublicPlayerAccountId("guest-coop-two-sockets");
-  assert.equal(session.participants.some((item) => item.accountId === guestAccountId), true);
+  assert.equal(session.participants.some((item) =>
+    item.displayName === "Guest" && item.playerId === "guest-coop-two-sockets"
+  ), true);
 });
 
 test("private invitation codes can be revoked and remove access already granted by that code", async () => {
