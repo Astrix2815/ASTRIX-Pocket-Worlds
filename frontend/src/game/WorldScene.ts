@@ -90,6 +90,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    document.documentElement.dataset.worldProjectionSurface = 'editor';
     this.worldBaseGraphics = this.add.graphics().setDepth(-3);
     this.tileGraphics = this.add.graphics().setDepth(-2);
     this.decorationLayer = this.add.container(0, 0).setDepth(0);
