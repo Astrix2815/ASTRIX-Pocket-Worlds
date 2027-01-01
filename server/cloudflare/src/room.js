@@ -840,6 +840,8 @@ export class PocketWorldRoom {
             displayName: meta.displayName,
             blockedAccountIds: meta.blockedAccountIds ?? [],
             ready: false,
+            readyAt: null,
+            lastObjectiveActionAt: 0,
             joinedAt: now
           }],
           contributions: Object.fromEntries(COOP_OBJECTIVES[message.activityId].map((id) => [id, []]))
