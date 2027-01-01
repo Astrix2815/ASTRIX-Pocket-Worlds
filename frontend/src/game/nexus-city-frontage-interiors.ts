@@ -8,6 +8,11 @@ type FrontageTheme = {
 };
 
 const THEMES: readonly { match: readonly string[]; theme: FrontageTheme }[] = [
+  { match: ['harbour guest house','boathouse'], theme: { kind:'boathouse', title:'Harbour room', fixtures:[
+    {id:'mooring-map',label:'Mooring map',message:'A hand-marked harbour chart shows the safest places to tie up.',x:80,y:128},
+    {id:'boat-repair',label:'Boat repair bench',message:'Ropes, pegs and small tools are ready for a careful repair.',x:128,y:112},
+    {id:'tide-window',label:'Tide window',message:'The river tide moves gently beneath the boathouse windows.',x:176,y:128}
+  ]}},
   { match: ['guest house','inn','harbour'], theme: { kind:'inn', title:'Guest house', fixtures:[
     {id:'welcome-desk',label:'Welcome desk',message:'The host welcomes you and offers a quiet place to rest.',x:80,y:128},
     {id:'hearth',label:'Guest hearth',message:'A softly glowing hearth warms the shared sitting room.',x:128,y:112},
