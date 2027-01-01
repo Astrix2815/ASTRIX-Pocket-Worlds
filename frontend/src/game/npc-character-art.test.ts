@@ -68,6 +68,8 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set([...primary.map(item=>item.id),...supplemental.map(item=>item.id)]).size).toBe(80);
     expect(npcProductionManifest.unmappedCount).toBe(16);
     expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
+    expect(npcSpriteBuildScript).toContain(".resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})");
+    expect(npcSpriteBuildScript).toContain(".resize(78,76,{fit:'inside',kernel:'nearest'");
     expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
     expect(npcSpriteBuildMappings).toHaveLength(62);
     expect(npcLegacySpriteBuildMappings).toHaveLength(18);
