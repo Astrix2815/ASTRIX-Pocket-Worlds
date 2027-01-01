@@ -13,14 +13,26 @@ export const NEXUS_WORLD_LIFE_REWARDS: Readonly<Record<string, NexusWorldLifeRew
   'daily-discoveries': { itemId: 'seed', amount: 2 }
 });
 
+/** Every activity emitted by the daily board has a matching, bounded material reward. */
 export const NEXUS_DAILY_ACTIVITY_REWARDS: Readonly<Record<string, NexusWorldLifeReward>> = Object.freeze({
   'greet-resident': { itemId: 'petal', amount: 1 },
-  'stroll-together': { itemId: 'leaf', amount: 1 },
+  'share-hangout': { itemId: 'leaf', amount: 1 },
+  'kind-reply': { itemId: 'petal', amount: 1 },
   'visit-districts': { itemId: 'seed', amount: 1 },
+  'stroll': { itemId: 'leaf', amount: 1 },
   'visit-homes': { itemId: 'wood', amount: 1 },
+  'gather-materials': { itemId: 'seed', amount: 1 },
+  'picnic': { itemId: 'leaf', amount: 2 },
+  'tea-date': { itemId: 'glass_bead', amount: 1 },
+  'stargazing': { itemId: 'glass_bead', amount: 1 },
   'browse-shops': { itemId: 'thread', amount: 1 },
-  'hidden-object-hunt': { itemId: 'glass_bead', amount: 1 },
+  'dance': { itemId: 'petal', amount: 1 },
+  'tend-garden': { itemId: 'seed', amount: 1 },
   'celebrate-birthday': { itemId: 'petal', amount: 2 },
+  'attend-festival': { itemId: 'glass_bead', amount: 2 },
+  // Retain legacy world-life activity aliases already present in saved mission definitions.
+  'stroll-together': { itemId: 'leaf', amount: 1 },
+  'hidden-object-hunt': { itemId: 'glass_bead', amount: 1 },
   'join-festival': { itemId: 'glass_bead', amount: 2 }
 });
 
@@ -42,8 +54,8 @@ export function grantCompletedNexusMissionRewards(
     if (!reward) continue;
     const outcome = addInventoryItem(result, reward.itemId, reward.amount);
     result = outcome.inventory;
-    if (outcome.added === reward.amount) granted.push(reward);
-    else if (outcome.remaining > 0) ungranted.push({ itemId: reward.itemId, amount: outcome.remaining });
+    if (outcome.added > 0) granted.push({ itemId: reward.itemId, amount: outcome.added });
+    if (outcome.remaining > 0) ungranted.push({ itemId: reward.itemId, amount: outcome.remaining });
   }
 
   return { inventory: result, granted, ungranted };
