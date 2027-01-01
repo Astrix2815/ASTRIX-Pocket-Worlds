@@ -304,6 +304,22 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96},
 
 
+  // District focal points: every neighbourhood receives a recognisable
+  // gathering landmark plus a supporting piece of street furniture. These
+  // are authored visual fixtures (not saved decorations or collision cells).
+  { id:'meadow-orchard-pergola',type:'flower-arch',x:30,y:70 },
+  { id:'meadow-lane-rest-stop',type:'bench',x:6,y:58 },
+  { id:'market-courtyard-cafe',type:'cafe-table',x:44,y:30 },
+  { id:'market-courtyard-lantern',type:'star-lantern',x:76,y:30 },
+  { id:'observatory-skywalk-telescope',type:'astral-orrery',x:108,y:60 },
+  { id:'observatory-skywalk-bench',type:'bench',x:88,y:68 },
+  { id:'atrium-garden-arch',type:'flower-arch',x:44,y:68 },
+  { id:'atrium-gathering-table',type:'cafe-table',x:76,y:52 },
+  { id:'riverside-dock-rest-stop',type:'bench',x:30,y:92 },
+  { id:'riverside-water-garden',type:'lily-pad',x:28,y:116 },
+  { id:'woods-moonlit-rest-stop',type:'bench',x:108,y:108 },
+  { id:'woods-mushroom-lantern',type:'star-lantern',x:88,y:104 },
+
   // Secondary buildings reuse the reviewed district architecture. Their
   // frontage IDs provide collision and interior access while canonical
   // building IDs and saved coordinates remain unchanged.
