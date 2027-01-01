@@ -39,6 +39,27 @@ describe('Nexus activity mission progress', () => {
     expect(secondTarget.missions[0]).toMatchObject({ progress: 2, completed: true });
   });
 
+  it('counts distinct hidden-find material drops toward the daily gathering mission', () => {
+    const initial = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-gather', activityId: 'gather-materials', goal: 3 }
+    ]);
+    const first = recordNexusActivityAction(initial, {
+      actionId: 'collect:hidden-01', activityId: 'gather-materials',
+      targetId: 'hidden-01', townDate: '2027-01-04'
+    });
+    const duplicate = recordNexusActivityAction(first, {
+      actionId: 'collect:hidden-01', activityId: 'gather-materials',
+      targetId: 'hidden-01', townDate: '2027-01-04'
+    });
+    const second = recordNexusActivityAction(duplicate, {
+      actionId: 'collect:hidden-02', activityId: 'gather-materials',
+      targetId: 'hidden-02', townDate: '2027-01-04'
+    });
+    expect(first.missions[0]).toMatchObject({ progress: 1, completed: false });
+    expect(duplicate).toBe(first);
+    expect(second.missions[0]).toMatchObject({ progress: 2, completed: false });
+  });
+
   it('does not allow stale-day activity actions to progress a new town day', () => {
     const state = createNexusActivityProgress('2027-01-05', [
       { id: 'daily-stroll', activityId: 'stroll-together', goal: 1 }
