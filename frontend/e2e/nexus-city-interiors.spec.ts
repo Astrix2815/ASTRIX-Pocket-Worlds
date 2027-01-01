@@ -8,6 +8,9 @@ import { getNexusBuildingDoorstepCandidates } from '../src/game/nexus-building-a
 import { getNexusCityBusinessHours } from '../src/game/nexus-city-life';
 import { NEXUS_SECONDARY_BUILDINGS } from '../src/game/nexus-secondary-buildings';
 import { getNexusInteriorLayout } from '../src/game/nexus-city-interiors';
+import { PLAYER_SAVE_STORAGE_KEY, createDefaultPlayerSave, serializePlayerSave } from '../src/storage/player-save';
+import { withPlayerPosition } from '../src/core/player-profile';
+import { ESTATE_PLOTS } from '../src/game/estate';
 
 const world = createMultiverseLobbyWorld();
 // Residents move during the test. Keep their initial spawn cells out of the static
@@ -332,6 +335,47 @@ test('every secondary business template prevents entry after closing', async ({ 
   expect(new Set(testedTemplates)).toEqual(new Set(SECONDARY_AFTER_HOURS_BUILDINGS.map(building => building.templateId)));
   expect(new Set(testedTemplates).size).toBe(SECONDARY_AFTER_HOURS_BUILDINGS.length);
 });
+
+test('a saved player-built cottage renders, opens and returns to its exact doorway', async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  expect(['desktop-chromium', 'mobile-chromium']).toContain(testInfo.project.name);
+  const plot = ESTATE_PLOTS.find(item => item.id === 'lot-northwest')!;
+  const buildingId = 'estate-house-cottage-' + plot.id;
+  const template = getNexusBuildingBlueprint('city-building-cottage-01')!;
+  const door = getNexusBuildingDoorstepCandidates(
+    { id: buildingId, x: plot.x, y: plot.y }, template.footprint
+  )[0]!;
+  const save = createDefaultPlayerSave(new Date('2026-12-31T03:30:00Z'));
+  save.estate = {
+    schemaVersion: 1,
+    coins: 1_950,
+    ownedPlots: [plot.id],
+    buildings: [{ plotId: plot.id, style: 'cottage', builtAt: '2026-12-31T03:00:00.000Z' }]
+  };
+  save.profile = withPlayerPosition(save.profile, 'astrix-multiverse-lobby', door);
+  const serialized = serializePlayerSave(save);
+  await page.addInitScript(({ key, value }) => {
+    window.localStorage.setItem(key, value);
+  }, { key: PLAYER_SAVE_STORAGE_KEY, value: serialized });
+  await page.clock.setFixedTime(new Date('2026-12-31T03:30:00Z'));
+  await page.goto('/?preview=city');
+  await expect(page.locator('#play-position')).toBeVisible();
+  await expect.poll(() => readNexusCityPlayerPosition(page)).toEqual(door);
+
+  const opened = await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('astrix:play-interact'));
+    return {
+      interior: document.documentElement.dataset.nexusInterior ?? null,
+      kind: document.documentElement.dataset.nexusInteriorLayoutKind ?? null
+    };
+  });
+  expect(opened.interior, buildingId + ' interior').toBe(buildingId);
+  expect(opened.kind, buildingId + ' room kind').toBe('cottage');
+  await closeNexusCityInteriorWithEscape(page);
+  await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+  expect(await readNexusCityPlayerPosition(page), buildingId + ' return doorstep').toEqual(door);
+});
+
 
 async function closeNexusCityInteriorWithEscape(page: Page): Promise<void> {
   // Exercise the documented, platform-independent ESC exit path. Coordinate
