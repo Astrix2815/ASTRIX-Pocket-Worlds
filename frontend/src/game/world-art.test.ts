@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TREE_HERO_DISPLAY_SCALE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
@@ -505,6 +506,13 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     }
   });
 
+
+  it('derives character raster dimensions and pivots from the shared pixel contract',()=>{
+    expect(WORLD_ART_STYLE.characterWidth).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx*2);
+    expect(WORLD_ART_STYLE.characterPivotX).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx/2);
+    expect(WORLD_ART_STYLE.characterPivotY).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx*2-1);
+  });
 
   it('changes botanical pixel palettes across all four seasons',()=>{
     const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
