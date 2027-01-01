@@ -24,6 +24,7 @@ export type NexusDailyActivityId =
   | 'browse-shops'
   | 'dance'
   | 'tend-garden'
+  | 'workshop-production'
   | 'celebrate-birthday'
   | 'attend-festival';
 
@@ -77,7 +78,8 @@ const COZY_ACTIVITIES: readonly ActivityTemplate[] = [
   { id: 'stargazing', category: 'cozy', goal: 1 },
   { id: 'browse-shops', category: 'cozy', goal: 2 },
   { id: 'dance', category: 'cozy', goal: 1 },
-  { id: 'tend-garden', category: 'cozy', goal: 1 }
+  { id: 'tend-garden', category: 'cozy', goal: 1 },
+  { id: 'workshop-production', category: 'cozy', goal: 1 }
 ];
 
 type ActivityCopy = { title: (name: string) => string; description: (name: string) => string };
@@ -107,7 +109,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => 'Watch the stars', description: () => 'Find a peaceful spot and enjoy the night sky.' },
       'browse-shops': { title: () => 'Visit a couple of shops', description: () => 'Browse two different town shops and see what is in stock.' },
       dance: { title: () => 'Dance to a favorite tune', description: () => 'Share a dance and let the town feel a little livelier.' },
-      'tend-garden': { title: () => 'Care for something growing', description: () => 'Spend a moment tending a garden or checking on a planter.' }
+      'tend-garden': { title: () => 'Care for something growing', description: () => 'Spend a moment tending a garden or checking on a planter.' },
+      'workshop-production': { title: () => 'Make something at a workshop', description: () => 'Make one item at a town workshop.' }
     },
     birthday: { title: (name) => 'Celebrate ' + name + "'s birthday", description: (name) => 'Find ' + name + ' and share a birthday wish.' },
     festival: { title: () => 'Join today’s town festival', description: () => 'Visit the festival district and enjoy the seasonal gathering.' }
@@ -128,7 +131,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => 'Cùng ngắm sao', description: () => 'Tìm một nơi yên bình và tận hưởng bầu trời đêm.' },
       'browse-shops': { title: () => 'Ghé thăm hai cửa hàng', description: () => 'Ghé hai cửa hàng khác nhau và xem các mặt hàng trong ngày.' },
       dance: { title: () => 'Cùng nhảy theo điệu nhạc', description: () => 'Chia sẻ một điệu nhảy để thị trấn thêm rộn ràng.' },
-      'tend-garden': { title: () => 'Chăm sóc mầm cây', description: () => 'Dành chút thời gian chăm vườn hoặc kiểm tra chậu cây.' }
+      'tend-garden': { title: () => 'Chăm sóc mầm cây', description: () => 'Dành chút thời gian chăm vườn hoặc kiểm tra chậu cây.' },
+      'workshop-production': { title: () => 'Chế tạo tại xưởng', description: () => 'Chế tạo một món đồ tại xưởng của thị trấn nhé.' }
     },
     birthday: { title: (name) => 'Mừng sinh nhật ' + name, description: (name) => 'Tìm ' + name + ' và gửi một lời chúc sinh nhật nhé.' },
     festival: { title: () => 'Tham gia lễ hội hôm nay', description: () => 'Ghé khu vực lễ hội và tận hưởng buổi gặp gỡ theo mùa.' }
@@ -149,7 +153,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => '星空を眺める', description: () => '静かな場所を見つけて夜空を楽しもう。' },
       'browse-shops': { title: () => 'お店を二軒見て回る', description: () => '街の異なる二軒のお店を訪れて、品ぞろえを見てみよう。' },
       dance: { title: () => '好きな曲に合わせて踊る', description: () => '一緒に踊って、街を少し賑やかにしよう。' },
-      'tend-garden': { title: () => '植物の世話をする', description: () => '庭の手入れをしたり、プランターを確認したりしよう。' }
+      'tend-garden': { title: () => '植物の世話をする', description: () => '庭の手入れをしたり、プランターを確認したりしよう。' },
+      'workshop-production': { title: () => '工房でものづくり', description: () => '街の工房でアイテムを一つ作ろう。' }
     },
     birthday: { title: (name) => name + 'の誕生日を祝う', description: (name) => name + 'を探して誕生日のお祝いを伝えよう。' },
     festival: { title: () => '今日の街のお祭りに参加する', description: () => 'お祭りの地区を訪れて、季節の集まりを楽しもう。' }
@@ -170,7 +175,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => '一起看星星', description: () => '找个安静的地方，好好欣赏夜空。' },
       'browse-shops': { title: () => '逛逛两家商店', description: () => '去镇上两家不同的商店看看今日的商品。' },
       dance: { title: () => '随着喜欢的旋律起舞', description: () => '一起跳支舞，让城镇变得更热闹。' },
-      'tend-garden': { title: () => '照料正在生长的植物', description: () => '花点时间打理花园或看看种植箱。' }
+      'tend-garden': { title: () => '照料正在生长的植物', description: () => '花点时间打理花园或看看种植箱。' },
+      'workshop-production': { title: () => '在工坊制作物品', description: () => '在城镇工坊制作一件物品。' }
     },
     birthday: { title: (name) => '庆祝' + name + '的生日', description: (name) => '找到' + name + '，送上一句生日祝福。' },
     festival: { title: () => '参加今天的城镇庆典', description: () => '前往庆典所在的区域，享受季节聚会。' }
@@ -212,7 +218,8 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       stargazing: { title: () => '별 바라보기', description: () => '조용한 장소를 찾아 밤하늘을 즐겨 보세요.' },
       'browse-shops': { title: () => '상점 두 곳 둘러보기', description: () => '마을의 서로 다른 상점 두 곳을 방문해 오늘의 상품을 살펴보세요.' },
       dance: { title: () => '좋아하는 음악에 맞춰 춤추기', description: () => '함께 춤추며 마을에 활기를 더해 보세요.' },
-      'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' }
+      'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' },
+      'workshop-production': { title: () => '공방에서 제작하기', description: () => '마을 작업장에서 아이템 하나를 제작해 보세요。' }
     },
     birthday: { title: (name) => name + '의 생일 축하하기', description: (name) => name + '을(를) 찾아 생일 인사를 전해 보세요.' },
     festival: { title: () => '오늘의 마을 축제에 참여하기', description: () => '축제 구역을 찾아 계절 모임을 즐겨 보세요.' }
