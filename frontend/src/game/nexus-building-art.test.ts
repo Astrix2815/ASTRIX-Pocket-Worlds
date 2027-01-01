@@ -7,6 +7,7 @@ import {
   getNexusBuildingBlueprint
 } from './nexus-building-art';
 import { drawWorldDecoration } from './world-art';
+import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 
 const EXPECTED_IDS = [
   'city-building-cottage-01',
@@ -36,7 +37,7 @@ function createGraphicsRecorder() {
   let activePath: number[] = [];
   const record = (kind: string, ...args: number[]) => calls.push({ kind, args });
   const graphics = {
-    fillStyle: () => undefined,
+    fillStyle: (color:number,alpha=1) => record('fill-style',color,alpha),
     fillRect: (...args: number[]) => record('rect', ...args),
     fillRoundedRect: (...args: number[]) => record('rounded', ...args),
     fillEllipse: (...args: number[]) => record('ellipse', ...args),
@@ -108,6 +109,22 @@ describe('Nexus City authored architecture', () => {
       fingerprints.add(calls.map((call) => call.kind + ':' + call.args.join(',')).join('|'));
     }
     expect(fingerprints.size).toBe(20);
+  });
+
+  it('keeps every exterior on the shared 32-colour palette and two-pixel drawing grid',()=>{
+    for(const blueprint of NEXUS_BUILDING_BLUEPRINTS){
+      const {graphics,calls}=createGraphicsRecorder();
+      drawNexusBuilding(graphics,320,320,blueprint.id);
+      const styles=calls.filter(call=>call.kind==='fill-style');
+      expect(styles.length,blueprint.id+' palette draw calls').toBeGreaterThan(100);
+      for(const style of styles){
+        expect(ASTRIX_PIXEL_PALETTE,blueprint.id+' colour '+style.args[0]).toContain(style.args[0]);
+      }
+      for(const rect of calls.filter(call=>call.kind==='rect')){
+        expect(rect.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),
+          blueprint.id+' 2px rectangle '+rect.args.join(',')).toBe(true);
+      }
+    }
   });
 
   it('routes each static city-building identity through its dedicated architecture renderer', () => {
