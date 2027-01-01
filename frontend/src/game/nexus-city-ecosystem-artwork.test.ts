@@ -1,0 +1,40 @@
+import {describe,expect,it} from 'vitest';
+import {drawNexusEcosystemFixture,NEXUS_CITY_ARTWORK_FAMILIES} from './nexus-city-ecosystem-artwork';
+import {ASTRIX_PIXEL_PALETTE} from './pixel-art-palette';
+
+describe('Nexus City ecosystem pixel-art cohesion',()=>{
+  it('covers all six named districts and the four seasonal festival families',()=>{
+    expect(NEXUS_CITY_ARTWORK_FAMILIES.districts).toEqual([
+      'meadow-homes','market-street','central-atrium','riverside','observatory-hill','whispering-woods'
+    ]);
+    expect(NEXUS_CITY_ARTWORK_FAMILIES.festival).toEqual(['bloomlight','starfall','harvest','snowglow']);
+  });
+  it('quantizes every tested botanical and festival fixture to the shared 32-colour palette',()=>{
+    const types=['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone',
+      'clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch',
+      'festival-bunting','pumpkin-crate','snowman','star-map-table','astral-orrery'];
+    for(const type of types){
+      const colours:number[]=[];
+      const graphics={
+        fillStyle:(colour:number)=>colours.push(colour),
+        fillRect:()=>undefined
+      } as unknown as import('phaser').GameObjects.Graphics;
+      expect(drawNexusEcosystemFixture(graphics,type,128,128,type+':winter','winter'),type).toBe(true);
+      expect(colours.length,type+' draw calls').toBeGreaterThan(0);
+      for(const colour of colours)expect(ASTRIX_PIXEL_PALETTE,type+' palette colour '+colour).toContain(colour);
+    }
+  });
+  it('keeps seasonal botanical output deterministic for the same identity and season',()=>{
+    const render=()=>{
+      const calls:Array<[number,number,number,number,number]>=[];
+      let colour=0;
+      const graphics={
+        fillStyle:(next:number)=>{colour=next;},
+        fillRect:(x:number,y:number,w:number,h:number)=>calls.push([colour,x,y,w,h])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawNexusEcosystemFixture(graphics,'wildflower-island',128,128,'meadow-flower-01','spring');
+      return calls;
+    };
+    expect(render()).toEqual(render());
+  });
+});
