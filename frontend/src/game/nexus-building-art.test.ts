@@ -126,16 +126,21 @@ describe('Nexus City authored architecture', () => {
     expect(variants).toEqual(NEXUS_SECONDARY_BUILDINGS.map(building=>getNexusBuildingFrontageVariant(building.id)));
     expect(new Set(variants.map(item=>item.style)).size).toBe(8);
     expect(new Set(variants.map(item=>item.accent)).size).toBe(5);
-    const fingerprints=new Set<string>();
+    const ornamentFingerprints=new Set<string>();
     for(const building of NEXUS_SECONDARY_BUILDINGS){
+      const baseline=createGraphicsRecorder();
+      drawNexusBuilding(baseline.graphics,320,320,building.templateId);
       const {graphics,calls}=createGraphicsRecorder();
       drawNexusBuilding(graphics,320,320,building.templateId,undefined,building.id);
-      const rects=calls.filter(call=>call.kind==='rect');
-      expect(rects.length,building.id).toBeGreaterThan(150);
-      for(const rect of rects)expect(rect.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),building.id).toBe(true);
-      fingerprints.add(calls.map(call=>call.kind+':'+call.args.join(',')).join('|'));
+      expect(calls.length,building.id+' must add frontage ornament calls').toBeGreaterThan(baseline.calls.length);
+      const ornaments=calls.slice(baseline.calls.length);
+      for(const call of ornaments){
+        if(call.kind==='fill-style')expect(ASTRIX_PIXEL_PALETTE,building.id+' accent palette').toContain(call.args[0]);
+        if(call.kind==='rect')expect(call.args.slice(0,4).every(value=>Number.isInteger(value)&&value%2===0),building.id+' 2px ornament grid').toBe(true);
+      }
+      ornamentFingerprints.add(ornaments.map(call=>call.kind+':'+call.args.join(',')).join('|'));
     }
-    expect(fingerprints.size).toBeGreaterThanOrEqual(30);
+    expect(ornamentFingerprints.size).toBeGreaterThanOrEqual(30);
   });
 
   it('keeps every exterior on the shared 32-colour palette and two-pixel drawing grid',()=>{

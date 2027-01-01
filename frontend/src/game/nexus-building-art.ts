@@ -3,6 +3,7 @@ import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldAtmosphere } from './world-atmosphere';
 import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
+import { getNexusCityDistrictAccent } from './nexus-city-ecosystem-artwork';
 
 export interface NexusBuildingBlueprint {
   id: string;
@@ -719,9 +720,11 @@ export function getNexusBuildingFrontageVariant(identity:string):NexusBuildingFr
 function drawNexusBuildingFrontageVariant(p:Painter,c:Palette,identity:string):void {
   const variant=getNexusBuildingFrontageVariant(identity);
   const accent=[c.accent,c.metal,c.warm,c.glass,c.moss][variant.accent]!;
+  const districtAccent=getNexusCityDistrictAccent(identity);
   const side=variant.mirrored?1:-1;
   // All ornaments stay on the lower facade band, use the same snapped painter,
   // and leave the canonical entrance/roof silhouette untouched.
+  if(districtAccent!==undefined)p.round(districtAccent,side*48,-43,9,5,1);
   switch(variant.style){
     case 0:
       p.round(c.timberDark,side*48-8,-17,18,28,2);
