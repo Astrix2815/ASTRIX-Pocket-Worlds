@@ -819,6 +819,46 @@ test("removes a co-op participant immediately when either account blocks them", 
   assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
 });
 
+test("completes every supported co-op activity only after two distinct accounts contribute to every objective", async () => {
+  const activities = [
+    ["festival-parade", ["route-markers", "float-ready", "crowd-cheer"]],
+    ["garden-tending", ["prepare-soil", "water-plots", "collect-seeds"]],
+    ["photo-expedition", ["landmark-shot", "wildlife-shot", "group-photo"]],
+    ["scavenger-relay", ["find-first-clue", "find-second-clue", "return-relic"]],
+    ["arcade-party", ["choose-arcade-game", "complete-round", "share-result"]],
+    ["community-cleanup", ["collect-litter", "sort-recycling", "restore-square"]]
+  ];
+
+  for (const [activityId, objectiveIds] of activities) {
+    const { room, state } = createRoom();
+    const host = new FakeSocket("host-" + activityId, "lobby", "room-" + activityId);
+    const guest = new FakeSocket("guest-" + activityId, "lobby", "room-" + activityId);
+    [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+    await authenticate(room, host, "host-account-" + activityId);
+    await authenticate(room, guest, "guest-account-" + activityId);
+    await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-" + activityId });
+    await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-" + activityId });
+    await send(room, host, { type: "coop-create", activityId });
+    const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+    await send(room, guest, { type: "coop-join", sessionId });
+    await send(room, host, { type: "coop-ready", sessionId, ready: true });
+    await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+    assert.equal(lastMessage(host, "coop-session-state").session.state, "active", activityId);
+
+    for (const objectiveId of objectiveIds) {
+      await send(room, host, { type: "coop-objective", sessionId, objectiveId });
+      assert.equal(
+        lastMessage(host, "coop-session-state").session.objectives.find((item) => item.id === objectiveId).complete,
+        false,
+        activityId + ":" + objectiveId + " must require a second account"
+      );
+      await send(room, guest, { type: "coop-objective", sessionId, objectiveId });
+    }
+    assert.equal(lastMessage(host, "coop-session-state").session.state, "completed", activityId);
+    assert.equal(lastMessage(guest, "coop-session-state").session.state, "completed", activityId);
+  }
+});
+
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner", "lobby", "invite-limit");
