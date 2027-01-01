@@ -90,6 +90,73 @@ export function getNexusCityLandscapeFixtures(
       }
     }
   }
+  // Six authored pocket-garden chains give each district a readable planted
+  // frontage rhythm instead of relying on a few isolated decorative tufts.
+  // These are visual-only fixtures: every candidate is clipped to existing
+  // grass and the live walkability grid, preserving doors, roads and saves.
+  const pocketGardens: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number])[]>> = {
+    residential:[[8,44],[28,58],[18,75],[30,30]],
+    commercial:[[44,20],[72,31],[59,40],[45,8]],
+    creative:[[88,48],[108,60],[100,77],[112,28]],
+    nature:[[90,90],[108,103],[88,112],[110,115]],
+    community:[[8,93],[28,105],[40,114],[34,88]],
+    heartroot:[[47,51],[73,51],[47,72],[73,72]]
+  };
+  const districtArtIdentity: Readonly<Record<NexusCityDistrictId,string>> = {
+    residential:'meadow-homes', commercial:'market-street',
+    creative:'observatory-hill', nature:'whispering-woods',
+    community:'riverside', heartroot:'central-atrium'
+  };
+  const pocketOffsets: readonly (readonly [number,number])[] = [
+    [0,0],[2,1],[-2,1],[0,3]
+  ];
+  for (const district of Object.keys(pocketGardens) as NexusCityDistrictId[]) {
+    const anchors=pocketGardens[district];
+    let placed=0;
+    for (let garden=0;garden<anchors.length&&placed<3;garden++) {
+      const [cx,cy]=anchors[garden]!;
+      if (getNexusCityDistrict(cx,cy)!==district) continue;
+      let clusterSize=0;
+      for (let i=0;i<pocketOffsets.length&&clusterSize<3;i++) {
+        const [dx,dy]=pocketOffsets[i]!,x=cx+dx,y=cy+dy;
+        if (getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0)) continue;
+        const choices=PLANTS[district];
+        const type=choices[(garden+i+placed)%choices.length]!;
+        result.push({
+          id:'city-pocket-garden-'+district+'-'+garden+'-'+i+'-'+districtArtIdentity[district],
+          type,x,y
+        });
+        occupied.push({x,y});
+        clusterSize++;
+      }
+      if (clusterSize>=2) placed++;
+    }
+  }
+
+  // Keep a minimum of two readable clusters in every neighborhood even
+  // after future building/frontage edits consume one of the authored anchors.
+  for (const district of Object.keys(pocketGardens) as NexusCityDistrictId[]) {
+    const countPocket=()=>result.filter(item=>
+      item.id.startsWith('city-pocket-garden-'+district+'-')
+    ).length;
+    for(let y=6;y<world.height-6&&countPocket()<4;y+=2){
+      for(let x=6;x<world.width-6&&countPocket()<4;x+=2){
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,1))continue;
+        const fallbackOffsets:readonly (readonly [number,number])[]=[[0,0],[2,1],[-2,1]];
+        for(let i=0;i<fallbackOffsets.length&&countPocket()<4;i++){
+          const [dx,dy]=fallbackOffsets[i]!,px=x+dx,py=y+dy;
+          if(getNexusCityDistrict(px,py)!==district||!isClearGrass(px,py,0))continue;
+          const choices=PLANTS[district];
+          result.push({
+            id:'city-pocket-garden-'+district+'-fallback-'+px+'-'+py+'-'+districtArtIdentity[district],
+            type:choices[(countPocket()+i)%choices.length]!,x:px,y:py
+          });
+          occupied.push({x:px,y:py});
+        }
+      }
+    }
+  }
+
   const offsets:readonly (readonly [number,number])[]=[
     [0,0],[2,0],[-2,1],[1,2],[-1,-2],[3,2],[-3,-1]
   ];
@@ -146,6 +213,110 @@ export function getNexusCityLandscapeFixtures(
         }
       }
       if(trees>0)groveIndex++;
+    }
+  }
+  // District streetscape kits add the small civic details that make the
+  // neighborhoods feel inhabited at normal gameplay zoom. These are authored
+  // placements (not random scatter), remain visual-only, and are clipped by
+  // the live walkability grid so doorways, roads, water and saved anchors stay safe.
+  const streetscape: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number,LobbyCityFixture['type']])[]>> = {
+    residential:[[9,34,'bench'],[28,34,'planter'],[6,47,'flower-cart'],[33,52,'lamp'],[12,76,'notice-board'],[29,76,'bench'],[6,40,'banner'],[34,58,'planter']],
+    commercial:[[44,6,'market-stall'],[58,6,'cafe-table'],[72,6,'market-stall'],[46,39,'notice-board'],[62,39,'flower-cart'],[77,31,'lamp'],[42,28,'banner'],[76,12,'planter']],
+    creative:[[86,43,'sign'],[112,43,'banner'],[86,78,'bench'],[113,78,'lamp'],[89,33,'planter'],[110,33,'notice-board'],[88,58,'flower-cart'],[114,58,'lamp']],
+    nature:[[87,84,'bench'],[111,84,'sign'],[86,108,'planter'],[112,108,'lamp'],[88,116,'flower-cart'],[110,116,'bench'],[84,94,'banner'],[115,96,'planter']],
+    community:[[7,86,'bench'],[34,86,'lamp'],[8,112,'flower-cart'],[34,112,'notice-board'],[39,98,'planter'],[43,116,'bench'],[7,98,'banner'],[36,104,'lamp']],
+    heartroot:[[44,55,'bench'],[76,55,'lamp'],[44,65,'planter'],[76,65,'sign'],[52,76,'flower-cart'],[68,76,'notice-board'],[47,47,'banner'],[73,73,'bench']]
+  };
+  for (const district of Object.keys(streetscape) as NexusCityDistrictId[]) {
+    const authored=streetscape[district];
+    for (let index=0;index<authored.length;index++) {
+      const [x,y,type]=authored[index]!;
+      if (getNexusCityDistrict(x,y)!==district || !isClearGrass(x,y,0)) continue;
+      result.push({id:'city-streetscape-'+district+'-'+index+'-'+type,type,x,y});
+      occupied.push({x,y});
+    }
+  }
+  // Keep at least two readable street details in every district if future
+  // building or road edits consume one of the authored display positions.
+  const fallbackTypes:Readonly<Record<NexusCityDistrictId,readonly LobbyCityFixture['type'][]>>={
+    residential:['bench','planter'],commercial:['market-stall','lamp'],
+    creative:['sign','banner'],nature:['bench','planter'],
+    community:['lamp','flower-cart'],heartroot:['fountain','banner']
+  };
+  for(const district of Object.keys(fallbackTypes) as NexusCityDistrictId[]){
+    let placed=result.filter(item=>item.id.startsWith('city-streetscape-'+district+'-')).length;
+    for(let y=4;y<world.height-4&&placed<2;y++)for(let x=4;x<world.width-4&&placed<2;x++){
+      if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+      const type=fallbackTypes[district][placed]!;
+      result.push({id:'city-streetscape-'+district+'-fallback-'+x+'-'+y+'-'+type,type,x,y});
+      occupied.push({x,y});
+      placed++;
+    }
+  }
+  // Landmark micro-scenes give each neighborhood a recognizable public
+  // destination at normal camera zoom. These are deliberately composed kits,
+  // not random scatter: each uses its district's existing art vocabulary.
+  const landmarkKits: Readonly<Record<NexusCityDistrictId, {
+    anchors: readonly (readonly [number,number])[];
+    props: readonly LobbyCityFixture['type'][];
+  }>> = {
+    residential: {
+      anchors:[[8,44],[27,58],[18,75],[30,30],[10,70],[26,52]],
+      props:['flower-arch','songbird','cafe-table','fence','bird-nest','flower-cart']
+    },
+    commercial: {
+      anchors:[[44,20],[72,31],[59,40],[45,8],[43,31],[73,33]],
+      props:['festival-bunting','market-stall','flower-cart','notice-board','harvest-crate','cafe-table']
+    },
+    creative: {
+      anchors:[[88,48],[108,60],[100,77],[112,28],[96,72],[105,61]],
+      props:['astral-crystal','star-map-table','star-lantern','astral-orrery','sign','festival-bunting']
+    },
+    nature: {
+      anchors:[[90,90],[108,103],[88,112],[110,115],[84,87],[102,94]],
+      props:['mushroom-cluster','fallen-log','firefly-cluster','fern','berry-bush','bird-nest']
+    },
+    community: {
+      anchors:[[8,93],[28,105],[40,114],[34,88],[18,99],[31,109]],
+      props:['cattails','bird-nest','bench','fountain','lily-pad','flower-cart']
+    },
+    heartroot: {
+      anchors:[[47,51],[73,51],[47,72],[73,72],[52,51],[68,72]],
+      props:['flower-arch','fountain','star-lantern','astral-crystal','bench','sign']
+    }
+  };
+  const kitOffsets: readonly (readonly [number,number])[]=[[0,0],[3,1],[-3,1]];
+  for(const district of Object.keys(landmarkKits) as NexusCityDistrictId[]){
+    const kit=landmarkKits[district];
+    let placed=0;
+    for(const [anchorIndex,[cx,cy]] of kit.anchors.entries()){
+      if(placed>=kit.props.length)break;
+      if(getNexusCityDistrict(cx,cy)!==district)continue;
+      let clusterPlaced=0;
+      for(let index=0;index<kitOffsets.length&&placed<kit.props.length;index++){
+        const [dx,dy]=kitOffsets[index]!,x=cx+dx,y=cy+dy;
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+        const type=kit.props[placed]!;
+        result.push({
+          id:'city-landmark-kit-'+district+'-'+anchorIndex+'-'+index+'-'+type,
+          type,x,y
+        });
+        occupied.push({x,y});
+        placed++;
+        clusterPlaced++;
+      }
+      if(clusterPlaced===0)continue;
+    }
+    // A later frontage can consume a hand-authored anchor. Fill only the
+    // missing members from safe grass cells in that same district.
+    for(let y=5;y<world.height-5&&placed<kit.props.length;y+=2){
+      for(let x=5;x<world.width-5&&placed<kit.props.length;x+=2){
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+        const type=kit.props[placed]!;
+        result.push({id:'city-landmark-kit-'+district+'-fallback-'+x+'-'+y+'-'+type,type,x,y});
+        occupied.push({x,y});
+        placed++;
+      }
     }
   }
   return result;

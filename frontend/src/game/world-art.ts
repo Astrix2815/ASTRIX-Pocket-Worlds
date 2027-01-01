@@ -311,6 +311,30 @@ export function drawWorldTile(
       oval(graphics, 0xf6e5b8, flowerX - 1, flowerY + 2, 4, 4, 0.95);
       oval(graphics, 0xf8df8c, flowerX, flowerY, 3, 3);
     }
+    // Connected 2×2 macro-cell meadow patches add readable botanical
+    // texture across broad lawns without turning every tile into noise.
+    const patchSeed=hashCell(Math.floor(cellX/2),Math.floor(cellY/2),53);
+    if((patchSeed&3)===0){
+      const patchX=x+5+n(29,18),patchY=y+12+n(31,12);
+      oval(graphics,GRASS.dark,patchX,patchY+4,20,6,0.20);
+      oval(graphics,GRASS.mid,patchX-5,patchY,9,6,0.62);
+      oval(graphics,GRASS.light,patchX+1,patchY-2,9,6,0.72);
+      oval(graphics,GRASS.mid,patchX+7,patchY+1,9,6,0.64);
+      if((patchSeed&7)===4){
+        // A tiny three-bloom clover cluster is a focal accent, not a repeated
+        // full flower sprite; its stems remain grounded in the same leaf bed.
+        pixel(graphics,0xd88fa2,patchX-3,patchY-5,3,3,0.92);
+        pixel(graphics,0xf0d39a,patchX+5,patchY-7,3,3,0.92);
+        pixel(graphics,0xe8b3bc,patchX+12,patchY-4,3,3,0.92);
+        pixel(graphics,0xf8df8c,patchX+4,patchY-4,3,3,0.96);
+      }
+    }
+    if((seed&3)===0){
+      const secondTuftX=x+8+n(13,18),secondTuftY=y+8+n(17,18);
+      stroke(graphics,GRASS.dark,1.2,secondTuftX,secondTuftY+4,secondTuftX-2,secondTuftY,0.36);
+      stroke(graphics,GRASS.mid,1.4,secondTuftX+2,secondTuftY+4,secondTuftX+2,secondTuftY-2,0.58);
+      stroke(graphics,GRASS.light,1.1,secondTuftX+4,secondTuftY+4,secondTuftX+7,secondTuftY+1,0.56);
+    }
     drawAutoTileEdges(graphics, x, y, tile, neighbours);
     return;
   }
@@ -1185,7 +1209,7 @@ export function drawCityFixture(
   centerX: number,
   centerY: number,
   identity = '',
-  atmosphere?: Pick<WorldAtmosphere, 'season'>
+  atmosphere?: Partial<Pick<WorldAtmosphere, 'season' | 'dayPart' | 'weather'>>
 ): void {
   const x = Math.round(centerX);
   const y = Math.round(centerY);
@@ -1628,8 +1652,17 @@ export function drawCityFixture(
   }
 
   if (type === 'lamp') {
+    const lampGlow = atmosphere?.dayPart === 'night' ? 0.34
+      : atmosphere?.dayPart === 'evening' ? 0.27
+        : atmosphere?.dayPart === 'dawn' ? 0.16 : 0.1;
     oval(graphics, 0x344638, x + 1, y + 11, 25, 8, 0.2);
-    oval(graphics, 0xffd98f, x, y - 16, 28, 26, 0.1);
+    // Lanterns become practical light sources after sunset, with a restrained
+    // wet-stone reflection during drizzle and mist.
+    oval(graphics, 0xffd98f, x, y - 16, 28, 26, lampGlow);
+    if (atmosphere?.weather === 'drizzle' || atmosphere?.weather === 'misty') {
+      pixel(graphics, 0xe1af72, x - 12, y + 13, 10, 2, 0.28);
+      pixel(graphics, 0xf2d9ad, x + 4, y + 15, 8, 2, 0.22);
+    }
     rounded(graphics, 0x3e4d4d, x - 2, y - 8, 4, 24, 2);
     rounded(graphics, 0x8b9a87, x - 1, y - 7, 2, 19, 1);
     rounded(graphics, 0x4b4a4b, x - 8, y - 19, 16, 12, 4);

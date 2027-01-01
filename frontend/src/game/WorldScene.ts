@@ -13,7 +13,9 @@ import {
   getWorldTerrainElevationLevel,
   nexusGridToIso,
   nexusIsoDepth,
-  nexusIsoToGrid
+  nexusIsoToGrid,
+  getWorldProjectionMode,
+  NEXUS_2_5D_STYLE
 } from './nexus-city-projection';
 import {
   createWorld,
@@ -89,6 +91,15 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Keep the editor's observable projection contract in sync with its
+    // isometric renderer; PlayScene publishes the same contract on entry.
+    const projectionMode = getWorldProjectionMode('editor');
+    document.documentElement.dataset.worldProjectionMode = projectionMode;
+    document.documentElement.dataset.worldProjectionStyle = projectionMode === 'isometric'
+      ? NEXUS_2_5D_STYLE.id
+      : 'orthographic-editor';
+    document.documentElement.dataset.worldProjectionSurface = 'editor';
+
     this.worldBaseGraphics = this.add.graphics().setDepth(-3);
     this.tileGraphics = this.add.graphics().setDepth(-2);
     this.decorationLayer = this.add.container(0, 0).setDepth(0);

@@ -38,7 +38,7 @@ import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
-import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
+import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE, type CityFixtureType } from './world-art';
 import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
@@ -48,7 +48,8 @@ import { shouldSnapNexusRemoteMotion } from './nexus-city-remote-motion';
 import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
 import { getNexusCityLandscapeFixtures } from './nexus-city-landscape';
 import type { LobbyCityFixture } from './multiverse-lobby';
-import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y, NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y, NEXUS_CITY_NATIVE_CHARACTER_SCALE, NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { getNexusCityFixtureDisplayScale } from './nexus-city-fixture-scale';
 import { canTraverseNexusIsoSlope, drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoWorldBounds, getNexusCitySurfaceElevation, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
@@ -95,30 +96,14 @@ const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
 // Native voxel actors are authored at 28px tall; source rigs use their shared
-// 116px foot pivot. Both resolve to the same 96px gameplay display height.
-const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
-const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 8;
-const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
+// 116px foot pivot. Both resolve to the same 112px gameplay display height.
+const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_NATIVE_CHARACTER_SCALE;
+const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = NEXUS_CITY_ACTOR_NAME_LABEL_OFFSET_Y;
+const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = NEXUS_CITY_ACTOR_LIFE_BUBBLE_OFFSET_Y;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 
-function getNexusCityProceduralFixtureDisplayScale(type:string):number {
-  switch(type) {
-    case 'flower-bed': case 'shrub': case 'planter': case 'rock': case 'reeds':
-    case 'fern': case 'mushroom-cluster': case 'mossy-stone': case 'herb-patch':
-    case 'wildflower-island': case 'clover-patch': case 'berry-bush':
-    case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
-      return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
-    case 'residential-house':
-      return 0.72;
-    case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
-    case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
-    case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':
-    case 'bird-nest': case 'firefly-cluster': case 'festival-bunting': case 'harvest-crate':
-    case 'pumpkin-crate': case 'star-map-table': case 'snowman':
-      return NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
-    default:
-      return 1;
-  }
+function getNexusCityProceduralFixtureDisplayScale(type:CityFixtureType):number {
+  return getNexusCityFixtureDisplayScale(type);
 }
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -336,11 +321,10 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load only exact/review-cleared resident rigs in Nexus City. Their
-    // 128px source atlases are scaled to the same 64px foot-to-head height as
-    // the native 16x32 renderer at 2x. Unverified IDs stay on native fallback.
+    // Nexus City uses one native 2px-grid renderer for every resident. Source
+    // sheets stay available to the offline art-review/contact-sheet pipeline.
     this.pendingNpcCharacterIds = this.pendingNexusCityAssets
-      ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS]
+      ? []
       : [...new Set(decorations.flatMap((item) => {
           if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
           const id = item.type === 'npc' ? 'npc_mira' : item.type;
@@ -466,7 +450,7 @@ export class PlayScene extends Phaser.Scene {
     this.walkAnimationAccumulatorMs = 0;
     if (this.usesNexusIsoProjection()) {
       this.avatarShadowGraphics = this.add.graphics();
-      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
     }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
@@ -1220,9 +1204,12 @@ export class PlayScene extends Phaser.Scene {
       : this.currentAtmosphere.season==='spring' ? 'spring-petal'
         : this.currentAtmosphere.season==='summer' ? 'summer-mote'
           : this.currentAtmosphere.season==='autumn' ? 'autumn-leaf' : 'winter-snow';
+    // Cover all six districts and the central greenway instead of concentrating
+    // ambient particles in four distant corners. The points sit above planted
+    // public space, away from the principal spawn and indoor interaction layer.
     const anchors=effect==='winter-snow'
-      ? [{x:24,y:46},{x:72,y:88},{x:108,y:58}]
-      : [{x:12,y:36},{x:38,y:84},{x:84,y:48},{x:108,y:104}];
+      ? [{x:18,y:30},{x:60,y:18},{x:102,y:28},{x:20,y:62},{x:60,y:60},{x:101,y:63},{x:18,y:101},{x:60,y:105},{x:103,y:101}]
+      : [{x:16,y:30},{x:60,y:18},{x:103,y:28},{x:18,y:62},{x:60,y:60},{x:103,y:63},{x:18,y:102},{x:60,y:105},{x:103,y:101}];
     const alpha=this.currentAtmosphere.weather==='misty'?0.34
       :this.currentAtmosphere.weather==='drizzle'?0.46
         :this.currentAtmosphere.dayPart==='night'?0.62
@@ -2780,10 +2767,9 @@ export class PlayScene extends Phaser.Scene {
         }
         const fixtureTextureKey=getNexusCityFixtureTextureKey(fixture.id,fixture.type);
         if(fixtureTextureKey&&this.textures.exists(fixtureTextureKey)){
-          const spriteScale=fixture.type==='tree'?getNexusCityTreeFixtureDisplayScale(fixture.id)
-            :fixture.type==='bridge'||fixture.type==='waterfall'||fixture.type==='market-stall'||fixture.type==='flower-cart'
-              ?NEXUS_CITY_VISUAL_SCALE.fixtureLarge
-              :NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
+          const spriteScale=fixture.type==='tree'
+            ?getNexusCityTreeFixtureDisplayScale(fixture.id)
+            :getNexusCityFixtureDisplayScale(fixture.type);
           const image=this.add.image(point.x,point.y+31,fixtureTextureKey)
             .setOrigin(0.5,1)
             .setScale(spriteScale)
@@ -2819,7 +2805,7 @@ export class PlayScene extends Phaser.Scene {
             this.cityTreeCanopyGraphics.set(fixture.id,canopy);
           }else if(fixture.type!=='world-tree'){
             // Larger secondary props keep the fixed city dressing readable
-            // beside the unified 72px resident scale, without moving anchors.
+            // beside the unified 112px resident scale, without moving anchors.
             const fixtureScale=getNexusCityProceduralFixtureDisplayScale(fixture.type);
             if(fixtureScale!==1){
               graphic.setPosition(point.x*(1-fixtureScale),point.y*(1-fixtureScale))
@@ -3024,12 +3010,13 @@ export class PlayScene extends Phaser.Scene {
       const groundDepth = this.getWorldRenderDepth(logicalCenterX, logicalCenterY);
       const characterId = decoration.type === 'npc' ? 'npc_mira' : decoration.type;
       const character = getWorldCharacter(characterId);
-      const textureKey = getNpcCharacterArtTextureKey(characterId);
+      // All 80 Nexus residents use one native 2px-grid renderer. Imported sheets remain QA references until their full identity and animation mapping is cleared together.
+      const textureKey = this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId);
       let actorImage = this.npcActorImages.get(decoration.id);
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
         shadowGraphic = this.add.graphics();
-        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,24,8,0x263a35,0.34);
+        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
         this.npcShadowGraphics.set(decoration.id,shadowGraphic);
       }
 
@@ -3091,7 +3078,7 @@ export class PlayScene extends Phaser.Scene {
           emotionImage.setTexture(textureKey)
             .setFrame(authoredEmotionFrame)
             .setOrigin(0.5,0)
-            .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+            .setScale(this.getNpcActorEmotionDisplayScale())
             .setPosition(0,this.getNpcActorEmotionAnchorY())
             .setFlipX(npcArtFacesLeft(this.npcFacings.get(decoration.id) ?? 'down'))
             .setVisible(true);
@@ -3192,23 +3179,20 @@ export class PlayScene extends Phaser.Scene {
     const sourceRigCount=this.pendingNexusCityAssets?this.npcActorImages.size:0;
     const nativeRendererCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
     const nativeIdentityIds=new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
-    const playableSourceIds=new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS);
     const nativeIdentityCount=this.pendingNexusCityAssets
       ? [...this.npcDecorationsById.values()].filter((decoration)=>{
           const id=decoration.type==='npc'?'npc_mira':decoration.type;
-          return !playableSourceIds.has(id)&&nativeIdentityIds.has(id);
+          return nativeIdentityIds.has(id);
         }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
-    // Nexus City combines only exact/review-cleared source rigs with the native
-    // renderer. Both use a shared 64px foot-to-head display height; flagged and
-    // provisional mappings never become live assets automatically.
+    // Nexus City deliberately renders all residents through one native 2px-grid pipeline; imported sheets remain review references only.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'mixed-reviewed-source-rigs'
+      ? 'unified-native-pixel'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
@@ -3225,9 +3209,7 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
       : 'not-applicable';
-    document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
-      : 'not-applicable';
+    document.documentElement.dataset.npcSourceArtDisplayScale = 'not-applicable';
     document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
       : 'not-applicable';
@@ -3529,7 +3511,7 @@ export class PlayScene extends Phaser.Scene {
     image.setFrame(frame)
       .setOrigin(0.5,0)
       .setPosition(0,this.getNpcActorEmotionAnchorY()+bob)
-      .setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE)
+      .setScale(this.getNpcActorEmotionDisplayScale())
       .setFlipX(npcArtFacesLeft(facing))
       .setVisible(frontalAction||frontFacing);
   }
@@ -3733,15 +3715,15 @@ export class PlayScene extends Phaser.Scene {
     if(emotion==='neutral'){
       if(image?.scene)this.tweens.killTweensOf(image);
       this.renderNpcCharacter(npcId);
-      image?.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      image?.setAlpha(1).setScale(this.getNpcActorEmotionDisplayScale());
       return;
     }
     if(frame!==undefined&&image?.scene){
       this.tweens.killTweensOf(image);
       this.renderNpcCharacter(npcId);
-      image.setFrame(frame).setAlpha(0.62).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE*0.9);
+      image.setFrame(frame).setAlpha(0.62).setScale(this.getNpcActorEmotionDisplayScale()*0.9);
       this.tweens.add({
-        targets:image,alpha:1,scale:NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE,
+        targets:image,alpha:1,scale:this.getNpcActorEmotionDisplayScale(),
         duration:150,ease:'Quad.easeOut'
       });
     }else{
@@ -3759,7 +3741,7 @@ export class PlayScene extends Phaser.Scene {
       this.npcEmotionStates.set(npcId,routineEmotion);
       this.renderNpcCharacter(npcId);
       const face=this.npcEmotionImages.get(npcId);
-      if(face?.scene)face.setAlpha(1).setScale(NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE);
+      if(face?.scene)face.setAlpha(1).setScale(this.getNpcActorEmotionDisplayScale());
     });
     this.npcEmotionTimers.set(npcId,timer);
   }
@@ -3929,14 +3911,14 @@ export class PlayScene extends Phaser.Scene {
       actorImage.setFlipX(npcArtFacesLeft(facing)).setPosition(0, 0);
     } else {
       graphic.setVisible(true).clear();
-      drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 });
+      drawPixelCharacter(graphic, 0, 0, characterId, 1, facing, { action: 'walk', frame: 1 }, this.getNativeCharacterHorizontalOutputScale());
       let frame = 2;
       walkTimer = this.time.addEvent({
         delay: 100,
         repeat: 5,
         callback: () => {
           graphic.clear();
-          drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ });
+          drawPixelCharacter(graphic, 0, 0, characterId, frame, facing, { action: 'walk', frame: frame++ }, this.getNativeCharacterHorizontalOutputScale());
         }
       });
     }
@@ -4027,13 +4009,13 @@ export class PlayScene extends Phaser.Scene {
     if (!visual) {
       const graphic = this.add.graphics();
       const shadow = this.add.graphics();
-      drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
-      const label = this.add.text(0, -96, player.displayName, {
+      drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
+      const label = this.add.text(0, NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y, player.displayName, {
         fontFamily: 'monospace',
-        fontSize: '8px',
+        fontSize: '9px',
         color: '#f7f3ff',
         backgroundColor: '#17192b',
-        padding: { x: 3, y: 2 },
+        padding: { x: 4, y: 2 },
         align: 'center'
       }).setOrigin(0.5, 1);
       const container = this.add.container(centerX, centerY, [shadow, graphic, label]);
@@ -4063,7 +4045,7 @@ export class PlayScene extends Phaser.Scene {
     const resident = WORLD_CHARACTERS[hash % WORLD_CHARACTERS.length] ?? WORLD_CHARACTERS[0];
     visual.characterId = resident.id;
     visual.graphic.clear();
-    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+    drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing, {}, this.getNativeCharacterHorizontalOutputScale());
     visual.graphic.setScale(this.getNativeCharacterPixelScale());
     visual.container.setDepth(this.getWorldRenderDepth(logicalX, logicalY) + 2.5);
     visual.label.name = player.displayName.slice(0, 16);
@@ -4089,13 +4071,14 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       } else if (!moving && visual.walkFrame !== 0) {
         visual.walkFrame = 0;
         visual.graphic.clear();
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
-        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
-        visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+        drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing, {}, this.getNativeCharacterHorizontalOutputScale());
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       }
     }
   }
@@ -4141,13 +4124,13 @@ export class PlayScene extends Phaser.Scene {
         bodyBase: character.appearance.bodyBase,
         style: character.appearance.style,
         palette: character.appearance.palette
-      }, this.walkFrame, this.facing, pose);
+      }, this.walkFrame, this.facing, pose, this.getNativeCharacterHorizontalOutputScale());
       // The fine-voxel renderer outputs a 16×28 native sprite; 3× gives a
       // readable 48×84 foot-anchored player on both desktop and phone.
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = character.id;
     } else {
-      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose);
+      drawAstrixPlayerPixelCharacter(this.avatarGraphics, 0, 0, this.walkFrame, this.facing, pose, this.getNativeCharacterHorizontalOutputScale());
       this.avatarGraphics.setScale(this.getNativeCharacterPixelScale());
       document.documentElement.dataset.playerCharacterId = '';
     }

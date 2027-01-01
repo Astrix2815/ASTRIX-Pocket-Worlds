@@ -84,6 +84,11 @@ describe('Nexus City walkable building interiors',()=>{
     expect(layouts.every(Boolean)).toBe(true);
     expect(new Set(layouts.map(layout=>layout!.buildingId)).size).toBe(38);
     expect(new Set(layouts.map(layout=>layout!.title)).size).toBe(38);
+    for(const frontage of NEXUS_CITY_FRONTAGES){
+      const frontageLayout=getNexusInteriorLayout(frontage.id);
+      const canonicalLayout=getNexusInteriorLayout(frontage.buildingId);
+      expect(frontageLayout?.kind,frontage.id+' retains canonical room geometry').toBe(canonicalLayout?.kind);
+    }
     for(const layout of layouts){
       expect(layout!.spawn).toEqual({x:128,y:144});
       expect(reachable(layout!.buildingId,layout!.exit),layout!.buildingId+' exit').toBe(true);

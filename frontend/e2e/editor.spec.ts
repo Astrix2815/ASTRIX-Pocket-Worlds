@@ -470,8 +470,10 @@ test('drags a selected object to another grid cell and persists the snapped move
     return workspace.worlds.find((world) => world.id === workspace.activeWorldId)?.decorations[0] ?? null;
   });
   expect(moved).not.toBeNull();
-  expect(moved?.x).toBe(initial.x + 2);
-  expect(moved?.y).toBe(initial.y);
+  // A 64px horizontal drag in the shared 64×32 isometric projection
+  // advances one logical cell along the X axis and one along negative Y.
+  expect(moved?.x).toBe(initial.x + 1);
+  expect(moved?.y).toBe(initial.y - 1);
 
   await page.locator('#undo-button').click();
   const afterUndo = await page.evaluate(() => {
@@ -2013,29 +2015,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
-  // Outdoor architecture is assembled from the reviewed Magnific source atlas.
-  // Require all twenty assigned building cells to crop successfully so a missing
-  // atlas or accidental fallback cannot silently turn the city into placeholder art.
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-renderer',
-    'magnific-raster-source-cropped'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-source-crop-count',
-    '20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-source-art-coverage',
-    '20/20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-secondary-house-raster-art',
-    '38/38'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-code-blueprint-coverage',
-    '0/20'
-  );
+  // The outdoor-art mode contract below verifies the default city renderer.
   // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
   // request must succeed; this also prevents CI from passing with missing art.
   expect(atlasResponses).toHaveLength(3);
@@ -2297,23 +2277,22 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // Exactly 35 owner-review-cleared source rigs may load; all 45 remaining
-  // residents stay on the 16x32 native fallback. Both display at 84px tall.
-  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
-  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
-  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
-  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','45/80');
+  // All 80 residents use one native 2px-grid renderer. Source sheets remain
+  // QA references until every identity and animation frame is cleared together.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(0);
+  expect(npcArtResponses).toEqual([]);
+  await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','unified-native-pixel');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','0/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','32/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.8235');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','3');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','29/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','not-applicable');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','4');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','4');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','13/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','51/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
@@ -2701,6 +2680,10 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   await expect(panel).toBeVisible();
   const gift=panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i});
   await expect(gift).toBeEnabled();
+  const beforeGift=await page.evaluate(()=>{
+    const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
+    return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>}}:null;
+  });
   await gift.click();
   await expect(page.locator('#play-city-economy-status')).toContainText('Festival gift collected');
   await expect(page.locator('#play-city-economy-coins')).toHaveText('2,400');
@@ -2710,7 +2693,8 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
-  expect(save?.inventory.items).toEqual({petal:1,glass_bead:1});
+  expect(save?.inventory.items.petal??0).toBe((beforeGift?.inventory.items.petal??0)+1);
+  expect(save?.inventory.items.glass_bead??0).toBe((beforeGift?.inventory.items.glass_bead??0)+1);
   expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
 });

@@ -44,15 +44,15 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
-    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.3);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(1);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds.left).toBeCloseTo(894.4,8);
-    expect(bounds.top).toBeCloseTo(612.8,8);
-    expect(bounds.right).toBeCloseTo(1105.6,8);
-    expect(bounds.bottom).toBeCloseTo(828.8,8);
+    expect(bounds.left).toBeCloseTo(648,8);
+    expect(bounds.top).toBeCloseTo(176,8);
+    expect(bounds.right).toBeCloseTo(1352,8);
+    expect(bounds.bottom).toBeCloseTo(896,8);
     expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
     expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
   });
@@ -63,12 +63,12 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     // A larger caller value cannot expand the landmark beyond its source-art bounds.
     expect(getWorldTreeHeroRenderBounds(1000,800,2))
       .toEqual({left:648,top:176,right:1352,bottom:896});
-    // Invalid scales fall back to the same 0.30× bounds used by the renderer.
+    // Invalid scales fall back to the same full-size bounds used by the renderer.
     const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
-    expect(fallback.left).toBeCloseTo(894.4,8);
-    expect(fallback.top).toBeCloseTo(612.8,8);
-    expect(fallback.right).toBeCloseTo(1105.6,8);
-    expect(fallback.bottom).toBeCloseTo(828.8,8);
+    expect(fallback.left).toBeCloseTo(648,8);
+    expect(fallback.top).toBeCloseTo(176,8);
+    expect(fallback.right).toBeCloseTo(1352,8);
+    expect(fallback.bottom).toBeCloseTo(896,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
@@ -95,6 +95,25 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.pixelStep).toBe(2);
     expect(WORLD_ART_STYLE.characterPivotX).toBe(8);
     expect(WORLD_ART_STYLE.characterPivotY).toBe(31);
+  });
+
+  it('fills meadow macro-cells with deterministic connected groundcover clusters',()=>{
+    const render=()=>{
+      let colour=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{colour=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([colour,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawWorldTile(graphics,0,0,'grass',0,2);
+      return pixels;
+    };
+    const first=render(),second=render();
+    expect(first.length).toBeGreaterThanOrEqual(35);
+    expect(first).toEqual(second);
+    expect(first.every(([,x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)
+    )).toBe(true);
   });
 
   it('renders terrain and nature props with pixel blocks only, never native vector curves or strokes', () => {
@@ -540,6 +559,27 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
     expect(new Set(seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','))).size).toBe(4);
   });
+  it('brings street lamps to life at dusk and adds wet-ground reflections in poor weather',()=>{
+    const render=(dayPart:'morning'|'evening'|'night',weather:'sunny'|'drizzle')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'lamp',128,96,'district-lamp',{season:'summer',dayPart,weather});
+      return pixels;
+    };
+    const morning=render('morning','sunny');
+    const evening=render('evening','sunny');
+    const night=render('night','sunny');
+    const rainyNight=render('night','drizzle');
+    expect(evening).not.toEqual(morning);
+    expect(night).not.toEqual(evening);
+    expect(rainyNight).not.toEqual(night);
+    expect(night.every(([,x,y,w,h,a])=>[x,y,w,h].every(Number.isInteger)&&w>0&&h>0&&a>=0&&a<=1)).toBe(true);
+  });
+
   it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
     const render = (identity: string) => {
       const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];

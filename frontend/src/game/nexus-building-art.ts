@@ -730,6 +730,90 @@ export function drawNexusBuilding(
   const palette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
   const painter = createPainter(graphics, Math.round(centerX), Math.round(centerY), blueprint.footprint);
   drawFamily(painter, palette, blueprint.family, atmosphere);
+  drawNexusBuildingStreetFinish(painter, palette, blueprint.family, atmosphere);
+}
+
+/**
+ * Shared street-level finish for the complete twenty-building set.
+ * It adds readable foundations, threshold stones and district-specific
+ * frontage details without changing any footprint, door anchor or silhouette.
+ */
+function drawNexusBuildingStreetFinish(
+  p: Painter,
+  c: Palette,
+  family: string,
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
+): void {
+  // A consistent two-pixel foundation course ties all architecture to the
+  // same isometric ground plane while leaving each authored facade unique.
+  p.line(c.stoneDark, 2, -48, 27, 48, 27, 0.84);
+  for (let index = 0; index < 8; index += 1) {
+    const x = -42 + index * 12;
+    p.round(index % 2 ? c.stoneLight : c.stone, x, 25, 8, 4, 1, 0.88);
+    p.rect(c.stoneDark, x + 2, 29, 4, 2, 0.58);
+  }
+  // A small raised doorstep and two paving joints give every entrance a
+  // visible ground contact instead of a floating facade on the grass.
+  p.round(c.stoneDark, -13, 30, 26, 7, 2, 0.9);
+  p.round(c.stoneLight, -11, 28, 22, 5, 2, 0.94);
+  p.line(c.stone, 1.2, -7, 34, 7, 34, 0.86);
+
+  // The time-of-day pass makes occupied buildings feel warm after sunset.
+  // Glow is deliberately restrained and uses the same pixel-grid painter.
+  const glow = atmosphere?.dayPart === 'night' ? 0.96
+    : atmosphere?.dayPart === 'evening' ? 0.72
+      : atmosphere?.dayPart === 'dawn' ? 0.32 : 0;
+  if (glow > 0) {
+    p.oval(c.warm, -43, -11, 22, 18, 0.12 * glow);
+    p.oval(c.warm, 43, -11, 22, 18, 0.12 * glow);
+    p.round(c.warm, -44, -15, 8, 10, 1, 0.78 * glow);
+    p.round(c.warm, 36, -15, 8, 10, 1, 0.78 * glow);
+    p.line(c.glassLight, 1, -42, -14, -42, -8, 0.9 * glow);
+    p.line(c.glassLight, 1, 38, -14, 38, -8, 0.9 * glow);
+  }
+
+  // Each district family gets its own small, unmistakable street signature.
+  if (family === 'market-hall' || family === 'clockwork-workshop' || family === 'village-bakery' || family === 'guildhall') {
+    p.round(c.timberDark, 50, -26, 13, 15, 2, 0.96);
+    p.round(c.accent, 52, -24, 9, 10, 2, 0.94);
+    p.rect(c.warm, 55, -21, 3, 4, 0.98);
+    p.line(c.metal, 1.5, 56, -11, 56, -5, 0.9);
+  } else if (family === 'astral-dome' || family === 'meridian-clocktower' || family === 'moon-archive' || family === 'creator-gallery') {
+    p.oval(c.metal, 49, -29, 15, 15, 0.9);
+    p.oval(c.accent, 49, -29, 9, 9, 0.94);
+    p.rect(c.glassLight, 48, -34, 2, 12, 0.92);
+    p.rect(c.warm, 43, -30, 12, 2, 0.9);
+  } else if (family === 'willowbank-inn' || family === 'riverside-cottage' || family === 'harbour-boathouse' || family === 'willow-cottage' || family === 'canal-corner-house') {
+    p.round(c.water, -57, 20, 14, 5, 2, 0.82);
+    p.line(c.glassLight, 1.2, -55, 19, -45, 19, 0.9);
+    p.round(c.timber, 47, 20, 12, 5, 1, 0.9);
+    p.rect(c.metal, 50, 17, 2, 4, 0.9);
+  } else if (family === 'pinecrest-aframe' || family === 'herbalist-cabin' || family === 'whisperwood-cottage') {
+    for (let index = 0; index < 3; index += 1) {
+      const x = 47 + index * 5;
+      p.line(c.moss, 1.4, x, 18, x - 2, 7 - index, 0.92);
+      p.oval(index === 1 ? c.accent : c.moss, x - 2, 7 - index, 5, 4, 0.94);
+    }
+    p.round(c.stoneDark, -58, 19, 12, 7, 2, 0.9);
+    p.oval(c.moss, -52, 14, 12, 9, 0.94);
+  } else {
+    // Meadow homes and the conservatories receive low flower boxes and
+    // warm stepping-stone accents, not another repeated roof silhouette.
+    p.round(c.stoneDark, -57, 18, 13, 7, 2, 0.9);
+    p.round(c.stoneLight, -55, 16, 10, 4, 1, 0.94);
+    p.oval(c.moss, -52, 11, 9, 8, 0.94);
+    p.rect(c.accent, -54, 7, 3, 4, 0.92);
+    p.round(c.stoneDark, 45, 18, 13, 7, 2, 0.9);
+    p.round(c.stoneLight, 47, 16, 10, 4, 1, 0.94);
+    p.oval(c.moss, 50, 11, 9, 8, 0.94);
+    p.rect(c.accent, 51, 7, 3, 4, 0.92);
+  }
+
+  if (atmosphere?.weather === 'drizzle' || atmosphere?.weather === 'misty') {
+    p.line(c.glassLight, 1, -31, -34, -17, -36, 0.34);
+    p.line(c.glassLight, 1, 13, -39, 28, -37, 0.28);
+    p.line(c.water, 1, -38, 33, -24, 33, 0.42);
+  }
 }
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {

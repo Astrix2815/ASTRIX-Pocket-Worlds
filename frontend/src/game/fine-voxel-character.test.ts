@@ -249,8 +249,13 @@ describe('Nexus native reference-guided pixel character designs', () => {
       expect(getFineVoxelCharacterStyleIndices(character.id))
         .toEqual(getFineVoxelCharacterStyleIndices(character.id));
     }
-    expect(new Set(WORLD_CHARACTERS.map(character =>
+    const styleSignatures = WORLD_CHARACTERS.map(character =>
       JSON.stringify(getFineVoxelCharacterStyleIndices(character.id))
-    )).size).toBeGreaterThan(20);
+    );
+    // Every one of the 80 canonical residents must have a distinct native
+    // silhouette recipe; palette changes alone are not enough to count as
+    // a unique character design.
+    expect(new Set(styleSignatures).size).toBe(WORLD_CHARACTERS.length);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
   });
 });
