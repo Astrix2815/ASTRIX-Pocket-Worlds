@@ -14,9 +14,8 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('keeps every terrain transition inside the 32-colour palette and 2px pixel grid',()=>{
     const colors=new Set<number>();
     const rectangles:Array<[number,number,number,number]>=[];
-    let activeColor=0;
     const graphics={
-      fillStyle:(color:number)=>{activeColor=color;colors.add(color);},
+      fillStyle:(color:number)=>{colors.add(color);},
       fillRect:(x:number,y:number,width:number,height:number)=>{
         rectangles.push([x,y,width,height]);
       }
