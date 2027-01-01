@@ -3235,6 +3235,9 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcNativeFallbackDisplayScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
       : 'not-applicable';
+    document.documentElement.dataset.nexusCityActorHeightPx = this.pendingNexusCityAssets
+      ? String(NEXUS_CITY_VISUAL_SCALE.actorHeightPx)
+      : 'not-applicable';
     document.documentElement.dataset.npcReferenceProfileState = this.pendingNexusCityAssets
       ? NEXUS_REFERENCE_GUIDED_CHARACTER_IDS.length + '/80'
       : 'not-applicable';
