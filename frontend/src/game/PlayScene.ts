@@ -57,6 +57,7 @@ import { MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, NEXUS_CITY_SPAWN, createMulti
 import { NEXUS_CITY_ATLAS_SOURCES, getNexusCityDecorationTextureKey, getNexusCityFixtureTextureKey, getNexusCityInteriorTextureKey, getNexusCityTreeFixtureDisplayScale, registerNexusCityArtTextures } from './nexus-building-sprites';
 import { canDrawNexusCitySplineOnSurface, NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { getNpcCharacterArtCoverage, getNpcCharacterArtFrameIndex, getNpcCharacterArtMotionFrameIndex, getNpcCharacterArtRenderScale, NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE, getNpcCharacterArtSources, getNpcCharacterArtTextureKey, getNpcCharacterRoutineEmotion, getNpcCharacterRapportEmotion, getNpcCharacterAuthoredEmotionFrameIndex, npcCharacterArtFacesLeft, registerNpcCharacterArtTextures, getNpcCharacterArtEmotionAnchorY, NPC_CHARACTER_ART_DISPLAY_SCALE, NPC_CHARACTER_ART_EMOTION_DISPLAY_SCALE, NPC_CHARACTER_ART_FOOT_PIVOT, NPC_CHARACTER_ART_RIG_SIZE, NPC_CHARACTER_ART_FRAME, type NpcCharacterEmotion, type NpcCharacterAction } from './npc-character-art';
+import { getNexusCityNpcQualityReport } from './nexus-city-npc-quality';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -3266,6 +3267,16 @@ export class PlayScene extends Phaser.Scene {
     document.documentElement.dataset.npcProvisionalSourceMappingState = this.pendingNexusCityAssets
       ? NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS.length + '/80'
       : 'not-applicable';
+    if (this.pendingNexusCityAssets && !document.documentElement.dataset.nexusCityNpcQualityResidents) {
+      const quality = getNexusCityNpcQualityReport();
+      document.documentElement.dataset.nexusCityNpcQualityResidents = String(quality.residentCount);
+      document.documentElement.dataset.nexusCityNpcQualityDistricts = String(quality.districtCount);
+      document.documentElement.dataset.nexusCityNpcQualitySchedules = String(quality.residentsWithScheduleCoverage) + '/80';
+      document.documentElement.dataset.nexusCityNpcQualityBirthdays = String(quality.residentsWithBirthdays) + '/80';
+      document.documentElement.dataset.nexusCityNpcQualitySourceRigs = String(quality.reviewedSourceRigs);
+      document.documentElement.dataset.nexusCityNpcQualityNativeFallbacks = String(quality.nativeIdentityFallbacks);
+      document.documentElement.dataset.nexusCityNpcQualityBlockedArt = String(quality.blockedArtIdentities);
+    }
     document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);
     this.updateNpcNameLabels();
   }
@@ -4457,6 +4468,13 @@ export class PlayScene extends Phaser.Scene {
       this.textures.remove(this.avatarTextureKey);
     }
     delete document.documentElement.dataset.npcArtState;
+    delete document.documentElement.dataset.nexusCityNpcQualityResidents;
+    delete document.documentElement.dataset.nexusCityNpcQualityDistricts;
+    delete document.documentElement.dataset.nexusCityNpcQualitySchedules;
+    delete document.documentElement.dataset.nexusCityNpcQualityBirthdays;
+    delete document.documentElement.dataset.nexusCityNpcQualitySourceRigs;
+    delete document.documentElement.dataset.nexusCityNpcQualityNativeFallbacks;
+    delete document.documentElement.dataset.nexusCityNpcQualityBlockedArt;
     delete document.documentElement.dataset.npcReferenceProfileState;
     delete document.documentElement.dataset.npcNativeIdentityRedrawState;
     delete document.documentElement.dataset.npcVerifiedReferenceSourceState;

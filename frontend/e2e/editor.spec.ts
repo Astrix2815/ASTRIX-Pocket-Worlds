@@ -2042,6 +2042,11 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-art-coverage','20/20');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-interior-renderer','20-unique-2px-pixel-rooms');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-outdoor-art-mode','raster-buildings-code-drawn-terrain');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-npc-quality-residents','80');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-npc-quality-districts','6');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-npc-quality-schedules','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-npc-quality-birthdays','80/80');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-npc-quality-blocked-art','0');
   // NPC source-rig and native-fallback coverage is asserted after the city interactions below.
   if(testInfo.project.name==='desktop-chromium'){
     // Audit the 80 source sheets already compiled by build-npc-sprites.mjs.
