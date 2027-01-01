@@ -215,5 +215,26 @@ export function getNexusCityLandscapeFixtures(
       if(trees>0)groveIndex++;
     }
   }
+  // District streetscape kits add the small civic details that make the
+  // neighborhoods feel inhabited at normal gameplay zoom. These are authored
+  // placements (not random scatter), remain visual-only, and are clipped by
+  // the live walkability grid so doorways, roads, water and saved anchors stay safe.
+  const streetscape: Readonly<Record<NexusCityDistrictId, readonly (readonly [number,number,string])[]>> = {
+    residential:[[9,34,'bench'],[28,34,'planter'],[6,47,'flower-cart'],[33,52,'lamp'],[12,76,'notice-board'],[29,76,'bench'],[6,40,'banner'],[34,58,'planter']],
+    commercial:[[44,6,'market-stall'],[58,6,'cafe-table'],[72,6,'market-stall'],[46,39,'notice-board'],[62,39,'flower-cart'],[77,31,'lamp'],[42,28,'banner'],[76,12,'planter']],
+    creative:[[86,43,'sign'],[112,43,'banner'],[86,78,'bench'],[113,78,'lamp'],[89,33,'planter'],[110,33,'notice-board'],[88,58,'flower-cart'],[114,58,'lamp']],
+    nature:[[87,84,'bench'],[111,84,'sign'],[86,108,'planter'],[112,108,'lamp'],[88,116,'flower-cart'],[110,116,'bench'],[84,94,'banner'],[115,96,'planter']],
+    community:[[7,86,'bench'],[34,86,'lamp'],[8,112,'flower-cart'],[34,112,'notice-board'],[39,98,'planter'],[43,116,'bench'],[7,98,'banner'],[36,104,'lamp']],
+    heartroot:[[44,55,'bench'],[76,55,'lamp'],[44,65,'planter'],[76,65,'sign'],[52,76,'flower-cart'],[68,76,'notice-board'],[47,47,'banner'],[73,73,'bench']]
+  };
+  for (const district of Object.keys(streetscape) as NexusCityDistrictId[]) {
+    const authored=streetscape[district];
+    for (let index=0;index<authored.length;index++) {
+      const [x,y,type]=authored[index]!;
+      if (getNexusCityDistrict(x,y)!==district || !isClearGrass(x,y,0)) continue;
+      result.push({id:'city-streetscape-'+district+'-'+index+'-'+type,type,x,y});
+      occupied.push({x,y});
+    }
+  }
   return result;
 }
