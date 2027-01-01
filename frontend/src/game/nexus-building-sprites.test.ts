@@ -169,7 +169,7 @@ describe('Nexus City source-art integration',()=>{
       'city-building-garden-house-19':'nexus-city-interior-city-building-garden-house-19',
       'city-building-cottage-20':'nexus-city-interior-city-building-cottage-20'
     };
-    expect(Object.keys(expected)).toHaveLength(16);
+    expect(Object.keys(expected)).toHaveLength(20);
     expect(new Set(Object.values(expected)).size).toBe(20);
     for(const [id,key] of Object.entries(expected))expect(getNexusCityInteriorTextureKey(id)).toBe(key);
     expect(getNexusCityInteriorArtCoverage()).toEqual({buildings:20,uniqueRoomPlates:20,unassigned:0});
