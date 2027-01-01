@@ -28,14 +28,39 @@ import {
   getNexusIsoChunkBounds,
   getNexusIsoWorldBounds,
   nexusGridToIso,
+  nexusIsoToGrid,
   nexusIsoDepth,
   nexusWorldToIso
 } from './nexus-city-projection';
 
 describe('Nexus City soft-isometric projection', () => {
-  it('uses 2.5D for every playable world while keeping the precision editor orthographic',()=>{
+  it('uses the same 2.5D projection in gameplay and the world editor',()=>{
     expect(getWorldProjectionMode('play')).toBe('isometric');
-    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+    expect(getWorldProjectionMode('editor')).toBe('isometric');
+  });
+
+  it('round-trips logical cells through the 64×32 projection at larger map dimensions',()=>{
+    for(const height of [20,64,120,160,240]){
+      for(const point of [{x:0.5,y:0.5},{x:12.25,y:38.75},{x:height-0.5,y:height-0.5}]){
+        const projected=nexusGridToIso(point.x,point.y,0,height);
+        const restored=nexusIsoToGrid(projected.x,projected.y,height,0);
+        expect(restored.x).toBeCloseTo(point.x,6);
+        expect(restored.y).toBeCloseTo(point.y,6);
+      }
+    }
+  });
+
+  it('projects coordinates beyond the original 120×120 boundary without clamping',()=>{
+    const tiles=Array.from({length:160},()=>Array.from({length:180},()=>'grass' as const));
+    const projected=nexusWorldToIso(179.5*32,159.5*32,tiles,160);
+    expect(projected).toEqual(nexusGridToIso(179.5,159.5,0,160));
+  });
+
+  it('keeps deterministic ground dressing available beyond the original 120-cell boundary',()=>{
+    expect(getNexusIsoGrassGroundDetail(139,120)).toBe('meadow-tuft');
+    expect(getNexusIsoWaterDetail(121,120)).toBe('lily-pad');
+    expect(getNexusIsoGrassGroundDetail(-1,141)).toBeUndefined();
+    expect(getNexusIsoWaterDetail(140,-1)).toBeUndefined();
   });
 
   it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
@@ -112,7 +137,7 @@ describe('Nexus City soft-isometric projection', () => {
     for(const worldId of universes){
       expect(getWorldProjectionMode('play'),worldId).toBe('isometric');
     }
-    expect(getWorldProjectionMode('editor')).toBe('orthographic');
+    expect(getWorldProjectionMode('editor')).toBe('isometric');
     expect(NEXUS_2_5D_STYLE.tileWidth/NEXUS_2_5D_STYLE.tileHeight).toBe(2);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
   });

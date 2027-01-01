@@ -20,9 +20,9 @@ export const NEXUS_2_5D_STYLE = Object.freeze({
 
 export type WorldProjectionMode = 'isometric' | 'orthographic';
 
-/** Playable worlds share the 2.5D camera; the precision editor keeps its flat authoring grid. */
-export function getWorldProjectionMode(surface: 'play' | 'editor'): WorldProjectionMode {
-  return surface === 'play' ? 'isometric' : 'orthographic';
+/** Gameplay and world editing share one 2.5D display projection; saved cells remain orthographic logical coordinates. */
+export function getWorldProjectionMode(_surface: 'play' | 'editor'): WorldProjectionMode {
+  return 'isometric';
 }
 
 export interface NexusIsoPoint { x: number; y: number; }
@@ -183,14 +183,31 @@ export function nexusWorldToIso(
   tiles?: readonly (readonly TileType[])[],
   mapHeight = 120
 ): NexusIsoPoint {
-  const cellX = Math.max(0, Math.min(119, Math.floor(worldX / 32)));
-  const cellY = Math.max(0, Math.min(119, Math.floor(worldY / 32)));
+  const mapHeightCells = Math.max(1, tiles?.length ?? mapHeight);
+  const mapWidthCells = Math.max(1, tiles?.[0]?.length ?? mapHeight);
+  const cellX = Math.max(0, Math.min(mapWidthCells - 1, Math.floor(worldX / 32)));
+  const cellY = Math.max(0, Math.min(mapHeightCells - 1, Math.floor(worldY / 32)));
   return nexusGridToIso(
     worldX / 32,
     worldY / 32,
     getNexusCitySurfaceElevation(worldX / 32, worldY / 32, tiles?.[cellY]?.[cellX]),
-    mapHeight
+    mapHeightCells
   );
+}
+
+/** Inverse of nexusGridToIso for editor hit-testing; elevation is supplied by the caller. */
+export function nexusIsoToGrid(
+  screenX: number,
+  screenY: number,
+  mapHeight = 120,
+  elevationLevel = 0
+): NexusIsoPoint {
+  const projectedX = (screenX - mapHeight * HALF_W) / HALF_W;
+  const projectedY = (screenY + elevationLevel * NEXUS_2_5D_STYLE.elevationStepPx) / HALF_H;
+  return {
+    x: (projectedX + projectedY) / 2,
+    y: (projectedY - projectedX) / 2
+  };
 }
 
 /** Painter order follows the ground-plane diagonal, not sprite top Y. */
@@ -365,7 +382,7 @@ export function getNexusIsoGrassGroundDetail(
   cellX:number,
   cellY:number
 ):NexusIsoGrassGroundDetail|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0)return undefined;
   // 8×8 macro-cells create connected beds instead of independent scattered pixels.
   const blockX=Math.floor(cellX/8),blockY=Math.floor(cellY/8);
   const patchSeed=hashCell(blockX,blockY);
@@ -464,7 +481,7 @@ export type NexusIsoWaterDetail = 'lily-pad' | 'small-fish';
 
 /** Stable low-density life motifs for existing water cells only. */
 export function getNexusIsoWaterDetail(cellX:number,cellY:number):NexusIsoWaterDetail|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0)return undefined;
   const seed=hashCell(cellX,cellY);
   if((seed&63)===0x2b)return 'small-fish';
   if((seed&31)===0x13)return 'lily-pad';
@@ -649,10 +666,13 @@ export function drawNexusIsoTileTop(
   cityStyle=true
 ): void {
   const seed = hashCell(cellX, cellY);
-  const elevation = getNexusCitySurfaceElevation(cellX + 0.5, cellY + 0.5, tile);
+  const surfaceElevation = (x:number,y:number):number => cityStyle
+    ? getNexusCitySurfaceElevation(x,y,tile)
+    : getWorldTerrainElevationLevel(x,y,tile,false);
+  const elevation = surfaceElevation(cellX + 0.5, cellY + 0.5);
   const corner = (dx: number, dy: number, px: number, py: number): NexusIsoPoint => ({
     x: centerX + px,
-    y: centerY + py + snap((elevation - getNexusCitySurfaceElevation(cellX + dx, cellY + dy, tile)) * NEXUS_2_5D_STYLE.elevationStepPx)
+    y: centerY + py + snap((elevation - surfaceElevation(cellX + dx, cellY + dy)) * NEXUS_2_5D_STYLE.elevationStepPx)
   });
   const points = cityStyle ? [
     corner(0, 0, 0, -HALF_H), corner(1, 0, HALF_W, 0),
