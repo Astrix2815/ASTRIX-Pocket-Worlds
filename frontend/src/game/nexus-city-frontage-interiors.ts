@@ -8,6 +8,11 @@ type FrontageTheme = {
 };
 
 const THEMES: readonly { match: readonly string[]; theme: FrontageTheme }[] = [
+  { match: ['pine trail cabin'], theme: { kind:'forest-cabin', title:'Pine trail room', fixtures:[
+    {id:'resting-nook',label:'Resting nook',message:'A quiet bed sits beneath the pine rafters.',x:80,y:128},
+    {id:'trail-map',label:'Trail map',message:'A hand-drawn map marks the winding woodland paths.',x:128,y:112},
+    {id:'hearth',label:'Cabin hearth',message:'A small hearth keeps the cabin warm after a long walk.',x:176,y:128}
+  ]}},
   { match: ['harbour guest house','boathouse'], theme: { kind:'boathouse', title:'Harbour room', fixtures:[
     {id:'mooring-map',label:'Mooring map',message:'A hand-marked harbour chart shows the safest places to tie up.',x:80,y:128},
     {id:'boat-repair',label:'Boat repair bench',message:'Ropes, pegs and small tools are ready for a careful repair.',x:128,y:112},
