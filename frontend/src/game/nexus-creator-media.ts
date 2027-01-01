@@ -46,3 +46,79 @@ export async function deleteNexusCreatorMediaBlob(photoId:string):Promise<void>{
     transaction.onabort=()=>reject(transaction.error??new Error('Photo deletion was cancelled.'));
   });
 }
+
+
+/** Record a short, silent clip from the live Phaser canvas; media stays on this device. */
+export const NEXUS_CREATOR_CLIP_DURATION_MS = 8_000;
+export async function recordNexusCreatorCanvasClip(
+  durationMs = NEXUS_CREATOR_CLIP_DURATION_MS
+): Promise<Blob> {
+  if (!Number.isInteger(durationMs) || durationMs < 5_000 || durationMs > 15_000) {
+    throw new RangeError('Creator clips must be between five and fifteen seconds.');
+  }
+  const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas canvas');
+  if (!canvas || canvas.width < 1 || canvas.height < 1) {
+    throw new Error('The game canvas is not ready. Return to the world and try again.');
+  }
+  if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+    throw new Error('This browser does not support local canvas video recording.');
+  }
+  const stream = canvas.captureStream(24);
+  const mimeType = [
+    'video/webm;codecs=vp9',
+    'video/webm;codecs=vp8',
+    'video/webm'
+  ].find((candidate) => MediaRecorder.isTypeSupported(candidate));
+  let recorder: MediaRecorder;
+  try {
+    recorder = new MediaRecorder(stream, {
+      ...(mimeType ? { mimeType } : {}),
+      videoBitsPerSecond: 1_000_000
+    });
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop());
+    throw new Error(error instanceof Error ? error.message : 'Could not start video recording.');
+  }
+  return await new Promise<Blob>((resolve, reject) => {
+    const chunks: BlobPart[] = [];
+    let totalBytes = 0;
+    let settled = false;
+    const finish = (error?: Error, blob?: Blob): void => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      stream.getTracks().forEach((track) => track.stop());
+      if (error) reject(error);
+      else if (blob) resolve(blob);
+      else reject(new Error('The video recording did not produce a file.'));
+    };
+    const timer = window.setTimeout(() => {
+      if (recorder.state !== 'inactive') recorder.stop();
+    }, durationMs);
+    recorder.ondataavailable = (event: BlobEvent) => {
+      if (!event.data.size) return;
+      totalBytes += event.data.size;
+      if (totalBytes > 12 * 1024 * 1024) {
+        if (recorder.state !== 'inactive') recorder.stop();
+        finish(new Error('This clip is too large to store on this device. Try a shorter recording.'));
+        return;
+      }
+      chunks.push(event.data);
+    };
+    recorder.onerror = () => finish(new Error('The browser could not finish the video recording.'));
+    recorder.onstop = () => {
+      if (settled) return;
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+      if (blob.size < 1024) {
+        finish(new Error('The clip is empty. Return to the world and try recording again.'));
+        return;
+      }
+      finish(undefined, blob);
+    };
+    try {
+      recorder.start(250);
+    } catch (error) {
+      finish(error instanceof Error ? error : new Error('Could not start video recording.'));
+    }
+  });
+}
