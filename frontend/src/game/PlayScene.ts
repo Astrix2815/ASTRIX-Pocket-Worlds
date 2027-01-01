@@ -25,7 +25,7 @@ import {
 } from '../core/player-profile';
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
 import { createDefaultWorldClock, getWorldClockDate, getWorldClockTownDate, getWorldClockMinuteOfDay, setWorldClockPaused, sleepUntilNextTownMorning, tickWorldClock, WORLD_CLOCK_SERVER_HEARTBEAT_INTERVAL_MS, shouldCheckpointWorldClock, type WorldClockState } from '../core/world-clock';
-import { enqueueWorldClockSyncAction, takeNextWorldClockSyncAction, type QueuedWorldClockSyncAction, type WorldClockSyncAction } from './world-clock-sync-queue';
+import { enqueueWorldClockSyncAction, mergeAuthoritativeWorldClock, takeNextWorldClockSyncAction, type QueuedWorldClockSyncAction, type WorldClockSyncAction } from './world-clock-sync-queue';
 import { backupPlayerSaveBeforeCloudReplace } from '../storage/player-save-backup';
 import { syncFriendshipBond } from './friend-adventures';
 import { serializeInventoryState } from './inventory';
@@ -614,7 +614,8 @@ export class PlayScene extends Phaser.Scene {
 
       const synced = await client.syncWorldClock<PlayerSaveDocument>(remote.version, action);
       const nextSave = parsePlayerSave(JSON.stringify(synced.save));
-      writePlayerSave(window.localStorage, nextSave);
+      const localSave = readPlayerSave(window.localStorage);
+      writePlayerSave(window.localStorage, mergeAuthoritativeWorldClock(localSave, nextSave.worldClock));
       this.worldClock = nextSave.worldClock;
       this.worldClockUncheckpointedMs = 0;
       if (!this.isShuttingDown) {
