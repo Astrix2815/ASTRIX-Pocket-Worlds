@@ -2,6 +2,7 @@ import { getNexusBuildingGridOrigin } from './nexus-building-art';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_BUILDING_BLUEPRINTS,
+  NEXUS_BUILDING_SIGN_LABELS,
   drawNexusBuilding,
   getNexusBuildingBlueprint
 } from './nexus-building-art';
@@ -52,6 +53,16 @@ function createGraphicsRecorder() {
 }
 
 describe('Nexus City authored architecture', () => {
+  it('renders exact two-pixel storefront lettering instead of generated sign text',()=>{
+    expect(NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-05']).toEqual(['MARKET HALL']);
+    expect(NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-06']).toEqual(['CLOCKWORK','WORKSHOP']);
+    expect(NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-07']).toEqual(['VILLAGE','BAKERY']);
+    for(const id of Object.keys(NEXUS_BUILDING_SIGN_LABELS)){
+      const {graphics,calls}=createGraphicsRecorder();
+      drawNexusBuilding(graphics,320,320,id);
+      expect(calls.filter(call=>call.kind==='rect').length).toBeGreaterThan(190);
+    }
+  });
   it('defines all twenty static city buildings as unique, stable blueprints', () => {
     expect(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.id)).toEqual(EXPECTED_IDS);
     expect(new Set(NEXUS_BUILDING_BLUEPRINTS.map((item) => item.name)).size).toBe(20);
