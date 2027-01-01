@@ -106,5 +106,47 @@ export function getNexusCityLandscapeFixtures(
       occupied.push({x,y});
     }
   }
+  // Guarantee that every district receives visible public greenery even when
+  // later street/building edits consume one of the hand-authored planting beds.
+  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+    if(result.some(item=>getNexusCityDistrict(item.x,item.y)===district&&item.id.startsWith('city-greenway-')))continue;
+    let placed=false;
+    for(let y=4;y<world.height-4&&!placed;y++)for(let x=4;x<world.width-4&&!placed;x++){
+      if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+      const choices=PLANTS[district];
+      const type=choices[result.length%choices.length]!;
+      result.push({id:'city-greenway-fallback-'+district,type,x,y});
+      occupied.push({x,y});
+      placed=true;
+    }
+  }
+  // Apply the same safety net to public groves: one small grove per district
+  // is guaranteed without placing trees on roads, water, plots or doorsteps.
+  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+    if(result.some(item=>item.type==='tree'&&getNexusCityDistrict(item.x,item.y)===district))continue;
+    let groveIndex=0;
+    for(let y=4;y<world.height-4&&groveIndex<1;y++)for(let x=4;x<world.width-4&&groveIndex<1;x++){
+      if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,1))continue;
+      let trees=0;
+      for(const [dx,dy] of groveOffsets){
+        if(trees>=3)break;
+        const tx=x+dx,ty=y+dy;
+        if(!isClearGrass(tx,ty,1))continue;
+        result.push({id:'city-grove-fallback-'+district+'-tree-'+trees,type:'tree',x:tx,y:ty});
+        occupied.push({x:tx,y:ty});
+        trees++;
+      }
+      if(trees>0){
+        for(const [dx,dy] of groveOffsets){
+          const bx=x+dx,by=y+dy;
+          if(!isClearGrass(bx,by,0))continue;
+          result.push({id:'city-grove-fallback-'+district+'-bench',type:'bench',x:bx,y:by});
+          occupied.push({x:bx,y:by});
+          break;
+        }
+      }
+      if(trees>0)groveIndex++;
+    }
+  }
   return result;
 }
