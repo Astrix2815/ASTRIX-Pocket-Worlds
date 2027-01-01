@@ -1055,7 +1055,7 @@ export class PocketWorldRoom {
     sendJson(socket, { type: "error", code: "UNKNOWN_MESSAGE", message: "Unsupported signaling message." });
   }
 
-  async removeConnection(socket, meta, preserveCoopHostForReconnect = false) {
+  async removeConnection(socket, meta, preserveCoopParticipantsForReconnect = false) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
       this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
@@ -1070,12 +1070,12 @@ export class PocketWorldRoom {
         (peer) => peer.meta.publicAccountId === meta.publicAccountId
       );
       if (!stillConnected) {
-        const session = await this.state.storage.get(COOP_SESSION_KEY);
-        const isHost = session?.hostAccountId === meta.publicAccountId;
-        // Preserve a disconnected host's active session for a fresh socket to
-        // rejoin after a transient network loss or Durable Object restart.
-        // An explicit Lobby leave still removes/cancels the host immediately.
-        if (!(preserveCoopHostForReconnect && isHost)) {
+        // A socket close/error is not an explicit co-op leave. Preserve every
+        // participant's account-bound readiness and contributions so a guest
+        // can rejoin the same active session after a transient network loss or
+        // Durable Object restart. Explicit Lobby leave, invite revocation and
+        // authentication expiry still remove participants through their own paths.
+        if (!preserveCoopParticipantsForReconnect) {
           await this.removeCoopParticipants([meta.publicAccountId]);
         }
       }
