@@ -1,4 +1,6 @@
 import {describe,expect,it} from 'vitest';
+import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
+import { NEXUS_CITY_INTERIOR_ART_SPECS, normalizeNexusInteriorColor, snapNexusInteriorRect } from './nexus-city-interior-art';
 import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
 import {
   getNexusInteriorAction,
@@ -40,6 +42,32 @@ function reachable(
   }
   return false;
 }
+
+
+describe('Nexus City unified interior pixel-art contract',()=>{
+  it('quantizes every room material to the shared 32-colour ASTRIX palette',()=>{
+    expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
+    for(const spec of NEXUS_CITY_INTERIOR_ART_SPECS){
+      for(const [key,value] of Object.entries(spec)){
+        if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))continue;
+        const normalized=normalizeNexusInteriorColor(value);
+        expect(ASTRIX_PIXEL_PALETTE).toContain(Number.parseInt(normalized.slice(1),16));
+      }
+    }
+  });
+
+  it('snaps every interior drawing rectangle to the common two-pixel source grid',()=>{
+    for(const rect of [[1,3,17,11],[80.4,126.6,96,30],[0,0,1,1]] as const){
+      const snapped=snapNexusInteriorRect(...rect);
+      expect(snapped.x%2).toBe(0);
+      expect(snapped.y%2).toBe(0);
+      expect(snapped.width%2).toBe(0);
+      expect(snapped.height%2).toBe(0);
+      expect(snapped.width).toBeGreaterThanOrEqual(2);
+      expect(snapped.height).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
 
 describe('Nexus City walkable building interiors',()=>{
   it('defines a distinct interior layout for each of the twenty stable buildings',()=>{
