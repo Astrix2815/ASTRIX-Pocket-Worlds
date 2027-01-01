@@ -67,7 +67,7 @@ describe('Nexus City daily activity suggestions', () => {
     expect(shops).toMatchObject({ category: 'cozy', goal: 2 });
     expect(shops?.title).toBe('Ghé thăm hai cửa hàng');
     expect(shops?.description).toContain('hai cửa hàng khác nhau');
-    expect(board!.activities.some((item) => item.activityId === 'photo')).toBe(false);
+    expect(board!.activities.some((item) => String(item.activityId) === 'photo')).toBe(false);
   });
 
   it('adds birthday and festival suggestions only when those events exist on the town date', () => {
