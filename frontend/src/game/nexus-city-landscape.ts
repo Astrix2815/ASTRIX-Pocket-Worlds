@@ -253,5 +253,71 @@ export function getNexusCityLandscapeFixtures(
       placed++;
     }
   }
+  // Landmark micro-scenes give each neighborhood a recognizable public
+  // destination at normal camera zoom. These are deliberately composed kits,
+  // not random scatter: each uses its district's existing art vocabulary.
+  const landmarkKits: Readonly<Record<NexusCityDistrictId, {
+    anchors: readonly (readonly [number,number])[];
+    props: readonly LobbyCityFixture['type'][];
+  }>> = {
+    residential: {
+      anchors:[[8,44],[27,58],[18,75],[30,30]],
+      props:['flower-arch','songbird','cafe-table']
+    },
+    commercial: {
+      anchors:[[44,20],[72,31],[59,40],[45,8]],
+      props:['festival-bunting','market-stall','flower-cart']
+    },
+    creative: {
+      anchors:[[88,48],[108,60],[100,77],[112,28]],
+      props:['astral-crystal','star-map-table','star-lantern']
+    },
+    nature: {
+      anchors:[[90,90],[108,103],[88,112],[110,115]],
+      props:['mushroom-cluster','fallen-log','firefly-cluster']
+    },
+    community: {
+      anchors:[[8,93],[28,105],[40,114],[34,88]],
+      props:['cattails','bird-nest','bench']
+    },
+    heartroot: {
+      anchors:[[47,51],[73,51],[47,72],[73,72]],
+      props:['flower-arch','fountain','star-lantern']
+    }
+  };
+  const kitOffsets: readonly (readonly [number,number])[]=[[0,0],[3,1],[-3,1]];
+  for(const district of Object.keys(landmarkKits) as NexusCityDistrictId[]){
+    const kit=landmarkKits[district];
+    let placed=0;
+    for(const [anchorIndex,[cx,cy]] of kit.anchors.entries()){
+      if(placed>=kit.props.length)break;
+      if(getNexusCityDistrict(cx,cy)!==district)continue;
+      let clusterPlaced=0;
+      for(let index=0;index<kitOffsets.length&&placed<kit.props.length;index++){
+        const [dx,dy]=kitOffsets[index]!,x=cx+dx,y=cy+dy;
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+        const type=kit.props[placed]!;
+        result.push({
+          id:'city-landmark-kit-'+district+'-'+anchorIndex+'-'+index+'-'+type,
+          type,x,y
+        });
+        occupied.push({x,y});
+        placed++;
+        clusterPlaced++;
+      }
+      if(clusterPlaced===0)continue;
+    }
+    // A later frontage can consume a hand-authored anchor. Fill only the
+    // missing members from safe grass cells in that same district.
+    for(let y=5;y<world.height-5&&placed<kit.props.length;y+=2){
+      for(let x=5;x<world.width-5&&placed<kit.props.length;x+=2){
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
+        const type=kit.props[placed]!;
+        result.push({id:'city-landmark-kit-'+district+'-fallback-'+x+'-'+y+'-'+type,type,x,y});
+        occupied.push({x,y});
+        placed++;
+      }
+    }
+  }
   return result;
 }
