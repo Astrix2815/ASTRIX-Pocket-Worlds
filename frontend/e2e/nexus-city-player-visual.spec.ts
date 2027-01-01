@@ -15,12 +15,13 @@ test('keeps the default player visible at the projected camera center',async({pa
       .removeAlpha().raw().toBuffer();
     let cyan=0;
     for(let i=0;i<region.length;i+=3){
-      // Player cyan/violet accents are quantized through the shared 32-colour
-      // palette before reaching the canvas. These are the palette's nearest
-      // colours for #55c8e8 and #9b7bff respectively.
-      const isQuantizedCyan=Math.abs(region[i]!-0x4c)<9&&Math.abs(region[i+1]!-0x78)<9&&Math.abs(region[i+2]!-0x47)<9;
-      const isQuantizedViolet=Math.abs(region[i]!-0xd8)<9&&Math.abs(region[i+1]!-0xb4)<9&&Math.abs(region[i+2]!-0x54)<9;
-      if(isQuantizedCyan||isQuantizedViolet)cyan++;
+      // The city lighting pass tints the player visor after palette
+      // quantization. Match its violet hue with bounded RGB ranges rather than
+      // an exact source color, while still requiring several visible pixels.
+      const red=region[i]!,green=region[i+1]!,blue=region[i+2]!;
+      const isAstrixViolet=blue-red>55&&blue-green>70&&blue>145&&red>65&&green>50;
+      const isAstrixCyan=green>105&&blue>120&&blue-red>25&&red<165&&Math.abs(green-blue)<85;
+      if(isAstrixViolet||isAstrixCyan)cyan++;
     }
     return cyan;
   };
