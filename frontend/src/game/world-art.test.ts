@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { quantizePixelColor } from './pixel-art-palette';
+import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TREE_HERO_DISPLAY_SCALE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('uses only shared palette colours for the four core terrain materials',()=>{
+    expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
+    for(const color of Object.values(TERRAIN_COLORS))expect(ASTRIX_PIXEL_PALETTE).toContain(color);
+    expect(TERRAIN_COLORS).toEqual({
+      grass:0x719a54,water:0x377f8d,stone:0xa0ab91,sand:0xe1af72
+    });
+  });
+
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
     expect(WORLD_TREE_HERO_ART_BOUNDS.width).toBeGreaterThan(9*WORLD_ART_STYLE.renderTileWidth);
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
