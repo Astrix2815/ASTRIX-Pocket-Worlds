@@ -778,7 +778,25 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
+const LEGACY_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(["npc_berry","npc_biscuit","npc_bram","npc_bubbles","npc_button","npc_clover","npc_fern","npc_kiko","npc_lumi","npc_mira","npc_miso","npc_mochi","npc_nori","npc_pebble","npc_pip","npc_puddle","npc_sprout","npc_sunny","npc_tofu","npc_wisp"]);
+const LEGACY_CHARACTER_SHEET_SUPPLEMENT_SOURCES=Object.freeze(Object.fromEntries(
+  LEGACY_CHARACTER_SHEET_SUPPLEMENT_IDS.map(id=>[id,[{
+    file:'npc-character-sheets/'+id+'-character-sheet.jpg',
+    // The reviewed legacy boards share a five-view turnaround above a lower
+    // eight-panel strip. Panels 0–3 are identity-matched expressions, panel 4
+    // is detached role art, and panels 5–7 are full-body actions.
+    columns:8,
+    expressionPanels:[0,1,2,3],
+    actionPanels:[5,6,7],
+    expressionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+    actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+    expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.22,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055},
+    actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.38,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+  }]]))
+);
+
 const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
+  ...LEGACY_CHARACTER_SHEET_SUPPLEMENT_SOURCES,
   npc_aster: [
     {
       file:'npc-magnific-sheets/npc_aster-expanded.jpg',
