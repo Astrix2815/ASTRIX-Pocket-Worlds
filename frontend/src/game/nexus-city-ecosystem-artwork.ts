@@ -27,6 +27,7 @@ export const NEXUS_CITY_ARTWORK_FAMILIES = Object.freeze({
 } as const);
 
 import type Phaser from 'phaser';
+import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldSeason } from './world-atmosphere';
 
 type EcosystemPalette = { shade:number; base:number; light:number; accent:number };
@@ -40,10 +41,10 @@ const ECOSYSTEM_PALETTES: Readonly<Record<string,EcosystemPalette>> = Object.fre
   frost:{shade:0x4c6268,base:0x7eaaa6,light:0xd9e9dc,accent:0xb9d9ed}
 });
 function ecoPixel(g:Phaser.GameObjects.Graphics,c:number,x:number,y:number,w:number,h:number,a=1):void{
-  g.fillStyle(c,a);g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,Math.max(2,Math.round(w/2)*2),Math.max(2,Math.round(h/2)*2));
+  g.fillStyle(quantizePixelColor(c),a);g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,Math.max(2,Math.round(w/2)*2),Math.max(2,Math.round(h/2)*2));
 }
 function ecoOval(g:Phaser.GameObjects.Graphics,c:number,x:number,y:number,w:number,h:number,a=1):void{
-  const rx=w/2,ry=h/2;g.fillStyle(c,a);
+  const rx=w/2,ry=h/2;g.fillStyle(quantizePixelColor(c),a);
   for(let row=-ry;row<ry;row+=2){const n=(row+1)/ry;const span=rx*Math.sqrt(Math.max(0,1-n*n));
     const left=Math.round((x-span)/2)*2,right=Math.round((x+span)/2)*2;
     g.fillRect(left,Math.round((y+row)/2)*2,Math.max(2,right-left),2);
