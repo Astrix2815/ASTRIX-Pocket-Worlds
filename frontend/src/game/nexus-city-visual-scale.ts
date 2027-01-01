@@ -15,6 +15,6 @@ export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
   fixtureSmall: 1.38,
   fixtureMedium: 1.28,
   fixtureLarge: 1.36,
-  heartroot: 0.72,
+  heartroot: 1.0,
   elevationStepPx: 20
 } as const);
