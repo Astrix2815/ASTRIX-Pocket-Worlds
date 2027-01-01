@@ -6,7 +6,7 @@ export const NEXUS_CITY_VISUAL_SCALE = Object.freeze({
   actorHeightPx: 84,
   desktopCameraZoom: 1.2,
   mobileCameraZoom: 0.7,
-  buildingFit: 1.02,
+  buildingFit: 0.92,
   tree: 1.46,
   woodlandTree: 1.62,
   fixtureSmall: 1.38,
