@@ -368,7 +368,7 @@ describe('Nexus City world template', () => {
     expect(world.tiles[101]?.[13]).toBe('stone');
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='cafe-table')).toHaveLength(2);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='cafe-table')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='notice-board')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='flower-cart')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
