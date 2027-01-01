@@ -133,6 +133,30 @@ export function getNexusCityLandscapeFixtures(
     }
   }
 
+  // Keep a minimum of two readable clusters in every neighborhood even
+  // after future building/frontage edits consume one of the authored anchors.
+  for (const district of Object.keys(pocketGardens) as NexusCityDistrictId[]) {
+    const countPocket=()=>result.filter(item=>
+      item.id.startsWith('city-pocket-garden-'+district+'-')
+    ).length;
+    for(let y=6;y<world.height-6&&countPocket()<4;y+=2){
+      for(let x=6;x<world.width-6&&countPocket()<4;x+=2){
+        if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,1))continue;
+        const fallbackOffsets:readonly (readonly [number,number])[]=[[0,0],[2,1],[-2,1]];
+        for(let i=0;i<fallbackOffsets.length&&countPocket()<4;i++){
+          const [dx,dy]=fallbackOffsets[i]!,px=x+dx,py=y+dy;
+          if(getNexusCityDistrict(px,py)!==district||!isClearGrass(px,py,0))continue;
+          const choices=PLANTS[district];
+          result.push({
+            id:'city-pocket-garden-'+district+'-fallback-'+px+'-'+py+'-'+districtArtIdentity[district],
+            type:choices[(countPocket()+i)%choices.length]!,x:px,y:py
+          });
+          occupied.push({x:px,y:py});
+        }
+      }
+    }
+  }
+
   const offsets:readonly (readonly [number,number])[]=[
     [0,0],[2,0],[-2,1],[1,2],[-1,-2],[3,2],[-3,-1]
   ];
