@@ -2676,8 +2676,13 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
-        // Material drops from hidden finds also count toward the daily
-        // gathering mission when it is on today's board.
+        // Record the discovery in the world-life ledger and also feed
+        // material drops into the daily gathering mission when present.
+        dispatch('astrix:nexus-world-action', {
+          activityId: 'hidden-object-hunt',
+          targetId: detail.id,
+          actionId: 'collect:' + detail.id
+        });
         dispatch('astrix:daily-activity-action', {
           activityIds: ['gather-materials'],
           targetId: detail.id,
