@@ -109,10 +109,10 @@ for (const [label, instant] of [
         return {interior:document.documentElement.dataset.nexusInterior,nearby:document.documentElement.dataset.nearbyInteractionId,message};
       });
       expect(result.interior,building.id+' '+JSON.stringify(result)).toBe(building.id);
-      if(process.env.ASTRIX_EVIDENCE_DIR){
-        const output=join(process.env.ASTRIX_EVIDENCE_DIR,testInfo.project.name,'after');
+      {
+        const output=join(process.env.ASTRIX_EVIDENCE_DIR || testInfo.outputDir,testInfo.project.name,'after');
         await mkdir(output,{recursive:true});
-        await page.locator('#game-canvas canvas').screenshot({path:join(output,'interior-'+label+'-'+building.id+'.png')});
+        await page.locator('#game-canvas canvas').screenshot({path:join(output,'nexus-city-interior-'+label+'-'+building.id+'.png')});
       }
       await closeNexusCityInteriorWithEscape(page);
       await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
@@ -173,7 +173,7 @@ for (const [label, instant, buildings] of [
     expect(new Set(openedFrontageIds).size).toBe(openedFrontageIds.length);
     const openedFrontages: string[] = [];
 
-    for (const [index, building] of buildings.entries()) {
+    for (const building of buildings) {
       const blueprint = getNexusBuildingBlueprint(building.templateId);
       expect(blueprint, building.id + ' canonical room template').toBeDefined();
       const frontageLayout = getNexusInteriorLayout(building.id);
@@ -232,12 +232,11 @@ for (const [label, instant, buildings] of [
       expect(opened.interior, building.id + ' opens its own frontage interior').toBe(building.id);
       expect(opened.layoutKind, building.id + ' resolves its mapped room layout').toBe(frontageLayout?.kind);
 
-      if (process.env.ASTRIX_EVIDENCE_DIR &&
-        [0, Math.floor(buildings.length / 2), buildings.length - 1].includes(index)) {
-        const output = join(process.env.ASTRIX_EVIDENCE_DIR, testInfo.project.name, 'secondary-' + label);
+      {
+        const output = join(process.env.ASTRIX_EVIDENCE_DIR || testInfo.outputDir, testInfo.project.name, 'secondary-' + label);
         await mkdir(output, { recursive: true });
         await page.locator('#game-canvas canvas').screenshot({
-          path: join(output, building.id + '.png')
+          path: join(output, 'nexus-city-secondary-' + label + '-' + building.id + '.png')
         });
       }
 
