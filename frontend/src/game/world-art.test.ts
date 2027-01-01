@@ -11,6 +11,35 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     });
   });
 
+  it('keeps every terrain transition inside the 32-colour palette and 2px pixel grid',()=>{
+    const colors=new Set<number>();
+    const rectangles:Array<[number,number,number,number]>=[];
+    let activeColor=0;
+    const graphics={
+      fillStyle:(color:number)=>{activeColor=color;colors.add(color);},
+      fillRect:(x:number,y:number,width:number,height:number)=>{
+        rectangles.push([x,y,width,height]);
+      }
+    } as unknown as import('phaser').GameObjects.Graphics;
+    const tiles=['grass','water','stone','sand'] as const;
+    const masks=[
+      {north:'water' as const,east:'stone' as const,south:'sand' as const,west:'grass' as const},
+      {north:'grass' as const,east:'grass' as const,south:'grass' as const,west:'grass' as const},
+      {north:'stone' as const,east:'stone' as const,south:'stone' as const,west:'stone' as const}
+    ];
+    tiles.forEach((tile,index)=>{
+      masks.forEach((neighbours,maskIndex)=>{
+        drawWorldTile(graphics,index*96,maskIndex*40,tile,index*3+maskIndex,maskIndex*7,neighbours);
+      });
+    });
+    expect(colors.size).toBeGreaterThan(8);
+    expect([...colors].every(color=>ASTRIX_PIXEL_PALETTE.includes(color))).toBe(true);
+    expect(rectangles.length).toBeGreaterThan(250);
+    expect(rectangles.every(([x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&width>0&&height>0
+    )).toBe(true);
+  });
+
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
     expect(WORLD_TREE_HERO_ART_BOUNDS.width).toBeGreaterThan(9*WORLD_ART_STYLE.renderTileWidth);
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
