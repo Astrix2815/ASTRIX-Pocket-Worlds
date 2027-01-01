@@ -809,7 +809,7 @@ test("removes a co-op participant immediately when either account blocks them", 
   assert.equal(persisted.state, "waiting");
   assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
   await send(room, guest, { type: "coop-join", sessionId });
-  assert.equal(lastMessage(guest, "error")?.code, "COOP_SESSION_NOT_FOUND");
+  assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
 });
 
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
