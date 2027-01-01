@@ -44,29 +44,29 @@ export function getWorldTerrainChunkBounds(
 
 export const WORLD_ART_STYLE = Object.freeze({
   id: 'astrix-cozy-16bit-pixel',
-  tileSize: 32,
-  sourceTileSize: 16,
-  renderScale: 2,
+  tileSize: NEXUS_CITY_VISUAL_SCALE.navigationTilePx,
+  sourceTileSize: NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx,
+  renderScale: NEXUS_CITY_VISUAL_SCALE.rasterRenderScale,
   characterWidth: 16,
   characterHeight: 32,
   characterPivotX: 8,
   characterPivotY: 31,
-  pixelStep: 2,
+  pixelStep: NEXUS_CITY_VISUAL_SCALE.pixelSnapPx,
   camera: 'soft-isometric-2-to-1',
   buildingProjection: 'isometric-pixel-art-with-front-side-faces',
   worldProjection: 'isometric-2.5d-64x32',
-  renderTileWidth: 64,
-  renderTileHeight: 32,
+  renderTileWidth: NEXUS_CITY_VISUAL_SCALE.isoTileWidthPx,
+  renderTileHeight: NEXUS_CITY_VISUAL_SCALE.isoTileHeightPx,
   depthSortAnchor: 'projected-ground-contact',
-  elevationStepPx: 20,
-  maximumVisualElevationPx: 40,
-  structureSideFacePx: 12,
-  tileBevelPx: 2,
+  elevationStepPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx,
+  maximumVisualElevationPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx * NEXUS_CITY_VISUAL_SCALE.maximumElevationLevels,
+  structureSideFacePx: NEXUS_CITY_VISUAL_SCALE.structureSideFacePx,
+  tileBevelPx: NEXUS_CITY_VISUAL_SCALE.tileBevelPx,
   lighting: Object.freeze({
-    direction: 'upper-left',
-    shadowOffsetX: 6,
-    shadowOffsetY: 8,
-    shadowAlpha: 0.18
+    direction: NEXUS_CITY_VISUAL_SCALE.lightDirection,
+    shadowOffsetX: NEXUS_CITY_VISUAL_SCALE.shadowOffsetX,
+    shadowOffsetY: NEXUS_CITY_VISUAL_SCALE.shadowOffsetY,
+    shadowAlpha: NEXUS_CITY_VISUAL_SCALE.shadowAlpha
   })
 } as const);
 
