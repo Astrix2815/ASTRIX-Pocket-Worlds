@@ -185,7 +185,7 @@ describe('Nexus City building access', () => {
         expect(getNexusBuildingDoorDistance(
           door, { id: buildingId, x: plot.x, y: plot.y }
         ), buildingId + ' door distance').toBe(0);
-        const queue = [NEXUS_CITY_SPAWN];
+        const queue: Array<{ x: number; y: number }> = [NEXUS_CITY_SPAWN];
         const visited = new Set([key(NEXUS_CITY_SPAWN)]);
         for (let cursor = 0; cursor < queue.length; cursor++) {
           const current = queue[cursor]!;
