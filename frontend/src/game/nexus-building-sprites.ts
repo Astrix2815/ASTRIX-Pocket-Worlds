@@ -212,16 +212,6 @@ function removePixAiWhiteBorder(context:CanvasRenderingContext2D,width:number,he
   context.putImageData(image,0,0);
 }
 
-function getCanvasAlphaCoverage(source:CanvasImageSource&{width:number;height:number}):number{
-  const canvas=source as HTMLCanvasElement;
-  if(typeof canvas.getContext!=='function')return 0;
-  const context=canvas.getContext('2d',{willReadFrequently:true});
-  if(!context||source.width<=0||source.height<=0)return 0;
-  const data=context.getImageData(0,0,source.width,source.height).data;
-  let visible=0;
-  for(let offset=3;offset<data.length;offset+=4)if((data[offset]??0)>16)visible++;
-  return Number((visible/(source.width*source.height)).toFixed(4));
-}
 
 /** Border-connected flood fill preserves enclosed pale material and removes the sampled paper stock. */
 function removeWhiteBorder(context: CanvasRenderingContext2D, width: number, height: number): void {
