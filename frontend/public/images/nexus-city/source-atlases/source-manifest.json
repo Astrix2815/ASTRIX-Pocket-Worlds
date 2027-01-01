@@ -152,12 +152,12 @@
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
       "role": "archived-reference-only-building-atlas",
       "runtimeLoaded": false,
-      "reviewStatus": "Archived source reference; four previous runtime crops have been replaced by hand-authored code blueprints. No building uses this atlas at runtime.",
+      "reviewStatus": "Archived source reference only; no runtime building uses the old shared atlas.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1024,
       "height": 576,
-      "runtimeIntegration": "Not loaded in Nexus Play Mode. Retained only as historical source material; all 20 building identities use 16 dedicated raster sprites and four code-drawn blueprints."
+      "runtimeIntegration": "Not loaded by Nexus Play Mode. Thirteen dedicated raster building sprites and seven code-drawn blueprints provide the twenty stable building identities."
     },
     {
       "id": "magnific-ground-tiles",
