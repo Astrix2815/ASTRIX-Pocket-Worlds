@@ -129,6 +129,22 @@ describe('Nexus City authored architecture', () => {
     }
   }, 30000);
 
+  it('adds the shared street-level finish and live evening lighting to all twenty exteriors',()=>{
+    for(const blueprint of NEXUS_BUILDING_BLUEPRINTS){
+      const render=(dayPart:'morning'|'evening'|'night',weather:'sunny'|'drizzle')=>{
+        const {graphics,calls}=createGraphicsRecorder();
+        drawNexusBuilding(graphics,320,320,blueprint.id,{dayPart,weather,season:'summer'});
+        return calls.filter(call=>call.kind==='rect').map(call=>call.args.join(','));
+      };
+      const day=render('morning','sunny');
+      const evening=render('evening','sunny');
+      const nightRain=render('night','drizzle');
+      expect(day.length,blueprint.id+' shared foundation and threshold').toBeGreaterThan(170);
+      expect(evening).not.toEqual(day);
+      expect(nightRain).not.toEqual(evening);
+    }
+  });
+
   it('routes each static city-building identity through its dedicated architecture renderer', () => {
     const fingerprints = new Set<string>();
     for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {

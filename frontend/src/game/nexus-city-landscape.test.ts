@@ -22,6 +22,11 @@ describe('Nexus City greenway planting',()=>{
       expect(streetscape.some(p=>getNexusCityDistrict(p.x,p.y)===district),district+' authored streetscape').toBe(true);
     }
     expect(new Set(streetscape.map(p=>p.type)).size).toBeGreaterThanOrEqual(5);
+    const landmarkKits=fixtures.filter(p=>p.id.startsWith('city-landmark-kit-'));
+    expect(landmarkKits.length).toBeGreaterThanOrEqual(18);
+    for(const district of ['residential','commercial','creative','nature','community','heartroot'] as const){
+      expect(landmarkKits.filter(p=>getNexusCityDistrict(p.x,p.y)===district).length,district+' landmark kit').toBeGreaterThanOrEqual(3);
+    }
     const pocketGardens=fixtures.filter(p=>p.id.startsWith('city-pocket-garden-'));
     expect(pocketGardens.length).toBeGreaterThanOrEqual(24);
     for(const district of ['residential','commercial','creative','nature','community','heartroot'] as const){
