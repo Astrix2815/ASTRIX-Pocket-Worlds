@@ -7,7 +7,7 @@ export type NexusTrackedActivityId = NexusWorldActivityId | NexusDailyActivityId
 const DAILY_ACTIVITY_IDS = new Set<NexusDailyActivityId>([
   'greet-resident', 'share-hangout', 'kind-reply', 'visit-districts', 'stroll',
   'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing', 'photo', 'browse-shops',
-  'dance', 'tend-garden', 'celebrate-birthday', 'attend-festival'
+  'dance', 'tend-garden', 'workshop-production', 'celebrate-birthday', 'attend-festival'
 ]);
 
 function isKnownActivityId(value: unknown): value is NexusTrackedActivityId {
