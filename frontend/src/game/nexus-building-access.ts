@@ -1,5 +1,6 @@
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
 import { getNexusBuildingBlueprint, getNexusBuildingGridOrigin } from './nexus-building-art';
+import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 
 export interface NexusBuildingPoint { x: number; y: number; }
 export type NexusBuildingDoorSide = 'south' | 'east';
@@ -53,7 +54,8 @@ export function getNexusBuildingDoorDistance(
   position: NexusBuildingPoint, center: NexusBuildingPoint & { id: string },
   isWalkable?: (point: NexusBuildingPoint) => boolean
 ): number | undefined {
-  const templateId = getNexusSecondaryBuilding(center.id)?.templateId ?? center.id;
+  const templateId = getNexusSecondaryBuilding(center.id)?.templateId ??
+    getNexusEstateHouseTemplateId(center.id) ?? center.id;
   const footprint = getNexusBuildingBlueprint(templateId)?.footprint;
   if (!footprint) return undefined;
   const candidates = getNexusBuildingDoorstepCandidates(center, footprint);
