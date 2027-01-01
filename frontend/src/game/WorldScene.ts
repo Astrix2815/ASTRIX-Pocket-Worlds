@@ -3,6 +3,7 @@ import { quantizePixelColor } from './pixel-art-palette';
 import { isInsideGrid } from '../core/grid';
 import { drawWorldDecoration, WORLD_ART_STYLE } from './world-art';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import {
   drawNexusIsoGroundShadow,
@@ -578,7 +579,8 @@ export class WorldScene extends Phaser.Scene {
 
     const graphics = this.add.graphics();
     drawNexusIsoGroundShadow(
-      graphics,0,3,decoration.type==='house'?44:24,decoration.type==='house'?12:8,0x263a35,0.28
+      graphics,0,3,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,
+      NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42
     );
     drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
