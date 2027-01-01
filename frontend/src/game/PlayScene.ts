@@ -64,7 +64,8 @@ import {
   moveNexusInteriorPosition,
   type NexusInteriorLayout
 } from './nexus-city-interiors';
-import { getNexusBuildingFootprint, getNexusBuildingGridOrigin } from './nexus-building-art';
+import { drawNexusBuilding, getNexusBuildingFootprint, getNexusBuildingGridOrigin } from './nexus-building-art';
+import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import { getNexusBuildingDoorDistance, getNexusBuildingDoorThreshold } from './nexus-building-access';
 import { getNexusSecondaryBuilding, NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
 import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
@@ -2524,12 +2525,17 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private drawNexusBuildingSprite(decoration: WorldDocument['decorations'][number]): boolean {
-    const textureKey = getNexusCityBuildingTextureKey(decoration.id);
+    if (decoration.type !== 'house') return false;
     const footprint = getNexusBuildingFootprint(decoration.id);
-    if (decoration.type !== 'house' || !textureKey || !footprint || !this.textures.exists(textureKey)) return false;
-    const source = this.textures.get(textureKey).getSourceImage() as { width: number; height: number };
-    if (source.width <= 0 || source.height <= 0) return false;
+    if (!footprint) return false;
 
+    // The generated raster atlas is intentionally not a runtime dependency.
+    // Resolve every canonical, secondary-frontage and player-estate identity
+    // to its authored code blueprint so houses never fall back to the flat
+    // generic world-decoration painter.
+    const identity = getNexusSecondaryBuilding(decoration.id)?.templateId
+      ?? getNexusEstateHouseTemplateId(decoration.id)
+      ?? decoration.id;
     const origin = getNexusBuildingGridOrigin(decoration, footprint);
     const anchorGridX = origin.x + footprint[0] / 2;
     const anchorGridY = origin.y + footprint[1];
@@ -2542,61 +2548,53 @@ export class PlayScene extends Phaser.Scene {
     const ground = drawNexusIsoBuildingFoundation(
       foundation, origin.x, origin.y, footprint[0], footprint[1], elevation, this.world.height
     );
-    this.drawNexusDoorThreshold(foundation,decoration,footprint);
+    this.drawNexusDoorThreshold(foundation, decoration, footprint);
     const groundWorldX = anchorGridX * TILE_SIZE;
     const groundWorldY = anchorGridY * TILE_SIZE;
     foundation.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 0.5);
     this.worldDecorationGraphics.set(decoration.id, foundation);
 
-    const targetWidth = (footprint[0] + footprint[1]) * 32 + 24;
-    const targetHeight = (footprint[0] + footprint[1]) * 16 + 144;
-    const scale = getNexusCityBuildingDisplayScale(source.width, source.height, targetWidth, targetHeight);
-    const sprite = this.add.image(ground.x, ground.y, textureKey)
-      .setOrigin(0.5, 1)
-      .setScale(scale)
-      .setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
-    this.worldDecorationImages.set(decoration.id, sprite);
+    const building = this.add.graphics();
+    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere);
+    building.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
+    this.worldDecorationGraphics.set(decoration.id + ':art', building);
     return true;
   }
 
   private drawNexusCityFixtureBuildingSprite(fixture: typeof NEXUS_CITY_FIXTURES[number]): boolean {
-    if(fixture.type!=='residential-house'||!fixture.buildingId)return false;
-    const textureKey=getNexusCityBuildingTextureKey(fixture.buildingId);
-    const footprint=getNexusBuildingFootprint(fixture.buildingId);
-    if(!textureKey||!footprint||!this.textures.exists(textureKey))return false;
-    const source=this.textures.get(textureKey).getSourceImage() as {width:number;height:number};
-    if(source.width<=0||source.height<=0)return false;
+    if (fixture.type !== 'residential-house' || !fixture.buildingId) return false;
+    const identity = getNexusSecondaryBuilding(fixture.buildingId)?.templateId
+      ?? getNexusEstateHouseTemplateId(fixture.buildingId)
+      ?? fixture.buildingId;
+    const footprint = getNexusBuildingFootprint(fixture.buildingId);
+    if (!footprint) return false;
 
-    const origin=getNexusBuildingGridOrigin(fixture,footprint);
-    const anchorGridX=origin.x+footprint[0]/2;
-    const anchorGridY=origin.y+footprint[1];
-    const anchorCellX=Math.max(0,Math.min(this.world.width-1,Math.floor(anchorGridX)));
-    const anchorCellY=Math.max(0,Math.min(this.world.height-1,Math.floor(anchorGridY-0.01)));
-    const elevation=getWorldTerrainElevationLevel(
-      anchorCellX,anchorCellY,this.world.tiles[anchorCellY]?.[anchorCellX],this.pendingNexusCityAssets
+    const origin = getNexusBuildingGridOrigin(fixture, footprint);
+    const anchorGridX = origin.x + footprint[0] / 2;
+    const anchorGridY = origin.y + footprint[1];
+    const anchorCellX = Math.max(0, Math.min(this.world.width - 1, Math.floor(anchorGridX)));
+    const anchorCellY = Math.max(0, Math.min(this.world.height - 1, Math.floor(anchorGridY - 0.01)));
+    const elevation = getWorldTerrainElevationLevel(
+      anchorCellX, anchorCellY, this.world.tiles[anchorCellY]?.[anchorCellX], this.pendingNexusCityAssets
     );
-    const foundation=this.add.graphics();
-    const ground=drawNexusIsoBuildingFoundation(
-      foundation,origin.x,origin.y,footprint[0],footprint[1],elevation,this.world.height
+    const foundation = this.add.graphics();
+    const ground = drawNexusIsoBuildingFoundation(
+      foundation, origin.x, origin.y, footprint[0], footprint[1], elevation, this.world.height
     );
-    this.drawNexusDoorThreshold(foundation,fixture,footprint);
-    const groundWorldX=anchorGridX*TILE_SIZE;
-    const groundWorldY=anchorGridY*TILE_SIZE;
-    foundation.setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+0.5);
-    this.cityFixtureGraphics.set(fixture.id,foundation);
+    this.drawNexusDoorThreshold(foundation, fixture, footprint);
+    const groundWorldX = anchorGridX * TILE_SIZE;
+    const groundWorldY = anchorGridY * TILE_SIZE;
+    foundation.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 0.5);
+    this.cityFixtureGraphics.set(fixture.id, foundation);
 
-    const targetWidth=(footprint[0]+footprint[1])*32+24;
-    const targetHeight=(footprint[0]+footprint[1])*16+144;
-    const imageScale=getNexusCityBuildingDisplayScale(source.width,source.height,targetWidth,targetHeight);
-    const image=this.add.image(ground.x,ground.y,textureKey)
-      .setOrigin(0.5,1)
-      .setScale(imageScale)
-      .setDepth(nexusIsoDepth(groundWorldX,groundWorldY)+2);
-    this.cityFixtureImages.set(fixture.id,image);
+    const building = this.add.graphics();
+    drawNexusBuilding(building, ground.x, ground.y, identity, this.currentAtmosphere);
+    building.setDepth(nexusIsoDepth(groundWorldX, groundWorldY) + 2);
+    this.cityFixtureGraphics.set(fixture.id + ':art', building);
     return true;
   }
 
-  private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
+    private drawWorldDecorationGraphic(decoration: WorldDocument['decorations'][number]): void {
     const previous = this.worldDecorationGraphics.get(decoration.id);
     previous?.destroy();
     this.worldDecorationGraphics.delete(decoration.id);
@@ -2745,7 +2743,7 @@ export class PlayScene extends Phaser.Scene {
     for (const decoration of this.world.decorations) {
       if (isNpcDecoration(decoration)) continue;
       const anchor = this.getDecorationGroundAnchor(decoration);
-      if (isoProjection && !(codeBlueprintBuildingExperiment && decoration.type === 'house') && this.drawNexusBuildingSprite(decoration)) continue;
+      if (isoProjection && this.drawNexusBuildingSprite(decoration)) continue;
       if (isoProjection && this.drawNexusNatureSprite(decoration)) continue;
       const point = this.getWorldRenderPoint(anchor.x, anchor.y);
       if(isoProjection&&decoration.type==='portal')this.drawNexusPortalAura(decoration,anchor,point);
