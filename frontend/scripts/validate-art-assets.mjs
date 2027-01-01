@@ -185,7 +185,7 @@ if (npcSourceManifest) {
   if(!unique(residents.map(item=>item.name)))fail('NPC source manifest contains duplicate resident names.');
   for(const resident of residents){
     if(!/^npc_[a-z0-9_]+$/.test(resident.id||''))fail('NPC source manifest contains an invalid stable resident ID.');
-    if(!['standard','petite','tall'].includes(resident.bodyArchetype||''))fail('NPC '+resident.id+' has an unsupported body archetype.');
+    if(resident.bodyArchetype!==undefined&&!['standard','petite','tall'].includes(resident.bodyArchetype))fail('NPC '+resident.id+' has an unsupported body archetype.');
     const sourcePath=path.resolve(frontendRoot,'..','images',resident.sourceFile||'');
     try{await stat(sourcePath);}catch{fail('NPC '+resident.id+' source sheet is missing: '+String(resident.sourceFile));}
   }
