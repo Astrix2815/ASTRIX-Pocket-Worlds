@@ -78,7 +78,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     event: '마을 행사',
     goal: (value) => '목표 · ' + value,
     progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
-    note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 보상은 아직 제공되지 않습니다.'
+    note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 활동을 완료하면 가방에 공간이 있을 때 재료 보상을 받습니다.'
   }
 };
 
