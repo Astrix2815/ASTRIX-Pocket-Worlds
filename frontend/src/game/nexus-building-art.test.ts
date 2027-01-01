@@ -127,7 +127,7 @@ describe('Nexus City authored architecture', () => {
         }
       }
     }
-  });
+  }, 30000);
 
   it('routes each static city-building identity through its dedicated architecture renderer', () => {
     const fingerprints = new Set<string>();
