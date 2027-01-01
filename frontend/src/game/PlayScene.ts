@@ -282,6 +282,7 @@ export class PlayScene extends Phaser.Scene {
   private atmosphereTimer?: Phaser.Time.TimerEvent;
   private worldClockSyncTimer?: Phaser.Time.TimerEvent;
   private worldClockSyncBusy = false;
+  private worldClockSyncGeneration = 0;
   private worldClockSyncInFlightAction?: WorldClockSyncAction;
   private worldClockSyncPendingActions: QueuedWorldClockSyncAction[] = [];
   private worldClockUncheckpointedMs = 0;
@@ -358,6 +359,13 @@ export class PlayScene extends Phaser.Scene {
   }
 
   create(data: PlaySceneData = {}): void {
+    // A previous scene request may still be settling after shutdown. Isolate
+    // every new PlayScene lifecycle so stale promises cannot write over it.
+    this.worldClockSyncGeneration += 1;
+    this.worldClockSyncBusy = false;
+    this.worldClockSyncInFlightAction = undefined;
+    this.worldClockSyncPendingActions = [];
+    this.worldClockUncheckpointedMs = 0;
     this.isShuttingDown = false;
     this.npcLanguage = getSavedAppLanguage();
     this.avatarImage = undefined;
@@ -603,16 +611,20 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
 
+    const syncGeneration = this.worldClockSyncGeneration;
     this.worldClockSyncBusy = true;
     this.worldClockSyncInFlightAction = action;
     try {
       const client = getPlayerSaveCloudClient();
       const remote = await client.get<PlayerSaveDocument>();
+      if (syncGeneration !== this.worldClockSyncGeneration ||
+          (this.isShuttingDown && !allowDuringShutdown)) return;
       // Explicit cloud save creation remains user-controlled. Do not silently
       // import offline economy or local XP into a new account's authoritative save.
       if (!remote.save) return;
 
       const synced = await client.syncWorldClock<PlayerSaveDocument>(remote.version, action);
+      if (syncGeneration !== this.worldClockSyncGeneration) return;
       const nextSave = parsePlayerSave(JSON.stringify(synced.save));
       const localSave = readPlayerSave(window.localStorage);
       writePlayerSave(window.localStorage, mergeAuthoritativeWorldClock(localSave, nextSave.worldClock));
@@ -644,15 +656,19 @@ export class PlayScene extends Phaser.Scene {
         });
       }
     } finally {
-      this.worldClockSyncBusy = false;
-      this.worldClockSyncInFlightAction = undefined;
-      const queued = takeNextWorldClockSyncAction(
-        this.worldClockSyncPendingActions,
-        this.isShuttingDown
-      );
-      this.worldClockSyncPendingActions = queued.remaining;
-      if (queued.next) {
-        void this.syncOnlineWorldClock(queued.next.action, queued.next.allowDuringShutdown);
+      // Never let an older scene completion reset the in-flight state of a
+      // newer scene or drain its queue with a stale pause/heartbeat action.
+      if (syncGeneration === this.worldClockSyncGeneration) {
+        this.worldClockSyncBusy = false;
+        this.worldClockSyncInFlightAction = undefined;
+        const queued = takeNextWorldClockSyncAction(
+          this.worldClockSyncPendingActions,
+          this.isShuttingDown
+        );
+        this.worldClockSyncPendingActions = queued.remaining;
+        if (queued.next) {
+          void this.syncOnlineWorldClock(queued.next.action, queued.next.allowDuringShutdown);
+        }
       }
     }
   }
