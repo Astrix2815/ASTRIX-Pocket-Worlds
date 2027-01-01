@@ -303,4 +303,28 @@ describe('Nexus City daily interior economy',()=>{
     if(sold.ok){expect(sold.inventory.items.petal_bookmark).toBe(1);expect(sold.state.coins).toBe(2402);}
   });
 
+
+  it('keeps a ready crop and the original inventory when a harvest cannot fit',()=>{
+    const estate=createDefaultEstateState();
+    const inventory={...createDefaultInventory(),items:{petal:99,leaf:99,seed:99}};
+    const farm={
+      schemaVersion:1 as const,
+      planters:{
+        'garden-planter':{
+          cropId:'sunroom-petal' as const,
+          plantedDay:'2027-01-04',
+          wateredDays:['2027-01-04','2027-01-05']
+        }
+      }
+    };
+    const result=applyNexusCityEconomyAction(
+      estate,inventory,
+      {action:'city-crop',buildingId:'city-building-garden-house-19',interactionId:'potting',step:'harvest'},
+      new Date('2027-01-05T05:00:00.000Z'),farm
+    );
+    expect(result).toMatchObject({ok:false,code:'INVENTORY_FULL',farm});
+    expect(result.inventory).toBe(inventory);
+    expect(result.farm).toEqual(farm);
+  });
+
 });
