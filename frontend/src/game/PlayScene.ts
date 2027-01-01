@@ -11,6 +11,8 @@ import {
   hasAvatarExit,
   findNearbyDecoration,
   isAvatarCellWalkable,
+  isNexusBridgeCrossing,
+  isNexusBridgeCrossing,
   moveAvatar,
   type AvatarDirection,
   type AvatarPosition
@@ -385,6 +387,7 @@ export class PlayScene extends Phaser.Scene {
     this.cityFixturesById=new Map(this.cityFixtures.map(fixture=>[fixture.id,fixture]));
     document.documentElement.dataset.worldProjectionMode = this.usesNexusIsoProjection() ? 'isometric' : 'orthographic';
     document.documentElement.dataset.worldProjectionStyle = this.usesNexusIsoProjection() ? 'astrix-soft-isometric-2.5d' : 'orthographic-editor';
+    document.documentElement.dataset.worldProjectionSurface='play';
     document.documentElement.dataset.worldProjectionWorldId = this.world.id;
     document.documentElement.dataset.worldProjectionWorldSize = `${this.world.width}x${this.world.height}`;
     document.documentElement.dataset.worldProjectionTileSize = '64x32';
@@ -2414,6 +2417,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   private canTraverseWorldCells(from:AvatarPosition,to:AvatarPosition):boolean{
+    if(isNexusBridgeCrossing(this.world,from)||isNexusBridgeCrossing(this.world,to))return true;
     const fromElevation=getWorldTerrainElevationLevel(
       from.x+0.5,from.y+0.5,this.world.tiles[from.y]?.[from.x],this.pendingNexusCityAssets
     );

@@ -5,8 +5,10 @@ import { drawWorldDecoration, WORLD_ART_STYLE } from './world-art';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
 import {
+  drawNexusIsoGroundShadow,
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
+  NEXUS_ISO_BASE_GRASS_COLOR,
   getNexusIsoWorldBounds,
   getWorldTerrainElevationLevel,
   nexusGridToIso,
@@ -75,6 +77,7 @@ export class WorldScene extends Phaser.Scene {
   private selectedDecorationId: string | null = null;
   private dragState: DragState | null = null;
 
+  private worldBaseGraphics!: Phaser.GameObjects.Graphics;
   private tileGraphics!: Phaser.GameObjects.Graphics;
   private decorationLayer!: Phaser.GameObjects.Container;
   private gridGraphics!: Phaser.GameObjects.Graphics;
@@ -86,6 +89,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.worldBaseGraphics = this.add.graphics().setDepth(-3);
     this.tileGraphics = this.add.graphics().setDepth(-2);
     this.decorationLayer = this.add.container(0, 0).setDepth(0);
     this.gridGraphics = this.add.graphics().setDepth(-1);
@@ -464,7 +468,16 @@ export class WorldScene extends Phaser.Scene {
 
   private drawWorld(): void {
     const world = this.store.getSnapshot();
+    this.worldBaseGraphics.clear();
     this.tileGraphics.clear();
+    const mapCorners=[
+      nexusGridToIso(0,0,0,world.height),
+      nexusGridToIso(world.width,0,0,world.height),
+      nexusGridToIso(world.width,world.height,0,world.height),
+      nexusGridToIso(0,world.height,0,world.height)
+    ].map(point=>new Phaser.Math.Vector2(point.x,point.y));
+    this.worldBaseGraphics.fillStyle(NEXUS_ISO_BASE_GRASS_COLOR,1);
+    this.worldBaseGraphics.fillPoints(mapCorners,true);
     this.decorationLayer.removeAll(true);
     this.gridGraphics.clear();
 
@@ -564,6 +577,9 @@ export class WorldScene extends Phaser.Scene {
     container.setScale(decoration.scale);
 
     const graphics = this.add.graphics();
+    drawNexusIsoGroundShadow(
+      graphics,0,3,decoration.type==='house'?44:24,decoration.type==='house'?12:8,0x263a35,0.28
+    );
     drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
     if (decoration.locked) {

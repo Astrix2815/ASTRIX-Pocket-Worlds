@@ -27,6 +27,16 @@ describe('NPC resident routines', () => {
     expect(getNpcVisualAnimationFrame('npc_resident_1', 0, 'walk')).toBe(1);
   });
 
+  it('routes residents around abrupt 2.5D cliffs instead of walking through raised faces',()=>{
+    const world=createWorld({id:'npc-cliff-test',width:5,height:3});
+    for(let y=0;y<world.height;y+=1)world.tiles[y]![2]='stone';
+    const npc={
+      id:'npc-cliff-fern',type:'npc_fern' as const,x:0,y:1,rotation:0,scale:1,locked:false
+    };
+    world.decorations.push(npc);
+    expect(getNpcStepTowardTarget(world,npc,{x:4,y:1},{x:4,y:0},0)).toEqual({x:0,y:1});
+  });
+
   it('lets a resident take one step while staying within its home area', () => {
     const world = createNpcWorld();
     const npc = world.decorations[0];

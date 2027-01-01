@@ -776,6 +776,9 @@ test('Character Studio runs the pinned MODNet model in a browser Worker and pres
 test('Play Mode lets the player explore, interact and return to building on desktop and mobile', async ({ page }, testInfo) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-mode','isometric');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-style','astrix-soft-isometric-2.5d');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-surface','editor');
 
   await page.locator('[data-category="nature"]').click();
   const canvas = page.locator('#game-canvas canvas');
@@ -792,6 +795,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
   }
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-surface','play');
   await expect(page.locator('#play-hud')).toBeVisible();
 
   if (testInfo.project.name === 'mobile-chromium') {
@@ -813,6 +817,7 @@ test('Play Mode lets the player explore, interact and return to building on desk
 
   await page.locator('#play-mode-button').click();
   await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-world-projection-surface','editor');
   await expect(page.locator('#play-hud')).toBeHidden();
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });

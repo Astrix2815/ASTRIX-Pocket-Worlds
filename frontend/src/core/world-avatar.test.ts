@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { createAvatarWalkabilityGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, isNexusBridgeCrossing, moveAvatar } from './world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
@@ -77,7 +77,9 @@ describe('avatar navigation', () => {
       expect(world.tiles[crossing.y]?.[crossing.x]).toBe('water');
       expect(isAvatarCellWalkable(world, crossing)).toBe(true);
       expect(isAvatarCellWalkableInGrid(grid, crossing)).toBe(true);
+      expect(isNexusBridgeCrossing(world,crossing)).toBe(true);
     }
+    expect(isNexusBridgeCrossing(world,{x:39,y:92})).toBe(false);
     expect(isAvatarCellWalkable(world, { x: 39, y: 92 })).toBe(false);
     expect(isAvatarCellWalkable(world, { x: 81, y: 92 })).toBe(false);
     expect(isAvatarCellWalkableInGrid(grid, { x: 39, y: 92 })).toBe(false);

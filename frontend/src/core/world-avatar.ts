@@ -21,7 +21,7 @@ export interface AvatarWalkabilityGrid {
 
 const NEXUS_BRIDGE_CROSSINGS = new Set(['40,92','80,92']);
 
-function isNexusBridgeCrossing(world: WorldDocument, cell: GridCell): boolean {
+export function isNexusBridgeCrossing(world: WorldDocument, cell: GridCell): boolean {
   return world.id === 'astrix-multiverse-lobby' && NEXUS_BRIDGE_CROSSINGS.has(cell.x + ',' + cell.y);
 }
 

@@ -2,6 +2,7 @@ import {
   createAvatarWalkabilityGrid,
   isAvatarCellWalkableInGrid,
   moveAvatar,
+  isNexusBridgeCrossing,
   type AvatarWalkabilityGrid,
   type AvatarPosition,
   type AvatarDirection
@@ -31,6 +32,7 @@ function manhattan(a: AvatarPosition, b: AvatarPosition): number {
 }
 
 function canNpcTraverseTerrain(world:WorldDocument,from:AvatarPosition,to:AvatarPosition):boolean{
+  if(isNexusBridgeCrossing(world,from)||isNexusBridgeCrossing(world,to))return true;
   const cityStyle=world.id==='astrix-multiverse-lobby';
   const fromElevation=getWorldTerrainElevationLevel(
     from.x+0.5,from.y+0.5,world.tiles[from.y]?.[from.x],cityStyle
