@@ -56,6 +56,20 @@ describe('Nexus City daily activity suggestions', () => {
     expect(repeated?.targetNpcId).toBe(greeting?.targetNpcId);
   });
 
+  it('offers a playable shop-visit objective instead of an unavailable photo action', () => {
+    const boards = Array.from({ length: 30 }, (_, index) => {
+      const date = new Date(Date.UTC(2027, 0, 1 + index, 8, 0)).toISOString().slice(0, 10);
+      return getNexusCityDailyActivityBoard(createWorldClockAtTownDate(date), 'vi');
+    });
+    const board = boards.find((candidate) => candidate.activities.some((item) => item.activityId === 'browse-shops'));
+    expect(board).toBeDefined();
+    const shops = board!.activities.find((item) => item.activityId === 'browse-shops');
+    expect(shops).toMatchObject({ category: 'cozy', goal: 2 });
+    expect(shops?.title).toBe('Ghé thăm hai cửa hàng');
+    expect(shops?.description).toContain('hai cửa hàng khác nhau');
+    expect(board!.activities.some((item) => item.activityId === 'photo')).toBe(false);
+  });
+
   it('adds birthday and festival suggestions only when those events exist on the town date', () => {
     const birthdayBoard = getNexusCityDailyActivityBoard(
       createWorldClockAtTownDate('2026-01-11', 12, 0),
