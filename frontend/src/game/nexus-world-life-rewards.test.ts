@@ -55,7 +55,7 @@ describe('Nexus world-life rewards', () => {
     const activityIds = [
       'greet-resident', 'share-hangout', 'kind-reply', 'visit-districts', 'stroll',
       'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing',
-      'browse-shops', 'dance', 'tend-garden', 'celebrate-birthday', 'attend-festival'
+      'browse-shops', 'dance', 'tend-garden', 'workshop-production', 'celebrate-birthday', 'attend-festival'
     ];
     for (const activityId of activityIds) {
       expect(NEXUS_DAILY_ACTIVITY_REWARDS[activityId], activityId).toBeDefined();
