@@ -98,7 +98,8 @@ export function createNexusFrontageInterior(
   return {
     ...template,
     buildingId:building.id,
-    kind:selected.kind,
+    // Keep the canonical room geometry/type while specializing each frontage's furnishings.
+    kind:template.kind,
     title:building.title,
     blocked,
     interactions
