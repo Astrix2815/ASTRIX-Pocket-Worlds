@@ -115,7 +115,32 @@ export const NEXUS_STREET_SECTIONS: readonly NexusStreetSection[] = [
   { from:[109,84], to:[109,106], sidewalk:false },
   { from:[86,115], to:[112,115], sidewalk:false },
   { from:[95,90], to:[95,106], sidewalk:false },
-  { from:[96,109], to:[96,115], sidewalk:false }
+  { from:[96,109], to:[96,115], sidewalk:false },
+  // Fine-grain pedestrian alleys make the neighbourhood blocks read as streets,
+  // not isolated islands. The collision planner clips them around doors and plots.
+  { from:[5,32], to:[35,32], sidewalk:false },
+  { from:[5,51], to:[35,51], sidewalk:false },
+  { from:[25,32], to:[25,54], sidewalk:false },
+  { from:[40,36], to:[79,36], sidewalk:true },
+  { from:[47,8], to:[47,39], sidewalk:false, surface:'stone' },
+  { from:[75,8], to:[75,39], sidewalk:false, surface:'stone' },
+  { from:[84,36], to:[115,36], sidewalk:true },
+  { from:[84,80], to:[115,80], sidewalk:false },
+  { from:[84,12], to:[84,42], sidewalk:false },
+  { from:[115,12], to:[115,42], sidewalk:false },
+  { from:[42,42], to:[78,42], sidewalk:false },
+  { from:[42,78], to:[78,78], sidewalk:false },
+  { from:[42,78], to:[42,94], sidewalk:false },
+  { from:[78,78], to:[78,94], sidewalk:false },
+  { from:[5,80], to:[36,80], sidewalk:false },
+  { from:[5,116], to:[36,116], sidewalk:false },
+  { from:[5,80], to:[5,116], sidewalk:false },
+  { from:[36,80], to:[36,116], sidewalk:false },
+  { from:[84,80], to:[84,116], sidewalk:false },
+  { from:[115,80], to:[115,116], sidewalk:false },
+  { from:[84,116], to:[115,116], sidewalk:false },
+  { from:[91,95], to:[109,95], sidewalk:false },
+  { from:[91,112], to:[109,112], sidewalk:false }
 ];
 
 export interface NexusCityCourt {
