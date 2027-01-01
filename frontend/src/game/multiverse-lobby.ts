@@ -310,7 +310,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'meadow-orchard-pergola',type:'flower-arch',x:30,y:70 },
   { id:'meadow-lane-rest-stop',type:'bench',x:6,y:58 },
   { id:'market-courtyard-cafe',type:'cafe-table',x:44,y:30 },
-  { id:'market-courtyard-lantern',type:'star-lantern',x:76,y:30 },
+  { id:'market-courtyard-lantern',type:'star-lantern',x:80,y:22 },
   { id:'observatory-skywalk-telescope',type:'astral-orrery',x:108,y:60 },
   { id:'observatory-skywalk-bench',type:'bench',x:88,y:68 },
   { id:'atrium-garden-arch',type:'flower-arch',x:44,y:68 },
