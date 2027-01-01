@@ -23,7 +23,7 @@ describe('Nexus City greenway planting',()=>{
     }
     expect(new Set(streetscape.map(p=>p.type)).size).toBeGreaterThanOrEqual(5);
     const landmarkKits=fixtures.filter(p=>p.id.startsWith('city-landmark-kit-'));
-    expect(landmarkKits.length).toBeGreaterThanOrEqual(18);
+    expect(landmarkKits.length).toBeGreaterThanOrEqual(36);
     for(const district of ['residential','commercial','creative','nature','community','heartroot'] as const){
       expect(landmarkKits.filter(p=>getNexusCityDistrict(p.x,p.y)===district).length,district+' landmark kit').toBeGreaterThanOrEqual(3);
     }

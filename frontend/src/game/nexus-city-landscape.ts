@@ -261,28 +261,28 @@ export function getNexusCityLandscapeFixtures(
     props: readonly LobbyCityFixture['type'][];
   }>> = {
     residential: {
-      anchors:[[8,44],[27,58],[18,75],[30,30]],
-      props:['flower-arch','songbird','cafe-table']
+      anchors:[[8,44],[27,58],[18,75],[30,30],[10,70],[26,52]],
+      props:['flower-arch','songbird','cafe-table','fence','bird-nest','flower-cart']
     },
     commercial: {
-      anchors:[[44,20],[72,31],[59,40],[45,8]],
-      props:['festival-bunting','market-stall','flower-cart']
+      anchors:[[44,20],[72,31],[59,40],[45,8],[43,31],[73,33]],
+      props:['festival-bunting','market-stall','flower-cart','notice-board','harvest-crate','cafe-table']
     },
     creative: {
-      anchors:[[88,48],[108,60],[100,77],[112,28]],
-      props:['astral-crystal','star-map-table','star-lantern']
+      anchors:[[88,48],[108,60],[100,77],[112,28],[96,72],[105,61]],
+      props:['astral-crystal','star-map-table','star-lantern','astral-orrery','sign','festival-bunting']
     },
     nature: {
-      anchors:[[90,90],[108,103],[88,112],[110,115]],
-      props:['mushroom-cluster','fallen-log','firefly-cluster']
+      anchors:[[90,90],[108,103],[88,112],[110,115],[84,87],[102,94]],
+      props:['mushroom-cluster','fallen-log','firefly-cluster','fern','berry-bush','bird-nest']
     },
     community: {
-      anchors:[[8,93],[28,105],[40,114],[34,88]],
-      props:['cattails','bird-nest','bench']
+      anchors:[[8,93],[28,105],[40,114],[34,88],[18,99],[31,109]],
+      props:['cattails','bird-nest','bench','fountain','lily-pad','flower-cart']
     },
     heartroot: {
-      anchors:[[47,51],[73,51],[47,72],[73,72]],
-      props:['flower-arch','fountain','star-lantern']
+      anchors:[[47,51],[73,51],[47,72],[73,72],[52,51],[68,72]],
+      props:['flower-arch','fountain','star-lantern','astral-crystal','bench','sign']
     }
   };
   const kitOffsets: readonly (readonly [number,number])[]=[[0,0],[3,1],[-3,1]];
