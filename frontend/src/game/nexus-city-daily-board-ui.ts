@@ -123,7 +123,7 @@ function matchesDailyBoard(progress: NexusActivityProgressState | null, board: R
   return progress.missions.every((mission, index) => {
     const activity = board.activities[index];
     if (!activity) return false;
-    const distinctTargets = activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes';
+    const distinctTargets = activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes' || activity.activityId === 'browse-shops';
     return mission.id === activity.id &&
       mission.activityId === activity.activityId &&
       mission.goal === activity.goal &&
@@ -141,7 +141,7 @@ function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityB
     id: activity.id,
     activityId: activity.activityId,
     goal: activity.goal,
-    ...(activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes' ? { distinctTargets: true } : {}),
+    ...(activity.activityId === 'visit-districts' || activity.activityId === 'visit-homes' || activity.activityId === 'browse-shops' ? { distinctTargets: true } : {}),
     ...(activity.targetNpcId ? { targetId: activity.targetNpcId } : {}),
     ...(activity.eventId ? { eventId: activity.eventId } : {})
   })));
