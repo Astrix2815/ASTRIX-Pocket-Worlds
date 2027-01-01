@@ -69,7 +69,7 @@ for (const [label, instant] of [
       return label==='daytime' ? !hours||hours.open : Boolean(hours?.open&&!getNexusCityBusinessHours(item.id,new Date('2026-12-31T03:30:00Z'))?.open);
     });
     expect(buildings.length).toBeGreaterThan(0);
-    for (const [index,building] of buildings.entries()) {
+    for (const building of buildings) {
       const blueprint=getNexusBuildingBlueprint(building.id);
       expect(blueprint,building.id).toBeDefined();
       const door=getNexusBuildingDoorstepCandidates(building,blueprint!.footprint)
