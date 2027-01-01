@@ -71,10 +71,10 @@ export const WORLD_ART_STYLE = Object.freeze({
 } as const);
 
 export const TERRAIN_COLORS: Readonly<Record<TileType, number>> = Object.freeze({
-  grass: 0x78a856,
-  water: 0x4d91a7,
-  stone: 0x929f96,
-  sand: 0xd6b16d
+  grass: 0x719a54,
+  water: 0x377f8d,
+  stone: 0xa0ab91,
+  sand: 0xe1af72
 });
 
 export type CityFixtureType = 'lamp' | 'bench' | 'fountain' | 'market-stall' | 'planter' | 'bridge' | 'sign' | 'shrub' | 'flower-bed' | 'rock' | 'reeds' | 'banner' | 'fence' | 'waterfall' | 'tree' | 'astral-crystal' | 'star-lantern' | 'astral-orrery' | 'cafe-table' | 'notice-board' | 'flower-cart' | 'fern' | 'mushroom-cluster' | 'flower-arch' | 'festival-bunting' | 'pumpkin-crate' | 'snowman' | 'star-map-table' | 'harvest-crate' | 'herb-patch' | 'wildflower-island' | 'cattails' | 'fallen-log' | 'mossy-stone' | 'clover-patch' | 'lily-pad' | 'berry-bush' | 'world-tree' | 'residential-house' | 'songbird' | 'butterfly' | 'rabbit' | 'squirrel' | 'pond-fish' | 'bird-nest' | 'firefly-cluster';
@@ -127,10 +127,10 @@ export function getWorldTreeHeroRenderBounds(
   };
 }
 
-const GRASS = Object.freeze({ dark: 0x4d7048, base: 0x83ad6b, mid: 0x9abd7d, light: 0xb9d58e, pale: 0xe0e5ad });
-const WATER = Object.freeze({ deep: 0x28677b, base: 0x438c9b, mid: 0x68b0b3, light: 0xa0d5c8, glint: 0xe2f2d8 });
-const STONE = Object.freeze({ grout: 0x6e796f, shade: 0x899486, base: 0xa9ad9a, light: 0xd6cfb2 });
-const SAND = Object.freeze({ shade: 0xb58d5c, base: 0xd9bd87, light: 0xefd9ac, pale: 0xf8edcf });
+const GRASS = Object.freeze({ dark: 0x4c7847, base: 0x719a54, mid: 0x98b86b, light: 0xc2d58e, pale: 0xf0ebd8 });
+const WATER = Object.freeze({ deep: 0x24586b, base: 0x377f8d, mid: 0x65adb4, light: 0xa2d1c9, glint: 0xf0ebd8 });
+const STONE = Object.freeze({ grout: 0x4f5e55, shade: 0x728074, base: 0xa0ab91, light: 0xd0c7ad });
+const SAND = Object.freeze({ shade: 0xa96f4a, base: 0xe1af72, light: 0xf2d9ad, pale: 0xf0ebd8 });
 const PIXEL_STEP = WORLD_ART_STYLE.pixelStep;
 
 function snapPixel(value: number): number {
