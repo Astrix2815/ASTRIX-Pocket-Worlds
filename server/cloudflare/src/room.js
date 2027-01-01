@@ -817,6 +817,15 @@ export class PocketWorldRoom {
 
       const participantIndex = session.participants.findIndex((item) => item.accountId === meta.publicAccountId);
       if (message.type === "coop-join") {
+        const blockedParticipant = session.participants.find((participant) => {
+          if (participant.accountId === meta.publicAccountId) return false;
+          const connectedPeer = this.joinedPeers("lobby")
+            .find((peer) => peer.meta.publicAccountId === participant.accountId);
+          return playersAreBlocked(meta, connectedPeer?.meta ?? participant);
+        });
+        if (blockedParticipant) {
+          return { error: "COOP_PLAYER_BLOCKED", message: "A player in this activity is blocked by you or has blocked you." };
+        }
         if (participantIndex >= 0) {
           session.participants[participantIndex] = {
             ...session.participants[participantIndex],
