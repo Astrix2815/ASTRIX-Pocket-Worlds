@@ -9,11 +9,11 @@ export interface NexusEstateHouseIdentity {
 }
 
 const ESTATE_HOUSE_TEMPLATES: Readonly<Record<NexusEstateHouseStyle, { templateId: string; title: string }>> = Object.freeze({
-  cottage: { templateId: 'city-building-cottage-01', title: 'My Cottage' },
-  townhouse: { templateId: 'city-building-townhouse-03', title: 'My Townhouse' },
-  observatory: { templateId: 'city-building-observatory-09', title: 'My Observatory' },
-  'forest-cabin': { templateId: 'city-building-forest-cabin-17', title: 'My Forest Cabin' },
-  'garden-house': { templateId: 'city-building-garden-house-19', title: 'My Garden House' }
+  cottage: { templateId: 'city-building-cottage-01', title: 'Meadow Cottage' },
+  townhouse: { templateId: 'city-building-townhouse-03', title: 'Meadow Rowhouse' },
+  observatory: { templateId: 'city-building-observatory-09', title: 'Astral Dome Observatory' },
+  'forest-cabin': { templateId: 'city-building-forest-cabin-17', title: 'Pinecrest A-Frame' },
+  'garden-house': { templateId: 'city-building-garden-house-19', title: 'Sunroom Garden House' }
 });
 
 const ESTATE_HOUSE_ID = /^estate-house-(cottage|townhouse|observatory|forest-cabin|garden-house)-(lot-(?:northwest|northeast|southwest|southeast))$/;
