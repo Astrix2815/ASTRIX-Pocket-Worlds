@@ -2013,28 +2013,23 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-fixture-renderer','hand-authored-2px-pixel-fixtures');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-raster-tree-art','0/24');
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-code-tree-art','24/24');
-  // Outdoor architecture is assembled from the reviewed Magnific source atlas.
-  // Require all twenty assigned building cells to crop successfully so a missing
-  // atlas or accidental fallback cannot silently turn the city into placeholder art.
+  // The current city renderer deliberately uses original 2px pixel-art
+  // building blueprints; raster display is disabled in this experiment.
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-renderer',
-    'magnific-raster-source-cropped'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-source-crop-count',
-    '20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-building-source-art-coverage',
-    '20/20'
-  );
-  await expect(page.locator('html')).toHaveAttribute(
-    'data-nexus-city-secondary-house-raster-art',
-    '38/38'
+    'code-blueprint-visual-experiment'
   );
   await expect(page.locator('html')).toHaveAttribute(
     'data-nexus-city-building-code-blueprint-coverage',
+    '20/20'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-building-raster-display-coverage',
     '0/20'
+  );
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-nexus-city-secondary-house-raster-art',
+    '0/38'
   );
   // The reviewed runtime atlases are actual inputs to Nexus Play Mode. Each
   // request must succeed; this also prevents CI from passing with missing art.
