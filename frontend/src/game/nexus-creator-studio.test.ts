@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
+import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, deleteNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
 describe('Nexus Creator Studio', () => {
   it('creates a photo, album, short-clip storyboard and fashion lookbook', () => {
     let state = createNexusCreatorStudio();
@@ -83,6 +83,24 @@ describe('Nexus Creator Studio', () => {
       .toEqual(['photo-order-01']);
     expect(() => reorderNexusPhotoAlbum(state, 'album-order-01', ['photo-order-01', 'photo-order-01', 'photo-order-03']))
       .toThrow();
+  });
+  it('deletes a clip storyboard immutably and leaves other creator records intact', () => {
+    let state = createNexusCreatorStudio();
+    state = createNexusClipStoryboard(state, {
+      id: 'clip-delete-01', title: 'River walk', templateId: 'nexus-city-live-capture',
+      sceneIds: ['riverside'], soundCueIds: [], durationSeconds: 8,
+      visibility: 'private', createdAt: '2027-01-01T10:00:00Z'
+    });
+    state = createNexusClipStoryboard(state, {
+      id: 'clip-keep-01', title: 'Market walk', templateId: 'daily-vlog',
+      sceneIds: ['market-street'], soundCueIds: [], durationSeconds: 15,
+      visibility: 'private', createdAt: '2027-01-01T10:01:00Z'
+    });
+    const deleted = deleteNexusClipStoryboard(state, 'clip-delete-01');
+    expect(deleted.clips.map((clip) => clip.id)).toEqual(['clip-keep-01']);
+    expect(state.clips).toHaveLength(2);
+    expect(deleteNexusClipStoryboard(deleted, 'clip-missing-01')).toBe(deleted);
+    expect(() => deleteNexusClipStoryboard(deleted, '../invalid')).toThrow();
   });
   it('bounds clip duration and rejects duplicate scene IDs', () => {
     const state = createNexusCreatorStudio();
