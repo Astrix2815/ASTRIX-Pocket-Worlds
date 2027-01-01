@@ -49,6 +49,7 @@ import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
 import { getNexusCityLandscapeFixtures } from './nexus-city-landscape';
 import type { LobbyCityFixture } from './multiverse-lobby';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { getNexusCityFixtureDisplayScale } from './nexus-city-fixture-scale';
 import { canTraverseNexusIsoSlope, drawNexusIsoAmbientEffect, drawNexusIsoBuildingFoundation, drawNexusIsoGroundShadow, drawNexusIsoTileCliffs, drawNexusIsoTileTop, getWorldTerrainElevationLevel, getWorldProjectionMode, getNexusIsoChunkBounds, getNexusIsoWorldBounds, getNexusCitySurfaceElevation, NEXUS_ISO_BASE_GRASS_COLOR, nexusGridToIso, nexusIsoDepth } from './nexus-city-projection';
 import { alignMotionPointToPixel, consumeFixedSteps, dampMotionPoint, resolveFacingDirection, WORLD_MOVEMENT_STYLE, type ActorFacingDirection } from './actor-motion';
 import { getSavedAppLanguage, isAppLanguage } from './language';
@@ -101,24 +102,8 @@ const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightP
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - 40;
 const NEXUS_INTERIOR_DEFAULT_AVATAR_SCALE = 1.2;
 
-function getNexusCityProceduralFixtureDisplayScale(type:string):number {
-  switch(type) {
-    case 'flower-bed': case 'shrub': case 'planter': case 'rock': case 'reeds':
-    case 'fern': case 'mushroom-cluster': case 'mossy-stone': case 'herb-patch':
-    case 'wildflower-island': case 'clover-patch': case 'berry-bush':
-    case 'cattails': case 'lily-pad': case 'fallen-log': case 'flower-arch':
-      return NEXUS_CITY_VISUAL_SCALE.fixtureSmall;
-    case 'residential-house':
-      return NEXUS_CITY_VISUAL_SCALE.buildingFit;
-    case 'bench': case 'lamp': case 'sign': case 'fountain': case 'notice-board':
-    case 'cafe-table': case 'star-lantern': case 'astral-crystal': case 'astral-orrery':
-    case 'songbird': case 'butterfly': case 'rabbit': case 'squirrel': case 'pond-fish':
-    case 'bird-nest': case 'firefly-cluster': case 'festival-bunting': case 'harvest-crate':
-    case 'pumpkin-crate': case 'star-map-table': case 'snowman':
-      return NEXUS_CITY_VISUAL_SCALE.fixtureMedium;
-    default:
-      return 1;
-  }
+function getNexusCityProceduralFixtureDisplayScale(type:CityFixtureType):number {
+  return getNexusCityFixtureDisplayScale(type);
 }
 const NEXUS_NPC_INTERACTION_RANGE = 4;
 
@@ -466,7 +451,7 @@ export class PlayScene extends Phaser.Scene {
     this.walkAnimationAccumulatorMs = 0;
     if (this.usesNexusIsoProjection()) {
       this.avatarShadowGraphics = this.add.graphics();
-      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,28,10,0x263a35,0.34);
+      drawNexusIsoGroundShadow(this.avatarShadowGraphics,0,0,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
     }
     this.avatarGraphics = this.add.graphics().setDepth(2);
     this.avatarNameLabel = this.add.text(0, 0, this.profile.displayName, {
@@ -3032,7 +3017,7 @@ export class PlayScene extends Phaser.Scene {
       let shadowGraphic = this.npcShadowGraphics.get(decoration.id);
       if (!shadowGraphic || !shadowGraphic.scene) {
         shadowGraphic = this.add.graphics();
-        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,24,8,0x263a35,0.34);
+        if (this.usesNexusIsoProjection()) drawNexusIsoGroundShadow(shadowGraphic,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
         this.npcShadowGraphics.set(decoration.id,shadowGraphic);
       }
 
@@ -4030,8 +4015,8 @@ export class PlayScene extends Phaser.Scene {
     if (!visual) {
       const graphic = this.add.graphics();
       const shadow = this.add.graphics();
-      drawNexusIsoGroundShadow(shadow,0,2,24,8,0x263a35,0.34);
-      const label = this.add.text(0, -96, player.displayName, {
+      drawNexusIsoGroundShadow(shadow,0,2,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.34);
+      const label = this.add.text(0, NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y, player.displayName, {
         fontFamily: 'monospace',
         fontSize: '8px',
         color: '#f7f3ff',
@@ -4092,13 +4077,14 @@ export class PlayScene extends Phaser.Scene {
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, visual.walkFrame, visual.facing);
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       } else if (!moving && visual.walkFrame !== 0) {
         visual.walkFrame = 0;
         visual.graphic.clear();
         const resident = WORLD_CHARACTERS.find((item) => item.id === visual.characterId) ??
           WORLD_CHARACTERS[0];
         drawPixelCharacter(visual.graphic, 0, 0, resident.id, 0, visual.facing);
-        visual.graphic.setScale(WORLD_CHARACTER_PIXEL_SCALE);
+        visual.graphic.setScale(this.getNativeCharacterPixelScale());
       }
     }
   }
