@@ -11,6 +11,14 @@ describe('Nexus City greenway planting',()=>{
     expect(fixtures).toEqual(getNexusCityLandscapeFixtures(world,NEXUS_CITY_FIXTURES));
     expect([...new Set(fixtures.map(p=>getNexusCityDistrict(p.x,p.y)))].sort()).toEqual(['commercial','community','creative','heartroot','nature','residential']);
     expect(new Set(fixtures.map(p=>p.id)).size).toBe(fixtures.length);
+    // A city-wide density contract catches future regressions where one or
+    // more districts quietly become empty after road/building edits.
+    expect(fixtures.length).toBeGreaterThanOrEqual(150);
+    const fixtureCoordinates=fixtures.map(p=>p.x+','+p.y);
+    expect(new Set(fixtureCoordinates).size).toBe(fixtureCoordinates.length);
+    for(const district of ['residential','commercial','creative','nature','community','heartroot'] as const){
+      expect(fixtures.filter(p=>getNexusCityDistrict(p.x,p.y)===district).length,district+' total public-space fixtures').toBeGreaterThanOrEqual(12);
+    }
     const groveTrees=fixtures.filter(p=>p.id.startsWith('city-grove-')&&p.type==='tree');
     const groveBenches=fixtures.filter(p=>p.id.startsWith('city-grove-')&&p.type==='bench');
     expect(groveTrees.length).toBeGreaterThanOrEqual(24);
