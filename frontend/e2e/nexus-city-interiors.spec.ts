@@ -109,7 +109,7 @@ for (const [label, instant] of [
         return {interior:document.documentElement.dataset.nexusInterior,nearby:document.documentElement.dataset.nearbyInteractionId,message};
       });
       expect(result.interior,building.id+' '+JSON.stringify(result)).toBe(building.id);
-      if(process.env.ASTRIX_EVIDENCE_DIR && [0,Math.floor(buildings.length/2),buildings.length-1].includes(index)){
+      if(process.env.ASTRIX_EVIDENCE_DIR){
         const output=join(process.env.ASTRIX_EVIDENCE_DIR,testInfo.project.name,'after');
         await mkdir(output,{recursive:true});
         await page.locator('#game-canvas canvas').screenshot({path:join(output,'interior-'+label+'-'+building.id+'.png')});
