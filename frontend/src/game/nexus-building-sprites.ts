@@ -205,12 +205,6 @@ export function removePixAiPaperBorderPixels(
   }
 }
 
-function removePixAiWhiteBorder(context:CanvasRenderingContext2D,width:number,height:number):void{
-  const image=context.getImageData(0,0,width,height);
-  const paper=samplePaperColor(image.data,width,height);
-  removePixAiPaperBorderPixels(image.data,width,height,paper);
-  context.putImageData(image,0,0);
-}
 
 
 /** Border-connected flood fill preserves enclosed pale material and removes the sampled paper stock. */
