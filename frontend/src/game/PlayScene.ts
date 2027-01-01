@@ -321,11 +321,10 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load only exact/review-cleared resident rigs in Nexus City. Their
-    // 128px source atlases are scaled to the same 64px foot-to-head height as
-    // the native 16x32 renderer at 2x. Unverified IDs stay on native fallback.
+    // Nexus City uses one native 2px-grid renderer for every resident. Source
+    // sheets stay available to the offline art-review/contact-sheet pipeline.
     this.pendingNpcCharacterIds = this.pendingNexusCityAssets
-      ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS]
+      ? []
       : [...new Set(decorations.flatMap((item) => {
           if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
           const id = item.type === 'npc' ? 'npc_mira' : item.type;
@@ -3184,7 +3183,7 @@ export class PlayScene extends Phaser.Scene {
     const nativeIdentityCount=this.pendingNexusCityAssets
       ? [...this.npcDecorationsById.values()].filter((decoration)=>{
           const id=decoration.type==='npc'?'npc_mira':decoration.type;
-          return !playableSourceIds.has(id)&&nativeIdentityIds.has(id);
+          return nativeIdentityIds.has(id);
         }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);

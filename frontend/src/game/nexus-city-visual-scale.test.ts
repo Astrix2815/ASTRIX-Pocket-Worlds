@@ -14,6 +14,8 @@ describe('Nexus City shared visual scale', () => {
 
   it('renders every Nexus resident through one native pixel-art pipeline',()=>{
     expect(playSceneSource).toContain('this.pendingNexusCityAssets ? undefined : getNpcCharacterArtTextureKey(characterId)');
+    expect(playSceneSource).toContain('this.pendingNexusCityAssets\n      ? []');
+    expect(playSceneSource).toContain('return nativeIdentityIds.has(id);');
     expect(playSceneSource).toContain("? 'unified-native-pixel'");
     expect(playSceneSource).toContain('NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE');
   });
