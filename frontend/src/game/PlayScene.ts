@@ -648,7 +648,9 @@ export class PlayScene extends Phaser.Scene {
     } catch (error) {
       // A version conflict means another device or transaction won the CAS.
       // The next heartbeat re-reads the newest version instead of replaying time.
-      if (action !== 'tick' && !this.isShuttingDown) {
+      // Errors from a previous scene must not surface in the newly opened scene.
+      if (syncGeneration === this.worldClockSyncGeneration &&
+          action !== 'tick' && !this.isShuttingDown) {
         dispatchWindowEvent('astrix:world-status', {
           message: error instanceof Error
             ? error.message
