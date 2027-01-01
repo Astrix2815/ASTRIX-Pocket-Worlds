@@ -12,7 +12,8 @@ describe('Nexus City shared visual scale', () => {
   it('keeps camera, buildings, fixtures, trees and elevation under one style contract', () => {
     expect(NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom).toBe(1.2);
     expect(NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom).toBe(0.7);
-    expect(NEXUS_CITY_VISUAL_SCALE.buildingFit).toBeGreaterThan(0.9);
+    expect(NEXUS_CITY_VISUAL_SCALE.buildingFit).toBeGreaterThanOrEqual(0.9);
+    expect(NEXUS_CITY_VISUAL_SCALE.buildingFit).toBeLessThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.fixtureSmall).toBeGreaterThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.elevationStepPx).toBe(20);
     expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeLessThan(0.35);
