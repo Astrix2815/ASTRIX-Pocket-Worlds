@@ -61,6 +61,7 @@ function isSafeAssetId(value) {
 const buildingManifest = await readJson('public/images/nexus-city/buildings/manifest.json');
 const sourceManifest = await readJson('public/images/nexus-city/source-atlases/source-manifest.json');
 const npcReport = await readJson('public/images/npc-character-sprites/npc-art-build-report.json');
+const npcSourceManifest = await readJson('../images/npc-character-sheets/production-source-manifest.json');
 
 if (buildingManifest) {
   const assets = buildingManifest.assets;
@@ -171,6 +172,27 @@ if (sourceManifest) {
       }
     }
   }
+}
+
+if (npcSourceManifest) {
+  const primary=Array.isArray(npcSourceManifest.confirmedMappings)?npcSourceManifest.confirmedMappings:[];
+  const supplemental=Array.isArray(npcSourceManifest.supplementalMagnificMappings)?npcSourceManifest.supplementalMagnificMappings:[];
+  const residents=[...primary,...supplemental];
+  if(npcSourceManifest.sourceCount!==80||residents.length!==80){
+    fail('NPC source manifest must resolve exactly 80 canonical residents across primary and supplemental mappings.');
+  }
+  if(!unique(residents.map(item=>item.id)))fail('NPC source manifest contains duplicate canonical resident IDs.');
+  if(!unique(residents.map(item=>item.name)))fail('NPC source manifest contains duplicate resident names.');
+  for(const resident of residents){
+    if(!/^npc_[a-z0-9_]+$/.test(resident.id||''))fail('NPC source manifest contains an invalid stable resident ID.');
+    if(!['standard','petite','tall'].includes(resident.bodyArchetype||''))fail('NPC '+resident.id+' has an unsupported body archetype.');
+    const sourcePath=path.resolve(frontendRoot,'..','images',resident.sourceFile||'');
+    try{await stat(sourcePath);}catch{fail('NPC '+resident.id+' source sheet is missing: '+String(resident.sourceFile));}
+  }
+  const blocked=primary.filter(item=>item.status==='provisional-runtime-blocked'||item.runtimePreviewEligible===false);
+  if(blocked.length)warn(blocked.length+' NPC source mappings remain blocked from preview pending exact-head frame/identity review: '+blocked.map(item=>item.id).join(', '));
+  const pendingOwner=primary.filter(item=>item.visualQa?.ownerSignOff==='pending').length;
+  if(pendingOwner)warn(pendingOwner+' NPC source mappings have source-to-roster QA recorded but still await owner visual sign-off.');
 }
 
 if (npcReport) {
