@@ -5,6 +5,7 @@ import {
   updateNexusPhotoAlbumVisibility,
   reorderNexusPhotoAlbum,
   createNexusClipStoryboard,
+  deleteNexusClipStoryboard,
   createNexusCreatorStudio,
   createNexusLookbook,
   createNexusPhotoAlbum,
@@ -155,11 +156,17 @@ async function renderClipGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
     card.append(makeNode('strong','',clip.title));
     const meta=makeNode('small','creator-photo-meta',clip.durationSeconds+'s · '+clip.sceneIds.length+' scene(s) · private');
     const preview=document.createElement('video');preview.className='creator-clip-preview';preview.controls=true;preview.muted=true;preview.playsInline=true;preview.preload='metadata';preview.hidden=true;
-    card.append(preview,meta);clipsRoot.append(card);
+    const actions=document.createElement('div');actions.className='creator-photo-actions';
+    const remove=makeNode('button','button button-quiet','Delete clip');remove.type='button';remove.dataset.action='delete-clip';remove.dataset.clipId=clip.id;
+    actions.append(remove);
+    card.append(preview,meta,actions);clipsRoot.append(card);
     void getNexusCreatorMediaBlob(clip.id).then(blob=>{
       if(version!==clipRenderVersion||!card.isConnected)return;
       if(!blob){meta.textContent+=' · storyboard only on this device';return;}
       const url=URL.createObjectURL(blob);clipObjectUrls.add(url);preview.src=url;preview.hidden=false;
+      const download=document.createElement('a');download.className='button button-quiet';download.textContent='Download video';download.href=url;
+      download.download=clip.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.webm';
+      actions.prepend(download);
       meta.textContent+=' · local video';
     }).catch(()=>{if(version===clipRenderVersion&&card.isConnected)meta.textContent+=' · preview unavailable';});
   }
@@ -278,6 +285,16 @@ recordClipButton?.addEventListener('click',async()=>{
     await deleteNexusCreatorMediaBlob(clipId).catch(()=>{});
     showStatus(error instanceof Error?error.message:copy.error,true);
   }finally{recordClipButton.disabled=false;}
+});
+clipsRoot?.addEventListener('click',async(event)=>{
+  const button=event.target instanceof Element?event.target.closest<HTMLButtonElement>('button[data-action="delete-clip"]'):null;
+  const clipId=button?.dataset.clipId;
+  if(!clipId)return;
+  if(!window.confirm('Delete this clip and its local video file?'))return;
+  try{
+    await deleteNexusCreatorMediaBlob(clipId);
+    persist(deleteNexusClipStoryboard(state,clipId),COPY[getSavedAppLanguage()].saved);
+  }catch(error){showStatus(error instanceof Error?error.message:COPY[getSavedAppLanguage()].error,true);}
 });
 lookbookButton?.addEventListener('click',()=>{
   const copy=COPY[getSavedAppLanguage()];
