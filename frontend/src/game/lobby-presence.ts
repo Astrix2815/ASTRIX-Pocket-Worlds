@@ -16,12 +16,21 @@ export interface LobbyCoopParticipant {
   displayName: string;
   ready: boolean;
 }
+export interface LobbyCoopStation {
+  x: number;
+  y: number;
+  radius: number;
+  actionType: 'move' | 'emote';
+  emote?: LobbyEmote;
+}
 export interface LobbyCoopObjective {
   id: string;
   contributions: number;
   required: number;
   complete: boolean;
   selfContributed: boolean;
+  /** Server-authored tile and action required for a real world-space check-in. */
+  station?: LobbyCoopStation | null;
 }
 /** Bounded exponential reconnect delay with per-client jitter to avoid reconnect storms. */
 export function getLobbyReconnectDelay(
@@ -88,12 +97,32 @@ function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
     if (typeof objective.id !== 'string' || !Number.isInteger(objective.contributions) ||
         !Number.isInteger(objective.required) || typeof objective.complete !== 'boolean' ||
         typeof objective.selfContributed !== 'boolean') return null;
+    let station: LobbyCoopStation | null | undefined;
+    if (objective.station === null) {
+      station = null;
+    } else if (objective.station !== undefined) {
+      if (!objective.station || typeof objective.station !== 'object' || Array.isArray(objective.station)) return null;
+      const rawStation = objective.station as Record<string, unknown>;
+      if (!Number.isInteger(rawStation.x) || (rawStation.x as number) < 0 || (rawStation.x as number) >= CENTRAL_LOBBY_WIDTH ||
+          !Number.isInteger(rawStation.y) || (rawStation.y as number) < 0 || (rawStation.y as number) >= CENTRAL_LOBBY_HEIGHT ||
+          !Number.isInteger(rawStation.radius) || (rawStation.radius as number) < 0 || (rawStation.radius as number) > 3 ||
+          (rawStation.actionType !== 'move' && rawStation.actionType !== 'emote') ||
+          (rawStation.actionType === 'emote' && !['wave', 'heart', 'dance', 'cheer'].includes(String(rawStation.emote)))) return null;
+      station = {
+        x: rawStation.x as number,
+        y: rawStation.y as number,
+        radius: rawStation.radius as number,
+        actionType: rawStation.actionType,
+        ...(rawStation.actionType === 'emote' ? { emote: rawStation.emote as LobbyEmote } : {})
+      };
+    }
     objectives.push({
       id: objective.id.slice(0, 48),
       contributions: Math.max(0, Math.min(8, objective.contributions as number)),
       required: Math.max(2, Math.min(8, objective.required as number)),
       complete: objective.complete,
-      selfContributed: objective.selfContributed
+      selfContributed: objective.selfContributed,
+      ...(station !== undefined ? { station } : {})
     });
   }
   return {
