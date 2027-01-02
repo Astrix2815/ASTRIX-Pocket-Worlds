@@ -46,25 +46,26 @@ export async function syncAndClaimNexusDailyReward(
     throw new Error('Your local activity day differs from the account town clock. Sync the town clock and try again.');
   }
 
-  const field = progressKind === 'daily-board' ? 'activityProgress' : 'worldLifeProgress';
-  const remoteProgress = remoteSave.worldSystems[field] as NexusActivityProgressState | null;
+  const remoteProgress = progressKind === 'daily-board'
+    ? remoteSave.worldSystems.activityProgress
+    : remoteSave.worldSystems.worldLifeProgress;
   const merged = remoteProgress && remoteProgress.townDate === localProgress.townDate
     ? mergeNexusActivityProgress(remoteProgress, localProgress)
     : localProgress;
-  const syncedSave: PlayerSaveDocument = {
-    ...remoteSave,
-    worldSystems: { ...remoteSave.worldSystems, [field]: merged }
-  };
+  const syncedWorldSystems = progressKind === 'daily-board'
+    ? { ...remoteSave.worldSystems, activityProgress: merged }
+    : { ...remoteSave.worldSystems, worldLifeProgress: merged };
+  const syncedSave: PlayerSaveDocument = { ...remoteSave, worldSystems: syncedWorldSystems };
   const written = await cloud.put(snapshot.version, syncedSave);
   const claimed = await cloud.performDailyRewardClaim(written.version, progressKind, missionId);
   const authoritativeSave = parsePlayerSave(JSON.stringify(claimed.save));
   const currentLocal = readPlayerSave(window.localStorage);
+  const authoritativeWorldSystems = progressKind === 'daily-board'
+    ? { ...currentLocal.worldSystems, activityProgress: authoritativeSave.worldSystems.activityProgress }
+    : { ...currentLocal.worldSystems, worldLifeProgress: authoritativeSave.worldSystems.worldLifeProgress };
   updatePlayerSave(window.localStorage, {
     inventory: authoritativeSave.inventory,
-    worldSystems: {
-      ...currentLocal.worldSystems,
-      [field]: authoritativeSave.worldSystems[field]
-    }
+    worldSystems: authoritativeWorldSystems
   });
   return { townDate: claimed.townDate, reward: claimed.reward };
 }
