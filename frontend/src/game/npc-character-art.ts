@@ -96,8 +96,9 @@ export type NpcCharacterAction =
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Authentic
- * face crops use an independent head anchor. Nine reviewed Magnific sheets provide
+ * The 64 retained source sheets compile to shared-palette 128×128 atlas frames;
+ * sixteen low-quality legacy sheets are removed and their residents use native
+ * identity redraws. Authentic face crops use an independent head anchor. Three
  * a neutral bust overlay; other moods use bubbles until their meaning is verified.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
