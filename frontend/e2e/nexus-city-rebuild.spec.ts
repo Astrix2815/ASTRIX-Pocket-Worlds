@@ -158,9 +158,14 @@ test('captures connected Nexus districts and a playable interior', async ({ page
       await expect(html).toHaveAttribute('data-nexus-city-building-renderer','code-blueprint');
       await expect(html).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage','20/20');
       await expect(html).toHaveAttribute('data-nexus-city-actor-height-px','110');
-      await expect(html).toHaveAttribute('data-nexus-city-tree-art-v2','7/7');
-      await expect(html).toHaveAttribute('data-nexus-city-prop-art-v2','15/15');
-      await expect(html).toHaveAttribute('data-nexus-city-path-fixture-art-v2','2/2');
+      await expect(html).toHaveAttribute('data-nexus-city-artwork-source-policy','reference-only');
+      await expect(html).toHaveAttribute('data-nexus-city-artwork-runtime-renderer','code-only');
+      await expect(html).toHaveAttribute('data-nexus-city-artwork-loaded-source-count','0');
+      await expect(html).toHaveAttribute('data-nexus-city-source-atlas-runtime','disabled');
+      await expect(html).toHaveAttribute('data-npc-art-mode','native-code-only');
+      await expect(html).toHaveAttribute('data-npc-source-art-state','0/80');
+      await expect(html).toHaveAttribute('data-npc-runtime-source-image-loads','0');
+      await expect(html).toHaveAttribute('data-npc-code-drawn-resident-state','80/80');
     }
     await canvas.screenshot({ path: join(output, 'nexus-city-spawn.png') });
     await page.locator('#play-minimap-toggle').click();
