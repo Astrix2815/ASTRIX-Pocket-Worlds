@@ -2,9 +2,9 @@ import {
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
-import { getNexusCityDailyActivityBoard, getNexusDailyActivityWaypoint, type NexusDailyActivity } from './nexus-city-daily-board';
+import { getNexusCityDailyActivityBoard, getNexusDailyActivityWaypoint, type NexusDailyActivity, type NexusDailyActivityId } from './nexus-city-daily-board';
 import { NEXUS_CITY_DISTRICTS } from './nexus-city-life';
-import { createNexusActivityProgress, recordNexusActivityAction, type NexusActivityProgressState, type NexusDailyActivityId } from './nexus-activity-progress';
+import { createNexusActivityProgress, recordNexusActivityAction, type NexusActivityProgressState } from './nexus-activity-progress';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
