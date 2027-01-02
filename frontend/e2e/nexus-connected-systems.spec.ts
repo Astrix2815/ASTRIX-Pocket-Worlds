@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+test('town calendar can route to a gathering and preselect its multiplayer meetup', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date('2026-12-30T02:00:00.000Z'));
+  await page.goto('/?preview=city');
+  await page.locator('#app-language-select').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('data-play-mode', 'true');
+
+  await page.locator('#play-town-calendar-toggle').click();
+  const gathering = page.locator('[data-event-id="midweek-market:2026-12-30"]');
+  await expect(gathering).toBeVisible();
+  const hostMeetup = gathering.getByRole('button', { name: 'Host meetup' });
+  await expect(hostMeetup).toBeVisible();
+  await hostMeetup.click();
+
+  const coop = page.locator('#play-coop-dialog');
+  await expect(coop).toBeVisible();
+  await expect(page.locator('#coop-activity-select')).toHaveValue('scavenger-relay');
+  await page.locator('#coop-close').click();
+  await expect(coop).toBeHidden();
+
+  const before = await page.locator('#play-position').innerText();
+  await gathering.getByRole('button', { name: 'Visit area' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-play-navigation-state', 'active');
+  await expect.poll(() => page.locator('#play-position').innerText(), { timeout: 7_000 }).not.toBe(before);
+});
+
 test('opens Museum, co-op and Astral Arcade directly from offline Nexus City play mode', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   const pageErrors: string[] = [];
