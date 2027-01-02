@@ -1379,7 +1379,8 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   assert.equal(payload.save.inventory.items.petal, 1);
   assert.equal(payload.save.inventory.items.glass_bead, undefined);
   assert.deepEqual(payload.save.inventory.harvestedNodes, [
-    "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
+    "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling",
+    "nexus-daily-action:2026-12-27:world-life:hidden-object-hunt:city-building-greenhouse-02:seedling"
   ]);
   assert.equal(payload.save.estate.coins, 2400);
   assert.equal(payload.save.worldSystems.schemaVersion, 3);
@@ -1401,6 +1402,44 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_GATHER_ALREADY_COLLECTED");
   assert.equal(duplicateDatabase.statements.length, 1);
+});
+
+test("World Life discoveries require three distinct server-authorized town gathering transactions", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  let save = starterPlayerSave(at.toISOString());
+  const spots = [
+    ["city-building-greenhouse-02", "seedling"],
+    ["city-building-forest-cabin-17", "herbs"],
+    ["city-building-forest-cabin-18", "herbal-shelf"]
+  ];
+  for (const [index, [buildingId, interactionId]] of spots.entries()) {
+    const gathered = applyPlayerEstateAction(save, {
+      action: "city-gather", buildingId, interactionId
+    }, new Date(at.getTime() + index * 1_000));
+    assert.equal(gathered.ok, true, buildingId + ":" + interactionId);
+    save = gathered.document;
+  }
+
+  const prefix = "nexus-daily-action:2026-12-27:world-life:hidden-object-hunt:";
+  const discoveries = save.inventory.harvestedNodes.filter((marker) => marker.startsWith(prefix));
+  assert.deepEqual(discoveries, spots.map(([buildingId, interactionId]) =>
+    prefix + buildingId + ":" + interactionId
+  ));
+
+  const forged = addNexusDailyActivityAction(
+    save, "world-life", "hidden-object-hunt", "forged-ui-event", "fake-find",
+    "2026-12-27", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(forged.ok, false);
+  assert.equal(forged.status, 403);
+  assert.equal(forged.code, "SERVER_VERIFIED_ACTION_REQUIRED");
+
+  const claimed = addNexusDailyRewardClaim(
+    save, "world-life", "daily-discoveries", new Date(at.getTime() + 5_000)
+  );
+  assert.equal(claimed.ok, true);
+  assert.deepEqual(claimed.reward, { itemId: "seed", amount: 2 });
+  assert.equal(claimed.document.inventory.items.seed, 2);
 });
 
 test("online Nexus City market purchases use server prices and require the exact market counter", async () => {
