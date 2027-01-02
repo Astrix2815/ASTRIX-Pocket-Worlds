@@ -30,7 +30,7 @@ function createCloud(initial: CloudPlayerSaveSnapshot<unknown> = {
 }) {
   let snapshot = structuredClone(initial);
   const get = vi.fn(async () => structuredClone(snapshot));
-  const put = vi.fn(async (expectedVersion: number, document: unknown): Promise<CloudPlayerSaveWriteResult> => {
+  const put = vi.fn(async (expectedVersion: number, document: import('../storage/player-save').PlayerSaveDocument): Promise<CloudPlayerSaveWriteResult> => {
     if (expectedVersion !== snapshot.version) {
       throw new PlayerSaveCloudApiError('Version conflict', 409, 'VERSION_CONFLICT', snapshot.version);
     }
