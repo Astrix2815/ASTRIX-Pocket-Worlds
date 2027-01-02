@@ -16,8 +16,8 @@ describe('Nexus City resident integration', () => {
     expect(residents).toHaveLength(80);
     expect(new Set(residents.map(getNpcCharacterId))).toEqual(new Set(NEXUS_CITY_RESIDENT_IDS));
     expect(new Set(WORLD_CHARACTERS.map((character) => character.id))).toEqual(new Set(NEXUS_CITY_RESIDENT_IDS));
-    expect(getNpcCharacterId({ type: 'npc' })).toBe('npc_mira');
-    expect(getNpcCharacterId({ type: 'tree' })).toBeNull();
+    expect(getNpcCharacterId({ id: 'legacy-npc-instance', type: 'npc' })).toBe('npc_mira');
+    expect(getNpcCharacterId({ id: 'legacy-tree-instance', type: 'tree' })).toBeNull();
     const manifest = JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json', import.meta.url), 'utf8')) as { confirmedMappings: Array<{ id: string; sourceFile: string }>; supplementalMagnificMappings: Array<{ id: string; sourceFile: string }>; nativeFallbackIds:string[] };
     expect(manifest.confirmedMappings).toHaveLength(64);
     expect(manifest.supplementalMagnificMappings).toHaveLength(0);
