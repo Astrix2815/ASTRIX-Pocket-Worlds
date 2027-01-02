@@ -361,6 +361,76 @@ describe("PlayerSaveCloudClient", () => {
     expect(result.save).toEqual(saveWithSocial);
   });
 
+  it("sends an online group hangout for distinct residents and validates the account result", async () => {
+    const saveWithGroupMemories = {
+      schemaVersion: 8,
+      friendAdventure: { seeds: 6, friendship: { npc_mira: 2, npc_pip: 2 } },
+      npcChat: {
+        conversations: {
+          npc_mira: { rapport: 2, dailyHangouts: { townDate: "2026-12-30", kinds: ["picnic"] } },
+          npc_pip: { rapport: 2, dailyHangouts: { townDate: "2026-12-30", kinds: ["picnic"] } }
+        }
+      },
+      worldClock: {
+        schemaVersion: 2,
+        worldTimeMs: Date.parse("2026-12-30T02:00:00.000Z"),
+        realMsRemainder: 0,
+        paused: false,
+        serverSyncAt: "2026-12-30T02:00:00.000Z"
+      }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/social");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 9,
+        action: {
+          type: "group-hangout",
+          residentIds: ["npc_mira", "npc_pip"],
+          kind: "picnic",
+          language: "vi"
+        }
+      });
+      return response({
+        ok: true,
+        save: saveWithGroupMemories,
+        version: 10,
+        updatedAt: "2026-12-30T02:00:01.000Z",
+        message: "Group hangout memories saved for your residents.",
+        townDate: "2026-12-30",
+        bondGain: 2
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    const result = await client.performSocialAction(9, {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip"],
+      kind: "picnic",
+      language: "vi"
+    });
+    expect(result.version).toBe(10);
+    expect(result.townDate).toBe("2026-12-30");
+    expect(result.bondGain).toBe(2);
+    expect(result.save).toEqual(saveWithGroupMemories);
+  });
+
+  it("rejects duplicate residents, unsupported hangouts and oversized group rosters before request", async () => {
+    const fetcher = vi.fn(async () => response({}));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    await expect(client.performSocialAction(3, {
+      type: "group-hangout", residentIds: ["npc_mira", "npc_mira"], kind: "picnic", language: "en"
+    })).rejects.toThrow(/invalid/i);
+    await expect(client.performSocialAction(3, {
+      type: "group-hangout", residentIds: ["npc_mira", "npc_pip"], kind: "admin-party" as never, language: "en"
+    })).rejects.toThrow(/invalid/i);
+    await expect(client.performSocialAction(3, {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip", "npc_fern", "npc_bram", "npc_mochi", "npc_lumi"],
+      kind: "picnic", language: "en"
+    })).rejects.toThrow(/invalid/i);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("rejects forged online social action IDs and malformed confirmations", async () => {
     const fetcher = vi.fn(async () => response({
       ok: true, save: {}, version: 3,
