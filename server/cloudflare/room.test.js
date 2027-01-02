@@ -792,6 +792,67 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   assert.equal(lastMessage(guest, "coop-session-state").session.objectives[0].complete, true);
 });
 
+test("validates each co-op check-in at its station with one-tile movement and a nearby partner", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("station-host", "lobby", "station-room");
+  const guest = new FakeSocket("station-guest", "lobby", "station-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "station-host-account");
+  await authenticate(room, guest, "station-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "station-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "station-room" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+
+  const objective = lastMessage(host, "coop-session-state").session.objectives[0];
+  assert.deepEqual(objective.station, {
+    x: 61, y: 66, radius: 1, actionType: "move", emote: null
+  });
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "error").code, "COOP_STATION_REQUIRED");
+
+  await send(room, host, { type: "move", x: 61, y: 66 });
+  assert.equal(lastMessage(host, "error").code, "COOP_STEP_REQUIRED");
+  assert.deepEqual({ x: host.state.x, y: host.state.y }, { x: 65, y: 65 });
+
+  await moveToCoopStation(room, host, "garden-tending", "prepare-soil");
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 100, y: 100 });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
+  assert.equal(lastMessage(host, "error").code, "COOP_PARTNER_REQUIRED");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
+
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 65, y: 65 });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  assert.deepEqual(lastMessage(host, "coop-session-state").session.objectives[0].station, {
+    x: 61, y: 66, radius: 1, actionType: "move", emote: null
+  });
+});
+
+test("defines a bounded server station and an action for every objective in all six co-op activities", () => {
+  const activities = [
+    "festival-parade", "garden-tending", "photo-expedition",
+    "scavenger-relay", "arcade-party", "community-cleanup"
+  ];
+  for (const activityId of activities) {
+    const objectives = Object.keys(COOP_OBJECTIVE_ACTIONS[activityId]);
+    assert.equal(objectives.length, 3, activityId);
+    assert.deepEqual(Object.keys(COOP_OBJECTIVE_STATIONS[activityId]).sort(), [...objectives].sort());
+    for (const objectiveId of objectives) {
+      const station = COOP_OBJECTIVE_STATIONS[activityId][objectiveId];
+      const requirement = COOP_OBJECTIVE_ACTIONS[activityId][objectiveId];
+      assert.ok(Number.isInteger(station.x) && station.x >= 0 && station.x < 120, activityId + ":" + objectiveId);
+      assert.ok(Number.isInteger(station.y) && station.y >= 0 && station.y < 120, activityId + ":" + objectiveId);
+      assert.equal(station.radius, 1, activityId + ":" + objectiveId);
+      assert.ok(["move", "emote"].includes(requirement.type), activityId + ":" + objectiveId);
+      if (requirement.type === "emote") assert.ok(["wave", "heart", "dance", "cheer"].includes(requirement.emote));
+    }
+  }
+});
+
 test("requires the host to cancel a co-op session and rejects objectives outside the activity", async () => {
   const { room, state } = createRoom();
   const host = new FakeSocket("host", "lobby", "coop-room-two");
