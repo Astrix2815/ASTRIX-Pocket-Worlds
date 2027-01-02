@@ -2119,6 +2119,12 @@ test("server group hangouts save bounded memories and grant rapport only once pe
     "nexus-social-hangout:2026-12-30:picnic:npc_mira"
   ));
   assert.equal(firstPayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+  assert.deepEqual(
+    firstPayload.save.npcChat.conversations.npc_mira.residentMemories.map((memory) => memory.partnerId).sort(),
+    ["npc_fern", "npc_pip"]
+  );
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.residentMemories[0].townDate, "2026-12-30");
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.residentMemories[0].summary.length > 0, true);
 
   const duplicateDatabase = fakeDatabase([
     [{ document: firstPayload.save, version: 2 }],
@@ -2161,6 +2167,9 @@ test("server group hangouts save bounded memories and grant rapport only once pe
   assert.equal(secondKind.status, 200);
   assert.equal(secondPayload.save.friendAdventure.friendship.npc_mira, 4);
   assert.deepEqual(secondPayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic", "stargazing"]);
+  assert.equal(new Set(secondPayload.save.npcChat.conversations.npc_mira.residentMemories.map((memory) => memory.townDate + ":" + memory.partnerId)).size,
+    secondPayload.save.npcChat.conversations.npc_mira.residentMemories.length);
+  assert.equal(secondPayload.save.npcChat.conversations.npc_mira.residentMemories.length, 2);
 });
 
 test("server one-to-one hangouts store a daily memory and grant bond only once per activity", async () => {
