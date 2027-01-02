@@ -39,7 +39,7 @@ import {
 } from './npc-character-art';
 
 const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json',import.meta.url),'utf8')) as {
-  sourceCount:number;confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string;supplementalFrameFiles?:string[]}>;
+  sourceCount:number;nativeFallbackIds:string[];confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string;supplementalFrameFiles?:string[]}>;
   supplementalMagnificMappings:Array<{id:string;sourceFile:string}>;unmappedCount:number;unmappedSourceFiles:string[];
 };
 const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
@@ -67,11 +67,17 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(primary.map(item=>item.sourceFile)).size).toBe(64);
     expect(supplemental).toHaveLength(0);
     expect(new Set(primary.map(item=>item.id)).size).toBe(64);
+    expect(npcProductionManifest.nativeFallbackIds).toEqual(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS);
+    expect(npcProductionManifest.nativeFallbackIds).toHaveLength(16);
+    expect(new Set([...primary.map(item=>item.id),...npcProductionManifest.nativeFallbackIds]).size).toBe(80);
     expect(npcProductionManifest.unmappedCount).toBe(16);
     expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
     expect(npcSpriteBuildScript).toContain(".resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})");
     expect(npcSpriteBuildScript).toContain(".resize(78,76,{fit:'inside',kernel:'nearest'");
     expect(npcSpriteBuildScript).toContain("const RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(");
+    for(const id of NPC_CHARACTER_ART_RETIRED_LEGACY_IDS){
+      expect(npcSpriteBuildScript,id+' must not be rebuilt from the retired source sheet').not.toContain('npc-magnific-sheets/'+id+'.jpg');
+    }
     expect(npcSpriteBuildScript).toContain("file:'npc-character-sheets/'+id+'-character-sheet.jpg'");
     expect(npcSpriteBuildScript).toContain("expressionPanels:[0,1,2,3]");
     expect(npcSpriteBuildScript).toContain("actionPanels:[5,6,7]");
