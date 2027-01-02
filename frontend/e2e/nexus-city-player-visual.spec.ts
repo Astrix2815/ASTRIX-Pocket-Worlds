@@ -8,7 +8,10 @@ test('keeps the default player visible in the Heartroot landmark camera frame',a
   await expect(page.locator('#play-position')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-nexus-city-landmark-frame','true');
   const check=async()=>{
-    const shot=await canvas.screenshot();
+    // Use viewport coordinates here: Phaser's canvas backing buffer can
+    // differ from its CSS size, while the player landmark ROI is defined in
+    // the visible page viewport shared by desktop and mobile previews.
+    const shot=await page.screenshot({animations:'disabled'});
     const image=sharp(shot);
     const {width,height}=await image.metadata();
     if(!width||!height)throw new Error('Canvas dimensions unavailable');
