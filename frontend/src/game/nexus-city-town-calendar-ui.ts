@@ -185,7 +185,7 @@ function renderTownCalendar(force = false): void {
         })));
         card.append(visit);
       }
-      if(event.type==='gathering'&&event.eventId){
+      if((event.type==='gathering'||event.type==='festival')&&event.eventId){
         const host=createTextElement('button','button button-quiet play-town-calendar-host',copy.hostMeetup);
         host.type='button';
         host.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-open',{
