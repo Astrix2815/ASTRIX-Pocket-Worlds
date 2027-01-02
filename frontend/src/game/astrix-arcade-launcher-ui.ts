@@ -261,7 +261,7 @@ async function startOrResume():Promise<void> {
 }
 
 if(openLink)openLink.href=ASTRIX_DISCORD_BOT_PROFILE;
-openButton?.addEventListener('click',()=>{
+const openArcadeDialog = ():void => {
   if(dialog&&!dialog.open)dialog.showModal();
   if(openButton)openButton.textContent=copy().openButton;
   if(title)title.textContent=copy().title;
@@ -286,7 +286,9 @@ openButton?.addEventListener('click',()=>{
   if(openLink)openLink.textContent=copy().openBot;
   if(copyButton)copyButton.textContent=copy().copyCommand;
   void loadSession();
-});
+};
+openButton?.addEventListener('click',openArcadeDialog);
+window.addEventListener('astrix:arcade-open',openArcadeDialog);
 startButton?.addEventListener('click',()=>void startOrResume());
 back?.addEventListener('click',()=>{
   if(activeSession?.finished)activeSession=null;
