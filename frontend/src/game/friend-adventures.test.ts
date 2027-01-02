@@ -236,6 +236,29 @@ describe('friend adventures', () => {
     expect(another.changed).toBe(false);
   });
 
+  it('counts each distinct step for long walking requests and rejects a repeated step', () => {
+    const quest = getFriendQuest('npc_biscuit');
+    if (!quest) throw new Error('Biscuit walking request is missing.');
+    expect(quest).toMatchObject({ target: 'walk', goal: 4 });
+    let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_biscuit').state;
+    const first = recordQuestProgress(state, 'walk');
+    expect(first.state.activeQuest?.progress).toBe(1);
+    expect(first.state.activeQuest?.visitedTargetIds).toEqual(['walk-action:step-1']);
+    state = first.state;
+    const second = recordQuestProgress(state, 'walk');
+    expect(second.state.activeQuest?.progress).toBe(2);
+    state = second.state;
+    const third = recordQuestProgress(state, 'walk');
+    expect(third.state.activeQuest?.progress).toBe(3);
+    state = third.state;
+    const fourth = recordQuestProgress(state, 'walk');
+    expect(fourth.readyToTurnIn).toBe(true);
+    expect(fourth.state.activeQuest?.progress).toBe(4);
+    expect(fourth.state.activeQuest?.visitedTargetIds).toEqual([
+      'walk-action:step-1','walk-action:step-2','walk-action:step-3','walk-action:step-4'
+    ]);
+  });
+
   it('turns in a completed request for seeds and friendship', () => {
     let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_mira').state;
     state = recordQuestProgress(state, 'tree', 'tree-a').state;
