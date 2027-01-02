@@ -4,6 +4,7 @@ import { NEXUS_CITY_INTERIOR_ART_SPECS, normalizeNexusInteriorColor, snapNexusIn
 import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
 import { ESTATE_PLOTS, HOUSE_STYLES } from './estate';
 import { getNexusCityInteriorTextureKey } from './nexus-building-sprites';
+import { getNexusEstateHouseIdentity } from './nexus-building-identity';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -127,6 +128,45 @@ describe('Nexus City walkable building interiors',()=>{
     expect(layouts.every(Boolean)).toBe(true);
     expect(new Set(layouts.map(layout=>layout!.buildingId)).size).toBe(20);
     expect(new Set(layouts.map(layout=>layout!.kind)).size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('resolves all five player-built house styles to their authored, reachable interiors',()=>{
+    const expected = {
+      cottage: { templateId: 'city-building-cottage-01', title: 'Meadow Cottage', kind: 'cottage' },
+      townhouse: { templateId: 'city-building-townhouse-03', title: 'Meadow Rowhouse', kind: 'cottage' },
+      observatory: { templateId: 'city-building-observatory-09', title: 'Astral Dome Observatory', kind: 'observatory' },
+      'forest-cabin': { templateId: 'city-building-forest-cabin-17', title: 'Pinecrest A-Frame', kind: 'forest-cabin' },
+      'garden-house': { templateId: 'city-building-garden-house-19', title: 'Sunroom Garden House', kind: 'garden-house' }
+    } as const;
+    expect(Object.keys(expected).sort()).toEqual([...HOUSE_STYLES].sort());
+    const distinctRoomTemplates = new Set<string>();
+    for (const style of HOUSE_STYLES) {
+      const buildingId = 'estate-house-' + style + '-lot-northwest';
+      const identity = getNexusEstateHouseIdentity(buildingId);
+      expect(identity, buildingId).toMatchObject({
+        style,
+        plotId: 'lot-northwest',
+        ...expected[style]
+      });
+      const layout = getNexusInteriorLayout(buildingId);
+      expect(layout, buildingId + ' interior').toBeDefined();
+      expect(layout!.buildingId).toBe(buildingId);
+      expect(layout!.title).toBe(expected[style].title);
+      expect(layout!.kind).toBe(expected[style].kind);
+      expect(layout!.spawn).toEqual({ x: 128, y: 144 });
+      expect(reachable(buildingId, layout!.exit), buildingId + ' exit').toBe(true);
+      expect(layout!.interactions.length, buildingId + ' usable home interactions').toBeGreaterThanOrEqual(3);
+      for (const interaction of layout!.interactions) {
+        const accessible = DIRECTIONS.some(direction => {
+          const next = moveNexusInteriorPosition(interaction.position, direction, layout!);
+          return key(next) !== key(interaction.position) && reachable(buildingId, next);
+        });
+        expect(reachable(buildingId, interaction.position) || accessible,
+          buildingId + ' interaction ' + interaction.id).toBe(true);
+      }
+      distinctRoomTemplates.add(identity!.templateId);
+    }
+    expect(distinctRoomTemplates.size).toBe(HOUSE_STYLES.length);
   });
 
   it('provides distinct, reachable interiors for every secondary street frontage',()=>{
