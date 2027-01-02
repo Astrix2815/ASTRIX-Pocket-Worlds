@@ -55,7 +55,7 @@ export function applyNexusCityStreetPlan(
   // the neighbourhood network usable without turning every block into a road grid.
   // A sidewalk is a single planted-edge strip on one side of the lane, never a
   // four-direction expansion that creates a broad paved band at every crossing.
-  const streetCells: Array<{ x: number; y: number; sidewalk: boolean; sidewalkDx:number; sidewalkDy:number }> = [];
+  const streetCells: Array<{ x: number; y: number; sidewalk: boolean; sidewalkDx?:number; sidewalkDy?:number }> = [];
   for (const section of NEXUS_STREET_SECTIONS) {
     if (!section.sidewalk && section.surface === undefined) continue;
     const [x0, y0] = section.from, [x1, y1] = section.to;
