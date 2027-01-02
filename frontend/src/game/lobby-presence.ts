@@ -112,7 +112,7 @@ function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
         x: rawStation.x as number,
         y: rawStation.y as number,
         radius: rawStation.radius as number,
-        actionType: rawStation.actionType,
+        actionType: rawStation.actionType as 'move' | 'emote',
         ...(rawStation.actionType === 'emote' ? { emote: rawStation.emote as LobbyEmote } : {})
       };
     }
