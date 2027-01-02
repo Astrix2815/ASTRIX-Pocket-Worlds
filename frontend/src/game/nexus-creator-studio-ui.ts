@@ -15,7 +15,8 @@ import {
   parseNexusCreatorStudio,
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
-import { getPlayerAssetsClient, isOnlineAccountConfigured } from './auth-client';
+import { getPlayerAssetsClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
+import { syncNexusWorldSystemAreasToCloud } from './nexus-world-systems-cloud-sync';
 import type { PlayerCloudAsset } from './player-assets';
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
@@ -38,6 +39,16 @@ const COPY: Readonly<Record<AppLanguage, {
   'zh-CN':{title:'创作者工作室',location:'当前场景',shotTitle:'回忆标题',caption:'说明 / 瞬间',saveMemory:'拍摄并保存照片',recordClip:'录制8秒短片',recording:'正在录制8秒无声短片…',clipSaved:'私人短片已保存在此设备上。',clipTitle:'短片分镜',makeClip:'创建分镜',lookbookTitle:'时尚造型册',makeLookbook:'创建造型册',photos:'回忆记录',clips:'分镜',looks:'造型册',privateNote:'照片和无声短片保存在本设备的IndexedDB中，说明文字和分镜信息保存在Player Save v8中。你可以手动将照片备份到个人私有云图片库；WebM视频仍保存在本地。不会自动上传任何内容。',empty:'还没有创作内容。',saved:'已保存到私人创作者工作室。',error:'无法保存此创作记录。',placeholder:'描述这个瞬间…',cloudBackup:'备份照片到私人云端',cloudUploading:'正在上传照片…',cloudBackedUp:id=>'已保存私人云端副本 · '+id,cloudBackupMissing:'此设备上找不到本地照片文件。',cloudBrowse:'打开私人云端图库',cloudLoading:'正在加载私人照片…',cloudImport:'导入工作室',cloudImported:'已将云端照片导入创作者工作室。',cloudAlreadyImported:'已存在于工作室',cloudImportedCaption:'从个人私有云照片库导入',cloudAlbumTitle:'云端回忆',cloudEmpty:'没有找到可用的云端照片。'},
   hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'फ़ोटो लें और सहेजें',recordClip:'8 सेकंड की क्लिप रिकॉर्ड करें',recording:'8 सेकंड की मूक क्लिप रिकॉर्ड हो रही है…',clipSaved:'आपकी निजी वीडियो क्लिप इस डिवाइस पर सहेजी गई।',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'फ़ोटो और मूक क्लिप इस डिवाइस के IndexedDB में रहती हैं; कैप्शन और स्टोरीबोर्ड जानकारी Player Save v8 में रहती है। आप फ़ोटो को अपनी निजी क्लाउड इमेज लाइब्रेरी में हाथ से बैकअप कर सकते हैं; WebM वीडियो स्थानीय रहते हैं। कुछ भी अपने-आप अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…',cloudBackup:'निजी क्लाउड में फ़ोटो बैकअप करें',cloudUploading:'फ़ोटो अपलोड हो रही है…',cloudBackedUp:id=>'निजी क्लाउड कॉपी सहेजी गई · '+id,cloudBackupMissing:'इस डिवाइस पर स्थानीय फ़ोटो फ़ाइल उपलब्ध नहीं है।',cloudBrowse:'निजी क्लाउड लाइब्रेरी खोलें',cloudLoading:'निजी फ़ोटो लोड हो रही हैं…',cloudImport:'स्टूडियो में आयात करें',cloudImported:'क्लाउड फ़ोटो Creator Studio में आयात हुई।',cloudAlreadyImported:'इस स्टूडियो में पहले से मौजूद',cloudImportedCaption:'निजी क्लाउड फ़ोटो लाइब्रेरी से आयातित',cloudAlbumTitle:'क्लाउड की यादें',cloudEmpty:'कोई तैयार क्लाउड फ़ोटो नहीं मिली।'},
   ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'사진 촬영 및 저장',recordClip:'8초 클립 녹화',recording:'8초 무음 클립을 녹화하는 중…',clipSaved:'비공개 영상 클립을 이 기기에 저장했습니다.',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'사진과 무음 클립은 이 기기의 IndexedDB에 저장되고 캡션과 스토리보드 정보는 Player Save v8에 저장됩니다. 사진은 계정의 비공개 클라우드 이미지 라이브러리에 직접 백업할 수 있으며 WebM 영상은 로컬에 남습니다. 자동 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…',cloudBackup:'사진을 비공개 클라우드에 백업',cloudUploading:'사진 업로드 중…',cloudBackedUp:id=>'비공개 클라우드 사본 저장됨 · '+id,cloudBackupMissing:'이 기기에서 로컬 사진 파일을 찾을 수 없습니다.',cloudBrowse:'비공개 클라우드 라이브러리 열기',cloudLoading:'비공개 사진 불러오는 중…',cloudImport:'스튜디오로 가져오기',cloudImported:'클라우드 사진을 Creator Studio로 가져왔습니다.',cloudAlreadyImported:'이미 이 스튜디오에 있음',cloudImportedCaption:'비공개 클라우드 사진 라이브러리에서 가져옴',cloudAlbumTitle:'클라우드 추억',cloudEmpty:'가져올 수 있는 클라우드 사진이 없습니다.'}
+};
+const CREATOR_CLOUD_SYNC_COPY: Readonly<Record<AppLanguage, {
+  action: string; syncing: string; synced(version: number): string; unavailable: string; failed: string;
+}>> = {
+  en: { action: 'Sync Studio metadata to cloud', syncing: 'Syncing Creator Studio metadata…', synced: (version) => 'Creator Studio metadata synced · cloud version ' + version + '.', unavailable: 'Sign in to Pocket Worlds to sync Creator Studio metadata.', failed: 'Could not sync Creator Studio metadata:' },
+  vi: { action: 'Đồng bộ dữ liệu Studio lên cloud', syncing: 'Đang đồng bộ metadata Creator Studio…', synced: (version) => 'Đã đồng bộ metadata Creator Studio · phiên bản cloud ' + version + '.', unavailable: 'Hãy đăng nhập Pocket Worlds để đồng bộ Creator Studio.', failed: 'Không thể đồng bộ Creator Studio:' },
+  ja: { action: 'スタジオ情報をクラウドに同期', syncing: 'Creator Studioのメタデータを同期しています…', synced: (version) => 'Creator Studioのメタデータを同期しました · クラウド版 ' + version + '。', unavailable: 'Creator Studioを同期するにはPocket Worldsにサインインしてください。', failed: 'Creator Studioを同期できませんでした:' },
+  'zh-CN': { action: '将工作室资料同步到云端', syncing: '正在同步创作者工作室资料…', synced: (version) => '创作者工作室资料已同步 · 云端版本 ' + version + '。', unavailable: '请先登录 Pocket Worlds，再同步创作者工作室资料。', failed: '无法同步创作者工作室资料：' },
+  hi: { action: 'Studio मेटाडेटा क्लाउड पर सिंक करें', syncing: 'Creator Studio मेटाडेटा सिंक हो रहा है…', synced: (version) => 'Creator Studio मेटाडेटा सिंक हुआ · क्लाउड संस्करण ' + version + '.', unavailable: 'Creator Studio सिंक करने से पहले Pocket Worlds में साइन इन करें।', failed: 'Creator Studio सिंक नहीं हो सका:' },
+  ko: { action: '스튜디오 메타데이터를 클라우드에 동기화', syncing: '크리에이터 스튜디오 메타데이터를 동기화하는 중…', synced: (version) => '크리에이터 스튜디오 메타데이터 동기화 완료 · 클라우드 버전 ' + version + '.', unavailable: '크리에이터 스튜디오를 동기화하려면 Pocket Worlds에 로그인하세요.', failed: '크리에이터 스튜디오를 동기화하지 못했습니다:' }
 };
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
@@ -91,6 +102,7 @@ const clipsRoot=document.querySelector<HTMLElement>('#creator-storyboards');
 const lookbooksRoot=document.querySelector<HTMLElement>('#creator-lookbooks');
 let cloudAssets:PlayerCloudAsset[]|null=null;
 let cloudLibraryLoading=false;
+let cloudSaveSyncBusy=false;
 let state=emptyState();
 let worldId='astrix-multiverse-lobby';
 let sceneId='city-building-artisan-guild-12';
@@ -112,6 +124,32 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
   mediaObjectUrls.clear();
   if(!memoriesRoot)return;
   memoriesRoot.replaceChildren(makeNode('strong','creator-list-heading',copy.photos));
+  const syncCopy=CREATOR_CLOUD_SYNC_COPY[getSavedAppLanguage()];
+  const cloudSaveButton=makeNode('button','button button-quiet',cloudSaveSyncBusy?syncCopy.syncing:syncCopy.action);
+  cloudSaveButton.type='button';
+  cloudSaveButton.disabled=!isOnlineAccountConfigured()||cloudSaveSyncBusy;
+  cloudSaveButton.addEventListener('click',async()=>{
+    if(cloudSaveSyncBusy)return;
+    if(!isOnlineAccountConfigured()){showStatus(syncCopy.unavailable,true);return;}
+    cloudSaveSyncBusy=true;
+    cloudSaveButton.disabled=true;
+    cloudSaveButton.textContent=syncCopy.syncing;
+    showStatus(syncCopy.syncing);
+    try{
+      const result=await syncNexusWorldSystemAreasToCloud(
+        getPlayerSaveCloudClient(),
+        readPlayerSave(window.localStorage),
+        ['creator-studio']
+      );
+      showStatus(syncCopy.synced(result.version));
+    }catch(error){
+      showStatus(syncCopy.failed+' '+(error instanceof Error?error.message:'Unknown error'),true);
+    }finally{
+      cloudSaveSyncBusy=false;
+      cloudSaveButton.disabled=!isOnlineAccountConfigured();
+      cloudSaveButton.textContent=CREATOR_CLOUD_SYNC_COPY[getSavedAppLanguage()].action;
+    }
+  });
   const cloudBrowse=makeNode('button','button button-quiet',cloudLibraryLoading?copy.cloudLoading:copy.cloudBrowse);
   cloudBrowse.type='button';cloudBrowse.disabled=!isOnlineAccountConfigured()||cloudLibraryLoading;
   cloudBrowse.addEventListener('click',async()=>{
@@ -125,7 +163,7 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
       if(version===galleryRenderVersion)void renderPhotoGallery(COPY[getSavedAppLanguage()]);
     }
   });
-  memoriesRoot.append(cloudBrowse);
+  memoriesRoot.append(cloudSaveButton,cloudBrowse);
   if(cloudAssets){
     if(!cloudAssets.length)memoriesRoot.append(makeNode('small','creator-list-empty',copy.cloudEmpty));
     for(const asset of [...cloudAssets].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,40)){
