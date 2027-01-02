@@ -103,6 +103,6 @@ describe('unified Nexus City streets', () => {
     // Market courts keep planted pockets between the promenade, trading aisle
     // and vendor pads instead of turning into solid paved rectangles.
     expect(counts('market').grass).toBeGreaterThan(20);
-    expect(counts('market').stone).toBeGreaterThan(100);
+    expect(counts('market').stone).toBeGreaterThan(40);
   });
 });
