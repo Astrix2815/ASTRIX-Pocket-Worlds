@@ -102,7 +102,12 @@ async function moveToCoopStation(room, socket, activityId, objectiveId) {
     const x = meta.x === station.x ? meta.x : meta.x + Math.sign(station.x - meta.x);
     const y = x === meta.x && meta.y !== station.y ? meta.y + Math.sign(station.y - meta.y) : meta.y;
     await send(room, socket, { type: "move", x, y });
-    assert.notEqual(lastMessage(socket, "error")?.code, "COOP_STEP_REQUIRED");
+    const moved = socket.deserializeAttachment();
+    assert.deepEqual(
+      { x: moved.x, y: moved.y },
+      { x, y },
+      "the server must accept the next adjacent tile on the route"
+    );
   }
   throw new Error("Could not reach co-op objective station " + activityId + ":" + objectiveId);
 }
