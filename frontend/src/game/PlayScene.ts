@@ -2713,6 +2713,17 @@ export class PlayScene extends Phaser.Scene {
         });
         return;
       }
+      if(this.nexusInteriorLayout.buildingId==='market-shopfront-row-09' &&
+          action.id==='market-shopfront-row-09-arcade-cabinet'){
+        dispatchWindowEvent('astrix:arcade-open',{
+          buildingId:this.nexusInteriorLayout.buildingId,
+          interactionId:action.id
+        });
+        dispatchWindowEvent('astrix:play-interaction',{
+          message:translateNexusCityCopy('The Market Arcade Hall opens the Astral Arcade.',this.npcLanguage)
+        });
+        return;
+      }
       if(buildingId==='city-building-greenhouse-02'||buildingId==='city-building-garden-house-19'){
         dispatchWindowEvent('astrix:worldseed-open',{
           buildingId,
