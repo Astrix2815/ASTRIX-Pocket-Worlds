@@ -110,15 +110,15 @@ export function applyNexusCityStreetPlan(
         // Keep a slim perimeter promenade, a single central trading aisle and
         // compact vendor hardstands; leave planted breathing pockets between
         // stalls so the six-district city reads as an inhabited neighbourhood.
-        const edge = x === left || x === left + w - 1 || y === top || y === top + h - 1;
-        const aisle = Math.abs(x - (left + Math.floor(w / 2))) <= 0 ||
-          Math.abs(y - (top + Math.floor(h / 2))) <= 0;
+        // Each vendor court gets only two compact 2×2 display pads. The
+        // perimeter remains planted and the continuous market spine supplies
+        // circulation; repeating a full rim + cross aisle in every pocket court
+        // created a checkerboard of intersecting stone strips.
         const vendorPad = (
           (x >= left + 2 && x <= left + 3 && y >= top + 1 && y <= top + 2) ||
           (x >= left + w - 4 && x <= left + w - 3 && y >= top + h - 3 && y <= top + h - 2)
         );
-        if (edge) surface = 'sand';
-        else if (aisle || vendorPad) surface = 'stone';
+        if (vendorPad) surface = 'stone';
       } else {
         // A civic garden keeps a compact stone cross and medallion, with broad
         // planted quadrants around the World Tree and community seating.
