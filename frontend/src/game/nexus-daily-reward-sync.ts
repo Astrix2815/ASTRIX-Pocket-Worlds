@@ -135,7 +135,32 @@ export async function syncAndClaimNexusDailyReward(
     : { ...remoteSave.worldSystems, worldLifeProgress: merged };
   const syncedSave: PlayerSaveDocument = { ...remoteSave, worldSystems: syncedWorldSystems };
   const written = await cloud.put(snapshot.version, syncedSave);
-  const claimed = await cloud.performDailyRewardClaim(written.version, progressKind, missionId);
+  let currentVersion = written.version;
+
+  // Replay the completed mission's action IDs after syncing progress. The
+  // server ledger is idempotent, so this safely recovers actions whose earlier
+  // network request failed without counting any target twice.
+  const verifiedActions = completedMission.distinctTargets
+    ? completedMission.countedTargetIds.slice(0, completedMission.goal).map((targetId, index) => ({
+        targetId,
+        actionId: completedMission.completedActionIds[index] ?? ('retry:' + completedMission.id.slice(-36) + ':' + index)
+      }))
+    : completedMission.completedActionIds.slice(0, completedMission.goal).map((actionId) => ({
+        actionId,
+        ...(completedMission.targetId ? { targetId: completedMission.targetId } : {})
+      }));
+  for (const action of verifiedActions) {
+    const recorded = await cloud.performDailyActivityAction(
+      currentVersion,
+      progressKind,
+      completedMission.activityId,
+      action.actionId,
+      localProgress.townDate,
+      action.targetId
+    );
+    currentVersion = recorded.version;
+  }
+  const claimed = await cloud.performDailyRewardClaim(currentVersion, progressKind, missionId);
   const authoritativeSave = parsePlayerSave(JSON.stringify(claimed.save));
   const currentLocal = readPlayerSave(window.localStorage);
   const authoritativeWorldSystems = progressKind === 'daily-board'
@@ -143,6 +168,7 @@ export async function syncAndClaimNexusDailyReward(
     : { ...currentLocal.worldSystems, worldLifeProgress: authoritativeSave.worldSystems.worldLifeProgress };
   updatePlayerSave(window.localStorage, {
     inventory: authoritativeSave.inventory,
+    worldClock: authoritativeSave.worldClock,
     worldSystems: authoritativeWorldSystems
   });
   return { townDate: claimed.townDate, reward: claimed.reward };
