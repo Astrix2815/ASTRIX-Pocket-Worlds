@@ -152,12 +152,16 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     const newlyCompleted = next.missions.filter((mission) =>
       mission.completed && !current.missions.some((old) => old.id === mission.id && old.completed)
     );
-    // Action writes enter the shared queue before any newly completed reward claims.
-    void enqueueNexusDailyActivityAction('world-life', activityId, actionId, date, targetId).catch((error) => {
-      const copy = COPY[getSavedAppLanguage()];
-      rewardStatus = copy.rewardFailed + ' ' + (error instanceof Error ? error.message : 'Sync your account save and retry.');
-      render();
-    });
+    // Discovery actions already committed their protected marker inside Neon
+    // with the city-gather transaction. Never replay a browser-supplied event
+    // through the generic daily-action endpoint.
+    if (activityId !== 'hidden-object-hunt') {
+      void enqueueNexusDailyActivityAction('world-life', activityId, actionId, date, targetId).catch((error) => {
+        const copy = COPY[getSavedAppLanguage()];
+        rewardStatus = copy.rewardFailed + ' ' + (error instanceof Error ? error.message : 'Sync your account save and retry.');
+        render();
+      });
+    }
     state = next;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* The v8 save is canonical. */ }
     render();
@@ -229,11 +233,15 @@ window.addEventListener('astrix:city-economy-open', (event) => {
   const date = currentDate() ?? '';
   record('browse-shops', detail.buildingId, 'shop:' + date + ':' + detail.buildingId);
 });
-window.addEventListener('astrix:nexus-world-action', (event) => {
-  const detail = (event as CustomEvent<{ activityId?: unknown; targetId?: unknown; actionId?: unknown }>).detail;
-  if (!lobbyActive || detail?.activityId !== 'hidden-object-hunt' ||
-      typeof detail.targetId !== 'string' || typeof detail.actionId !== 'string') return;
-  record('hidden-object-hunt', detail.targetId, detail.actionId);
+window.addEventListener('astrix:city-economy-result', (event) => {
+  const detail = (event as CustomEvent<{
+    ok?: unknown; buildingId?: unknown; interactionId?: unknown
+  }>).detail;
+  if (!lobbyActive || detail?.ok !== true ||
+      typeof detail.buildingId !== 'string' || typeof detail.interactionId !== 'string') return;
+  const date = currentDate() ?? '';
+  const targetId = detail.buildingId + ':' + detail.interactionId;
+  record('hidden-object-hunt', targetId, 'verified-gather:' + date + ':' + targetId);
 });
 window.addEventListener('astrix:play-language', render);
 document.querySelector<HTMLSelectElement>('#app-language-select')?.addEventListener('change', render);
