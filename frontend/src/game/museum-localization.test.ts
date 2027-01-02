@@ -19,7 +19,9 @@ describe("six-language ASTRIX Museum UI", () => {
         copy.title, copy.sync, copy.link, copy.share, copy.revoke, copy.unlink,
         copy.galleries, copy.owned, copy.exhibition, copy.ownerFootnote,
         copy.publicEyebrow, copy.publicSubtitle, copy.publicFootnote,
-        copy.confirmUnlink, copy.unlinked, copy.expired, copy.noShares
+        copy.confirmUnlink, copy.unlinked, copy.expired, copy.noShares,
+        copy.openCloudSync, copy.syncingLayout, copy.layoutSynced(3),
+        copy.layoutSyncUnavailable, copy.layoutSyncFailed
       ]) {
         expect(value.trim().length).toBeGreaterThan(0);
       }
