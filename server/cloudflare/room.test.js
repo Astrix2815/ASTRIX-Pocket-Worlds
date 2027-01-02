@@ -1206,3 +1206,39 @@ test("leaving a co-op activity removes the player's previous objective contribut
     "collect-seeds": [host.state.publicAccountId]
   });
 });
+
+
+test("removing a player after completion cannot reopen a terminal co-op session", async () => {
+  const { room, state } = createRoom();
+  const hostAccount = "pw_" + "3".repeat(32);
+  const departingAccount = "pw_" + "4".repeat(32);
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "coop-completed-cleanup",
+    roomId: "coop-completed-room",
+    activityId: "garden-tending",
+    state: "completed",
+    hostAccountId: hostAccount,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: hostAccount, playerId: "host", displayName: "Host", ready: true },
+      { accountId: departingAccount, playerId: "guest", displayName: "Guest", ready: true }
+    ],
+    contributions: {
+      "prepare-soil": [hostAccount, departingAccount],
+      "water-plots": [hostAccount, departingAccount],
+      "collect-seeds": [hostAccount, departingAccount]
+    }
+  });
+
+  await room.removeCoopParticipants([departingAccount]);
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.equal(session.state, "completed");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [hostAccount]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [hostAccount],
+    "water-plots": [hostAccount],
+    "collect-seeds": [hostAccount]
+  });
+});
