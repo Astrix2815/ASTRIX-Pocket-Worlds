@@ -105,7 +105,7 @@ describe('unified Nexus City streets', () => {
     // and vendor pads instead of turning into solid paved rectangles.
     expect(counts('market').grass).toBeGreaterThan(200);
     expect(counts('market').stone).toBeGreaterThan(40);
-    expect(world.tiles[9]?.[42]).toBe('grass'); // No continuous paved rim around every stall court.
+    expect(world.tiles[9]?.[48]).toBe('grass'); // No continuous paved rim around every stall court.
     expect(world.tiles[10]?.[44]).toBe('stone'); // Compact vendor hardstand remains.
   });
 });
