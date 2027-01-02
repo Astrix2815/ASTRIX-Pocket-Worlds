@@ -10,6 +10,8 @@ import {
   type AvatarPosition
 } from '../src/core/world-avatar';
 import { createMultiverseLobbyWorld } from '../src/game/multiverse-lobby';
+import { NEXUS_BUILDING_BLUEPRINTS } from '../src/game/nexus-building-art';
+import { NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE } from '../src/game/npc-character-art';
 
 const NEXUS_CITY_TEST_GRID = createAvatarWalkabilityGrid(createMultiverseLobbyWorld());
 const NEXUS_CITY_REVIEW_CAPTURE_TARGETS: readonly { id: string; x: number; y: number; via?: AvatarPosition }[] = [
@@ -2194,61 +2196,39 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
       }
     }).composite(npcRigLayers).png().toFile(testInfo.outputPath('nexus-city-npc-compiled-rig-contact-sheet.png'));
 
-    // Keep a visual audit of every building ID against its actual source cell.
-    // A 20/20 URL count alone cannot reveal a wrong atlas-to-building assignment.
+    // Nexus City now intentionally uses the reviewed hand-authored Phaser
+    // blueprints at runtime. Archived generated artwork remains reference-only
+    // and must not become a hidden dependency of the live city renderer.
     const buildingManifestResponse=await page.request.get('/images/nexus-city/buildings/manifest.json');
     expect(buildingManifestResponse.status()).toBe(200);
     const buildingManifest=await buildingManifestResponse.json() as {
-      assets:Array<{id:string;name:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string}|null}>;
+      schemaVersion:number;
+      status:string;
+      assets:Array<{
+        id:string;
+        name:string;
+        status:string;
+        source:unknown;
+        outputKind:string;
+        renderer:string;
+      }>;
     };
+    expect(buildingManifest.schemaVersion).toBe(3);
+    expect(buildingManifest.status).toBe('20-hand-authored-code-blueprints-0-raster-runtime');
     expect(buildingManifest.assets).toHaveLength(20);
-    expect(buildingManifest.assets.every((item)=>item.source!==null)).toBe(true);
-    const buildingSourceCells=buildingManifest.assets.map((item)=>{
-      const source=item.source!;
-      return source.file+':'+(source.cellIndex!==undefined?'cell-'+source.cellIndex:'quadrant-'+source.quadrant);
-    });
-    expect(new Set(buildingSourceCells).size).toBe(20);
-    const buildingContactSheet=await page.evaluate(async({assets}:{assets:Array<{
-      id:string;name:string;source:{file:string;quadrant?:number;cellIndex?:number;layout:string};
-    }>})=>{
-      const columns=5,cellWidth=220,cellHeight=212;
-      const canvas=document.createElement('canvas');
-      canvas.width=columns*cellWidth;
-      canvas.height=Math.ceil(assets.length/columns)*cellHeight;
-      const context=canvas.getContext('2d');
-      if(!context)throw new Error('Could not create building art contact sheet.');
-      context.imageSmoothingEnabled=false;
-      context.fillStyle='#171a29';context.fillRect(0,0,canvas.width,canvas.height);
-      const loaded=new Map<string,HTMLImageElement>();
-      await Promise.all(assets.map(async(item)=>{
-        if(loaded.has(item.source.file))return;
-        const source=new Image();source.src=item.source.file;await source.decode();
-        loaded.set(item.source.file,source);
-      }));
-      assets.forEach((item,index)=>{
-        const source=loaded.get(item.source.file);
-        if(!source)throw new Error('Missing source atlas: '+item.source.file);
-        // The manifest's declared layout is authoritative. A PixAI quadrant
-        // has a quadrant field, never a Magnific 10×5 cellIndex.
-        const isGrid=item.source.layout==='10x5';
-        const sourceWidth=isGrid?Math.floor(source.width/10):Math.floor(source.width/2);
-        const sourceHeight=isGrid?Math.floor(source.height/5):Math.floor(source.height/2);
-        const sourceIndex=isGrid?(item.source.cellIndex??0):(item.source.quadrant??0);
-        const sourceX=isGrid?(sourceIndex%10)*sourceWidth:(sourceIndex%2)*sourceWidth;
-        const sourceY=isGrid?Math.floor(sourceIndex/10)*sourceHeight:Math.floor(sourceIndex/2)*sourceHeight;
-        const x=(index%columns)*cellWidth,y=Math.floor(index/columns)*cellHeight;
-        context.fillStyle='#262a3e';context.fillRect(x+2,y+2,cellWidth-4,cellHeight-4);
-        // Source cells are shown uncropped to expose accidental neighbours,
-        // repeated buildings, unwanted paper borders and wrong architecture IDs.
-        context.drawImage(source,sourceX,sourceY,sourceWidth,sourceHeight,x+8,y+7,cellWidth-16,cellHeight-42);
-        context.fillStyle='#f0efff';context.font='10px monospace';
-        context.fillText(item.id,x+8,y+cellHeight-27,cellWidth-16);
-        context.fillStyle='#a7a9c2';context.font='8px monospace';
-        context.fillText(item.source.file.split('/').pop()+' · '+(item.source.cellIndex!==undefined?'cell '+item.source.cellIndex:'quadrant '+item.source.quadrant),x+8,y+cellHeight-13,cellWidth-16);
-      });
-      return canvas.toDataURL('image/png');
-    },{assets:buildingManifest.assets.map((item)=>({id:item.id,name:item.name,source:item.source!}))});
-    await writeFile(testInfo.outputPath('nexus-city-building-contact-sheet.png'),Buffer.from(buildingContactSheet.split(',')[1]??'','base64'));
+    expect(NEXUS_BUILDING_BLUEPRINTS).toHaveLength(20);
+    const runtimeBuildingIds=buildingManifest.assets.map(item=>item.id);
+    const blueprintBuildingIds=NEXUS_BUILDING_BLUEPRINTS.map(item=>item.id);
+    expect(new Set(runtimeBuildingIds).size).toBe(20);
+    expect(new Set(blueprintBuildingIds).size).toBe(20);
+    expect([...runtimeBuildingIds].sort()).toEqual([...blueprintBuildingIds].sort());
+    expect(buildingManifest.assets.every(item=>
+      item.status==='runtime-code-drawn' &&
+      item.source===null &&
+      item.outputKind==='phaser-graphics-code-blueprint' &&
+      item.renderer==='drawNexusBuilding'
+    )).toBe(true);
+    expect(pageErrors).toEqual([]);
   }
 const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox();
   const canvasBounds = await page.locator('#game-canvas canvas').boundingBox();
@@ -2368,7 +2348,10 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','56/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','24/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','29/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.8235');
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-npc-source-art-display-scale',
+    NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
+  );
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','3');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
