@@ -87,7 +87,7 @@ describe('Nexus skill mastery progression', () => {
       const key = station.id + ':' + station.interactionId;
       const suffix = legacyStations.has(key) ? '' : ':' + station.buildingId + ':' + station.interactionId;
       expect(award?.actionId).toBe(
-        'community:festival:' + dates[station.id].toISOString().slice(0, 10) + suffix
+        'community:festival:' + dates[station.id].toISOString().slice(0, 10) + ':' + station.id + suffix
       );
       return award!;
     });
