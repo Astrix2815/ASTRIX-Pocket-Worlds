@@ -19,8 +19,8 @@ const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
   left: { x: -1, y: 0 }
 };
 /** Decoration IDs identify world instances, while schedules and relationships use character IDs. */
-export function getNpcCharacterId(npc: Pick<PlacedDecoration, 'type'>): WorldCharacterId | null {
-  if (npc.type === 'npc') return 'npc_mira';
+export function getNpcCharacterId(npc: Pick<PlacedDecoration, 'type' | 'id'>): WorldCharacterId | null {
+  if (npc.type === 'npc') return isWorldCharacterId(npc.id) ? npc.id : 'npc_mira';
   return isWorldCharacterId(npc.type) ? npc.type : null;
 }
 
