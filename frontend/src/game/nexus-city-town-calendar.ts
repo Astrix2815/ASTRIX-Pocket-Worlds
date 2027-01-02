@@ -25,6 +25,7 @@ export interface NexusTownCalendarEvent {
   title: string;
   description: string;
   district: string;
+  districtId: NexusDistrictId;
   timeLabel: string;
   residentId?: string;
   festivalId?: NexusCityFestivalId;
@@ -280,6 +281,7 @@ export function getNexusCityTownCalendar(
         title: copy.birthday + ' · ' + birthday.name,
         description: birthday.name + ' · ' + copy.at + ' ' + copy.districts[birthday.district],
         district: copy.districts[birthday.district],
+        districtId: birthday.district,
         timeLabel: copy.allDay,
         residentId: birthday.residentId
       });
@@ -298,6 +300,7 @@ export function getNexusCityTownCalendar(
         title: translated.title,
         description: translated.description,
         district: copy.districts[festival.district],
+        districtId: festival.district,
         timeLabel: formatFestivalHours(festival.startHour, festival.endHour),
         festivalId: festival.id
       });
@@ -315,6 +318,7 @@ export function getNexusCityTownCalendar(
         title: gathering.title,
         description: gathering.description,
         district: copy.districts[gathering.district],
+        districtId: gathering.district,
         timeLabel: gathering.startLabel + '–' + gathering.endLabel,
         eventId: gathering.eventId,
         activityIds: [...gathering.activityIds]
