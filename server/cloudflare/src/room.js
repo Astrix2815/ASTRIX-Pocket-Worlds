@@ -30,7 +30,9 @@ const COOP_OBJECTIVES = Object.freeze({
   "photo-expedition": ["landmark-shot", "wildlife-shot", "group-photo"],
   "scavenger-relay": ["find-first-clue", "find-second-clue", "return-relic"],
   "arcade-party": ["choose-arcade-game", "complete-round", "share-result"],
-  "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"]
+  "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"],
+  "open-mic": ["choose-song", "perform-set", "cheer-performer"],
+  "book-club": ["pick-story", "share-thought", "recommend-book"]
 });
 export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
   "festival-parade": Object.freeze({ "route-markers": { type: "move" }, "float-ready": { type: "emote", emote: "dance" }, "crowd-cheer": { type: "emote", emote: "cheer" } }),
@@ -38,7 +40,9 @@ export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
   "photo-expedition": Object.freeze({ "landmark-shot": { type: "move" }, "wildlife-shot": { type: "move" }, "group-photo": { type: "emote", emote: "heart" } }),
   "scavenger-relay": Object.freeze({ "find-first-clue": { type: "move" }, "find-second-clue": { type: "move" }, "return-relic": { type: "emote", emote: "wave" } }),
   "arcade-party": Object.freeze({ "choose-arcade-game": { type: "move" }, "complete-round": { type: "emote", emote: "dance" }, "share-result": { type: "emote", emote: "cheer" } }),
-  "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } })
+  "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } }),
+  "open-mic": Object.freeze({ "choose-song": { type: "move" }, "perform-set": { type: "emote", emote: "dance" }, "cheer-performer": { type: "emote", emote: "cheer" } }),
+  "book-club": Object.freeze({ "pick-story": { type: "move" }, "share-thought": { type: "emote", emote: "heart" }, "recommend-book": { type: "emote", emote: "wave" } })
 });
 /**
  * Server-owned meetup stations are placed around Central Atrium. A check-in
@@ -76,6 +80,16 @@ export const COOP_OBJECTIVE_STATIONS = Object.freeze({
     "collect-litter": Object.freeze({ x: 61, y: 68, radius: 1 }),
     "sort-recycling": Object.freeze({ x: 65, y: 72, radius: 1 }),
     "restore-square": Object.freeze({ x: 69, y: 68, radius: 1 })
+  }),
+  "open-mic": Object.freeze({
+    "choose-song": Object.freeze({ x: 58, y: 60, radius: 1 }),
+    "perform-set": Object.freeze({ x: 65, y: 57, radius: 1 }),
+    "cheer-performer": Object.freeze({ x: 72, y: 60, radius: 1 })
+  }),
+  "book-club": Object.freeze({
+    "pick-story": Object.freeze({ x: 58, y: 72, radius: 1 }),
+    "share-thought": Object.freeze({ x: 65, y: 75, radius: 1 }),
+    "recommend-book": Object.freeze({ x: 72, y: 72, radius: 1 })
   })
 });
 
