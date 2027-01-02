@@ -63,6 +63,24 @@ export interface LobbyCoopSession {
   objectives: LobbyCoopObjective[];
 }
 
+export function getLobbyCoopObjectiveIdsForAction(
+  session: LobbyCoopSession | null,
+  action: { type: 'move' } | { type: 'emote'; emote: LobbyEmote },
+  position: { x: number; y: number }
+): string[] {
+  if (!session || session.state !== 'active' || !session.selfJoined || !session.selfReady ||
+      !Number.isInteger(position.x) || !Number.isInteger(position.y)) return [];
+  return session.objectives
+    .filter((objective) => {
+      const station = objective.station;
+      if (objective.complete || objective.selfContributed || !station ||
+          station.actionType !== action.type) return false;
+      if (action.type === 'emote' && action.emote !== station.emote) return false;
+      return Math.abs(position.x - station.x) + Math.abs(position.y - station.y) <= station.radius;
+    })
+    .map((objective) => objective.id);
+}
+
 function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
   if (value === null) return null;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -524,7 +542,23 @@ export class LobbyPresenceClient {
 
   sendEmote(emote: LobbyEmote): void {
     if (!this.isConnected) return;
+    // Keep a queued final tile ahead of the emote so the server records the
+    // emote at the player's actual arrival position, not the previous tile.
+    if (this.activeCoopSession?.selfJoined && this.pendingPosition) this.flushPendingMove();
     this.send({ type: 'emote', emote });
+    const position = this.lastPosition;
+    if (position) this.contributeCoopObjectivesForAction({ type: 'emote', emote }, position);
+  }
+
+  private contributeCoopObjectivesForAction(
+    action: { type: 'move' } | { type: 'emote'; emote: LobbyEmote },
+    position: { x: number; y: number }
+  ): void {
+    const session = this.activeCoopSession;
+    if (!this.isConnected || !session?.selfJoined) return;
+    for (const objectiveId of getLobbyCoopObjectiveIdsForAction(session, action, position)) {
+      this.send({ type: 'coop-objective', sessionId: session.sessionId, objectiveId });
+    }
   }
 
   leave(): void {
@@ -805,6 +839,7 @@ export class LobbyPresenceClient {
     this.lastPosition = { x, y };
     this.updateLocalPosition(x, y);
     this.send({ type: 'move', x, y });
+    this.contributeCoopObjectivesForAction({ type: 'move' }, { x, y });
   }
 
   private flushPendingMove(): void {
