@@ -5,7 +5,7 @@ import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core
 import { createWorld } from '../core/world';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
 import { getNpcCharacterId, getNpcStepTowardTarget } from './npc-routines';
-import { getNpcCharacterArtSources, NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, NPC_CHARACTER_ART_MAPPING_REVIEW_IDS } from './npc-character-art';
+import { getNpcCharacterArtSources, NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, NPC_CHARACTER_ART_MAPPING_REVIEW_IDS, NPC_CHARACTER_ART_RETIRED_LEGACY_IDS } from './npc-character-art';
 import { getWorldCharacter, getWorldCharacterDialogue, WORLD_CHARACTERS } from './world-characters';
 import { getNexusCityResidentPositions, getNexusNpcRoutine, NEXUS_CITY_DISTRICTS, NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
 
@@ -19,7 +19,7 @@ describe('Nexus City resident integration', () => {
     expect(getNpcCharacterId({ type: 'npc' })).toBe('npc_mira');
     expect(getNpcCharacterId({ type: 'tree' })).toBeNull();
     const manifest = JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json', import.meta.url), 'utf8')) as { confirmedMappings: Array<{ id: string; sourceFile: string }>; supplementalMagnificMappings: Array<{ id: string; sourceFile: string }> };
-    const pending = new Set([...NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, ...NPC_CHARACTER_ART_MAPPING_REVIEW_IDS]);
+    const pending = new Set([...NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, ...NPC_CHARACTER_ART_MAPPING_REVIEW_IDS, ...NPC_CHARACTER_ART_RETIRED_LEGACY_IDS]);
     for (const resident of residents) {
       const id = getNpcCharacterId(resident)!;
       expect(resident.id).toBe('city-resident-' + id);
