@@ -51,12 +51,12 @@ export interface NexusDistrictArtProfile {
 
 /** Districts share one pixel grammar but keep deliberately distinct identities. */
 export const NEXUS_DISTRICT_ART_PROFILES: Readonly<Record<NexusCityDistrictId, NexusDistrictArtProfile>> = Object.freeze({
-  residential: Object.freeze({ id: 'residential', accent: 'meadow-clover', accentModulo: 8, accentRemainder: 5, paletteRole: 'grass', architecture: 'cottage', silhouette: 'pitched-roof', plantFamilies: ['flower-bed','herb-patch','shrub','clover-patch'], groveTreeCount: 3 }),
-  commercial: Object.freeze({ id: 'commercial', accent: 'market-leaf', accentModulo: 8, accentRemainder: 3, paletteRole: 'earth', architecture: 'market', silhouette: 'awning', plantFamilies: ['flower-bed','shrub','herb-patch'], groveTreeCount: 2 }),
-  creative: Object.freeze({ id: 'creative', accent: 'observatory-star', accentModulo: 8, accentRemainder: 5, paletteRole: 'celestial', architecture: 'observatory', silhouette: 'dome', plantFamilies: ['mossy-stone','flower-bed','shrub','clover-patch'], groveTreeCount: 2 }),
-  nature: Object.freeze({ id: 'nature', accent: 'woods-moss', accentModulo: 4, accentRemainder: 1, paletteRole: 'grass', architecture: 'woodland', silhouette: 'organic-canopy', plantFamilies: ['fern','berry-bush','mossy-stone','mushroom-cluster','fallen-log'], groveTreeCount: 3 }),
-  community: Object.freeze({ id: 'community', accent: 'riverside-reeds', accentModulo: 2, accentRemainder: 1, paletteRole: 'water', architecture: 'waterfront', silhouette: 'low-bridge', plantFamilies: ['fern','flower-bed','shrub','cattails'], groveTreeCount: 2 }),
-  heartroot: Object.freeze({ id: 'heartroot', accent: 'atrium-crystal', accentModulo: 8, accentRemainder: 3, paletteRole: 'celestial', architecture: 'celestial', silhouette: 'rooted-landmark', plantFamilies: ['flower-bed','shrub','herb-patch','clover-patch'], groveTreeCount: 2 })
+  residential: Object.freeze({ id: 'residential', accent: 'meadow-clover', accentModulo: 8, accentRemainder: 5, paletteRole: 'grass', architecture: 'cottage', silhouette: 'pitched-roof', plantFamilies: ['flower-bed','herb-patch','shrub','clover-patch'] as const, groveTreeCount: 3 }),
+  commercial: Object.freeze({ id: 'commercial', accent: 'market-leaf', accentModulo: 8, accentRemainder: 3, paletteRole: 'earth', architecture: 'market', silhouette: 'awning', plantFamilies: ['flower-bed','shrub','herb-patch'] as const, groveTreeCount: 2 }),
+  creative: Object.freeze({ id: 'creative', accent: 'observatory-star', accentModulo: 8, accentRemainder: 5, paletteRole: 'celestial', architecture: 'observatory', silhouette: 'dome', plantFamilies: ['mossy-stone','flower-bed','shrub','clover-patch'] as const, groveTreeCount: 2 }),
+  nature: Object.freeze({ id: 'nature', accent: 'woods-moss', accentModulo: 4, accentRemainder: 1, paletteRole: 'grass', architecture: 'woodland', silhouette: 'organic-canopy', plantFamilies: ['fern','berry-bush','mossy-stone','mushroom-cluster','fallen-log'] as const, groveTreeCount: 3 }),
+  community: Object.freeze({ id: 'community', accent: 'riverside-reeds', accentModulo: 2, accentRemainder: 1, paletteRole: 'water', architecture: 'waterfront', silhouette: 'low-bridge', plantFamilies: ['fern','flower-bed','shrub','cattails'] as const, groveTreeCount: 2 }),
+  heartroot: Object.freeze({ id: 'heartroot', accent: 'atrium-crystal', accentModulo: 8, accentRemainder: 3, paletteRole: 'celestial', architecture: 'celestial', silhouette: 'rooted-landmark', plantFamilies: ['flower-bed','shrub','herb-patch','clover-patch'] as const, groveTreeCount: 2 })
 });
 
 export function getNexusDistrictArtProfile(id: NexusCityDistrictId): NexusDistrictArtProfile {
