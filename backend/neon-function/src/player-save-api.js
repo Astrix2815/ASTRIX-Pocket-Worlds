@@ -2039,7 +2039,7 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
       };
       friendship[residentId] = rapport;
     }
-    next.friendAdventure = { ...state, friendship };
+    next.friendAdventure = { ...state, friendship, dailyInteractions: currentDaily };
     next.npcChat = { ...next.npcChat, conversations };
     message = copy.summary;
   } else if (action.type === "gift") {
