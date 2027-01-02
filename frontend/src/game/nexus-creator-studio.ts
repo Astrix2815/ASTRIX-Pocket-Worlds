@@ -8,6 +8,10 @@ export interface NexusPhotoAsset {
   outfitId: string;
   caption: string;
   visibility: 'private' | 'friends' | 'public';
+  /** UUID of the private cloud image copy; absent for local-only/legacy photos. */
+  cloudAssetId?: string;
+  /** UTC timestamp of the successful explicit cloud backup/import. */
+  cloudBackedUpAt?: string;
 }
 export interface NexusPhotoAlbum {
   id: string;
@@ -56,7 +60,11 @@ export function addNexusPhoto(state: NexusCreatorStudioState, photo: NexusPhotoA
   if (state.photos.length >= MAX_PHOTOS || !validId(photo.id) || state.photos.some((item) => item.id === photo.id) ||
       !validId(photo.worldId) || !validId(photo.sceneId) || !validId(photo.poseId) || !validId(photo.outfitId) ||
       !validDate(photo.capturedAt) || photo.caption.length > 240 ||
-      !['private', 'friends', 'public'].includes(photo.visibility)) throw new TypeError('Invalid or full photo album');
+      !['private', 'friends', 'public'].includes(photo.visibility) ||
+      (photo.cloudAssetId !== undefined &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(photo.cloudAssetId)) ||
+      (photo.cloudBackedUpAt !== undefined && !validDate(photo.cloudBackedUpAt)) ||
+      (photo.cloudAssetId === undefined) !== (photo.cloudBackedUpAt === undefined)) throw new TypeError('Invalid or full photo album');
   return { ...state, photos: [...state.photos, { ...photo }] };
 }
 /**
@@ -80,7 +88,7 @@ export function importNexusCloudPhoto(
   const capturedAt=validDate(asset.createdAt)?new Date(asset.createdAt).toISOString():new Date(importedAt).toISOString();
   const withPhoto=addNexusPhoto(state,{
     id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',
-    caption,visibility:'private'
+    caption,visibility:'private',cloudAssetId:asset.id.toLowerCase(),cloudBackedUpAt:new Date(importedAt).toISOString()
   });
   const next=createNexusPhotoAlbum(withPhoto,{
     id:'cloud-album-'+token,title:albumTitle,assetIds:[photoId],
@@ -141,6 +149,28 @@ export function updateNexusPhoto(
   return {
     ...state,
     photos: state.photos.map((photo) => photo.id === photoId ? { ...photo, ...patch } : photo)
+  };
+}
+
+/**
+ * Persist the UUID returned by an explicit private-cloud upload. This optional
+ * photo metadata keeps Player Save v8 compatible with local-only legacy photos.
+ */
+export function linkNexusPhotoCloudBackup(
+  state: NexusCreatorStudioState,
+  photoId: string,
+  assetId: string,
+  backedUpAt: string
+): NexusCreatorStudioState {
+  if (!validId(photoId) || !isValidNexusCreatorStudio(state) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId) ||
+      !validDate(backedUpAt)) throw new TypeError('Invalid private cloud backup reference.');
+  if (!state.photos.some((photo) => photo.id === photoId)) throw new TypeError('Photo does not exist.');
+  return {
+    ...state,
+    photos: state.photos.map((photo) => photo.id === photoId
+      ? { ...photo, cloudAssetId: assetId.toLowerCase(), cloudBackedUpAt: new Date(backedUpAt).toISOString() }
+      : photo)
   };
 }
 
@@ -259,7 +289,13 @@ export function isValidNexusCreatorStudio(value: unknown): value is NexusCreator
         !validText(photo.outfitId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.outfitId) ||
         !validText(photo.capturedAt, 64) || !Number.isFinite(Date.parse(photo.capturedAt)) ||
         !validText(photo.caption, 240, false) || !validVisibility(photo.visibility) ||
-        !exactKeys(photo, ['id', 'worldId', 'sceneId', 'capturedAt', 'poseId', 'outfitId', 'caption', 'visibility'])) return false;
+        (photo.cloudAssetId !== undefined &&
+          (typeof photo.cloudAssetId !== 'string' ||
+           !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(photo.cloudAssetId))) ||
+        (photo.cloudBackedUpAt !== undefined &&
+          (!validText(photo.cloudBackedUpAt, 64) || !Number.isFinite(Date.parse(photo.cloudBackedUpAt)))) ||
+        (photo.cloudAssetId === undefined) !== (photo.cloudBackedUpAt === undefined) ||
+        !exactKeys(photo, ['id', 'worldId', 'sceneId', 'capturedAt', 'poseId', 'outfitId', 'caption', 'visibility', 'cloudAssetId', 'cloudBackedUpAt'])) return false;
     photoIds.add(photo.id);
   }
   const albumIds = new Set<string>();
