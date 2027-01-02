@@ -228,9 +228,9 @@ export class PlayerSaveCloudClient {
     const allowed = progressKind === 'daily-board' ? dailyBoardActivities
       : progressKind === 'world-life' ? worldLifeActivities : [];
     if (!allowed.includes(activityId) ||
-        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(actionId) ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,79}$/.test(actionId) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(townDate) ||
-        (targetId !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(targetId))) {
+        (targetId !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,95}$/.test(targetId))) {
       throw new RangeError("Daily activity identity is invalid.");
     }
     const payload = await this.request<CloudPlayerDailyActivityResult<TSave>>(
