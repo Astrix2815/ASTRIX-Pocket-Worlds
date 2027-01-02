@@ -10,22 +10,11 @@ export interface NexusCityAtlasSource { key: string; file: string; kind: 'interi
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; background?: 'magenta'; }
 
 /**
- * Reviewed source art already in the repository is loaded only for Nexus Play
- * Mode. All twenty building identities use distinct hand-authored, palette-quantized
- * Phaser blueprints. Generated building renders remain archived visual references.
+ * All Nexus City source images and atlases are design references only.
+ * Runtime terrain, foliage, props, bridges, buildings, gateways and rooms are
+ * rendered from the shared code painter and 32-colour palette.
  */
-export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  {
-    key: 'nexus-city-generated-nature-atlas',
-    file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',
-    kind: 'nature'
-  },
-  {
-    key: 'nexus-city-generated-paths-atlas',
-    file: '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg',
-    kind: 'paths'
-  }
-]);
+export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.buildingFit;
@@ -84,12 +73,9 @@ const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
   'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
 ] as const);
 
-/** Seven reviewed tree silhouettes rotate deterministically across all twenty-four fixed district tree fixture IDs. */
-export function getNexusCityNatureTextureKey(decorationId:string):string|undefined {
-  const fixtureIndex=NEXUS_CITY_TREE_FIXTURE_IDS.indexOf(decorationId as typeof NEXUS_CITY_TREE_FIXTURE_IDS[number]);
-  if(fixtureIndex<0)return undefined;
-  const sourceCell=NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS[fixtureIndex%NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.length];
-  return sourceCell===undefined?undefined:'nexus-city-tree-v2-cell-'+sourceCell;
+/** Source tree atlases are reference-only; live trees use drawCityFixture. */
+export function getNexusCityNatureTextureKey(_decorationId:string):undefined {
+  return undefined;
 }
 
 export function getNexusCityBuildingArtCoverage():{total:number;raster:number;codeFallback:number;archivedSource:number;covered:number}{
@@ -720,11 +706,9 @@ function getStableAtlasChoice(id:string,count:number):number {
   return (hash>>>0)%count;
 }
 
-export function getNexusCityPropTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  const sourceCells=NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE[fixtureType];
-  if(!sourceCells?.length)return undefined;
-  const sourceCell=sourceCells[getStableAtlasChoice(fixtureId,sourceCells.length)];
-  return sourceCell===undefined?undefined:'nexus-city-prop-v2-cell-'+sourceCell;
+/** Source prop atlases are reference-only; live fixtures use drawCityFixture. */
+export function getNexusCityPropTextureKey(_fixtureId:string,_fixtureType:string):undefined {
+  return undefined;
 }
 
 export const NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS:readonly number[]=Object.freeze([23,44]);
@@ -734,9 +718,9 @@ const NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS:Readonly<Record<string,Readonly<Record
   waterfall:Object.freeze({'river-waterfall-west':44,'river-waterfall-east':44})
 });
 
-export function getNexusCityPathFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  const sourceCell=NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS[fixtureType]?.[fixtureId];
-  return sourceCell===undefined?undefined:'nexus-city-path-fixture-v2-cell-'+sourceCell;
+/** Source bridge/path atlases are reference-only; live geometry is code-drawn. */
+export function getNexusCityPathFixtureTextureKey(_fixtureId:string,_fixtureType:string):undefined {
+  return undefined;
 }
 
 /** Outdoor source crops are archived; Play Mode always calls drawCityFixture instead. */
@@ -749,6 +733,9 @@ export function getNexusCityFixtureTextureKey(_fixtureId:string,_fixtureType:str
 /** Called only in Nexus Play Mode after the reviewed source atlases have loaded. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
+  document.documentElement.dataset.nexusCityArtworkSourcePolicy='reference-only';
+  document.documentElement.dataset.nexusCityArtworkRuntimeRenderer='code-only';
+  document.documentElement.dataset.nexusCityArtworkLoadedSourceCount='0';
   document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
   let interiorArtCount=0;
   for(const buildingId of Object.keys(NEXUS_CITY_INTERIOR_ASSIGNMENTS)){
