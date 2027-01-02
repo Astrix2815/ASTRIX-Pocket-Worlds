@@ -78,7 +78,7 @@ export function getNexusInteriorArtPropFamily(interactionId:string):NexusInterio
   // Strip only recognized frontage IDs before resolving the fixture suffix;
   // arbitrary labels such as "generic-table" must never gain bespoke art.
   const frontageFixture = normalized.match(
-    /^(?:meadow-townhouse-row|market-workshop-row|market-shopfront-row|observatory-rowhouse|riverside-inn-row|forest-cabin-row)-\\d{2}-(.+)$/
+    /^(?:meadow-townhouse-row|market-workshop-row|market-shopfront-row|observatory-rowhouse|riverside-inn-row|forest-cabin-row)-\d{2}-(.+)$/
   )?.[1] ?? null;
   if (!frontageFixture) return undefined;
   const suffixes=Object.entries(SPECIAL_PROP_FAMILIES)
