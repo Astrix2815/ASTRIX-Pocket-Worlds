@@ -38,7 +38,11 @@ describe('unified Nexus City streets', () => {
       const blueprint = NEXUS_BUILDING_BLUEPRINTS.find(b => b.id === building.templateId)!;
       const candidates = getNexusBuildingDoorstepCandidates(building, blueprint.footprint);
       const door = candidates.find(p => isAvatarCellWalkableInGrid(grid, p));
-      if (!door || !visited.has(door.x + ',' + door.y)) missing.push({ id:building.id, door, candidates });
+      if (!door || !visited.has(door.x + ',' + door.y)) {
+        missing.push({ id:building.id, door, candidates });
+      } else {
+        expect(world.tiles[door.y]?.[door.x], building.id + ' selected doorway threshold').toBe('stone');
+      }
     }
     expect(missing).toEqual([]);
   });
