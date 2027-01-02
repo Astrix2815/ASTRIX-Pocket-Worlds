@@ -185,6 +185,41 @@ export function recordNexusActivityAction(
   return changed ? { ...state, missions } : state;
 }
 
+/**
+ * Merge same-day progress from two devices without losing distinct actions.
+ * Mission definitions must match; callers must never merge progress across town days.
+ */
+export function mergeNexusActivityProgress(
+  left: NexusActivityProgressState,
+  right: NexusActivityProgressState
+): NexusActivityProgressState {
+  if (!isValidNexusActivityProgress(left) || !isValidNexusActivityProgress(right) ||
+      left.townDate !== right.townDate || left.missions.length !== right.missions.length) {
+    throw new TypeError('Daily activity progress cannot be merged across different town days or board definitions.');
+  }
+  const rightById = new Map(right.missions.map((mission) => [mission.id, mission]));
+  const missions = left.missions.map((mission) => {
+    const other = rightById.get(mission.id);
+    if (!other || mission.activityId !== other.activityId || mission.goal !== other.goal ||
+        mission.distinctTargets !== other.distinctTargets ||
+        mission.targetId !== other.targetId || mission.eventId !== other.eventId) {
+      throw new TypeError('Daily activity progress mission definitions do not match.');
+    }
+    const completedActionIds = [...new Set([...mission.completedActionIds, ...other.completedActionIds])].slice(0, mission.goal);
+    const countedTargetIds = [...new Set([...mission.countedTargetIds, ...other.countedTargetIds])].slice(0, mission.goal);
+    const progress = Math.min(mission.goal,
+      mission.distinctTargets ? countedTargetIds.length : completedActionIds.length);
+    return {
+      ...mission,
+      completedActionIds,
+      countedTargetIds,
+      progress,
+      completed: progress >= mission.goal
+    };
+  });
+  return { schemaVersion: left.schemaVersion, townDate: left.townDate, missions };
+}
+
 export function serializeNexusActivityProgress(state: NexusActivityProgressState): string {
   if (!isValidNexusActivityProgress(state)) throw new Error('Cannot serialize invalid activity progress.');
   const serialized = JSON.stringify(state);
