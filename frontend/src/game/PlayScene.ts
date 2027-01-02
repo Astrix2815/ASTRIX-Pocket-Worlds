@@ -35,7 +35,7 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter, NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_SCALE } from './player-character-art';
 import type { PlayerCharacter } from './player-character';
-import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
+import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, shareNpcGroupHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
@@ -1607,6 +1607,37 @@ export class PlayScene extends Phaser.Scene {
     return nearestId;
   }
 
+  private findNearbyNpcGroup(anchor:PlacedDecoration):PlacedDecoration[] {
+    const anchorId=getNpcCharacterId(anchor);
+    if(!anchorId)return [];
+    const city=this.world.id==='astrix-multiverse-lobby'&&this.world.width>=120&&this.world.height>=120;
+    const anchorDistrict=city?this.getNexusCityDistrictAt(anchor):null;
+    const radius=city?8:4;
+    const candidates=[...this.npcDecorationsById.values()]
+      .filter((npc)=>{
+        if(npc.id===anchor.id||this.npcIndoorResidents.has(npc.id)||!getNpcCharacterId(npc))return false;
+        const distance=Math.abs(npc.x-anchor.x)+Math.abs(npc.y-anchor.y);
+        if(distance>radius)return false;
+        if(city&&anchorDistrict&&this.getNexusCityDistrictAt(npc)!==anchorDistrict)return false;
+        return true;
+      })
+      .sort((left,right)=>{
+        const distanceLeft=Math.abs(left.x-anchor.x)+Math.abs(left.y-anchor.y);
+        const distanceRight=Math.abs(right.x-anchor.x)+Math.abs(right.y-anchor.y);
+        return distanceLeft-distanceRight||left.id.localeCompare(right.id);
+      });
+    const seen=new Set<string>([anchorId]);
+    const group:PlacedDecoration[]=[anchor];
+    for(const npc of candidates){
+      const id=getNpcCharacterId(npc);
+      if(!id||seen.has(id))continue;
+      seen.add(id);
+      group.push(npc);
+      if(group.length>=5)break;
+    }
+    return group;
+  }
+
   private recordDailyActivityAction(
     activityIds: readonly string[],
     targetId?: string,
@@ -1630,6 +1661,7 @@ export class PlayScene extends Phaser.Scene {
       icon: string;
       duration: number;
       hangout?: NpcHangoutKind;
+      groupHangout?: NpcHangoutKind;
       prompt?: string;
       response?: Partial<Record<NpcChatLanguage, string>>;
     }> = {
@@ -1674,6 +1706,12 @@ export class PlayScene extends Phaser.Scene {
       'stroll-together': { pose: 'walk', emotion: 'happy', icon: '🚶', duration: 3_200, hangout: 'stroll' },
       'tea-date': { pose: 'sit', emotion: 'happy', icon: '☕', duration: 3_400, hangout: 'tea-date' },
       'dance-together': { pose: 'emote', emotion: 'excited', icon: '💃', duration: 2_800, hangout: 'dance' },
+      'group-picnic': { pose: 'sit', emotion: 'happy', icon: '🧺', duration: 3_600, groupHangout: 'picnic' },
+      'group-stargazing': { pose: 'stargaze', emotion: 'excited', icon: '🌌', duration: 3_600, groupHangout: 'stargazing' },
+      'group-photo': { pose: 'emote', emotion: 'happy', icon: '📸', duration: 3_600, groupHangout: 'photo' },
+      'group-stroll': { pose: 'walk', emotion: 'happy', icon: '🚶', duration: 3_600, groupHangout: 'stroll' },
+      'group-tea-date': { pose: 'sit', emotion: 'happy', icon: '☕', duration: 3_600, groupHangout: 'tea-date' },
+      'group-dance': { pose: 'emote', emotion: 'excited', icon: '💃', duration: 3_600, groupHangout: 'dance' },
       'sit-together': {
         pose: 'sit', emotion: 'happy', icon: '🪑', duration: 2_800, prompt: 'Let us sit together for a quiet moment.',
         response: {
@@ -1718,6 +1756,19 @@ export class PlayScene extends Phaser.Scene {
 
     const characterId = target.type === 'npc' ? 'npc_mira' : target.type;
     const character = getWorldCharacter(characterId);
+    const groupMembers=selected.groupHangout?this.findNearbyNpcGroup(target):[];
+    if(selected.groupHangout&&groupMembers.length<2){
+      const copy:Record<NpcChatLanguage,string>={
+        en:'Invite at least one more nearby resident to start a group hangout.',
+        vi:'Hãy mời thêm ít nhất một cư dân ở gần để bắt đầu buổi tụ họp nhóm.',
+        ja:'グループで集まるには、近くの住民をもう一人誘ってください。',
+        'zh-CN':'再邀请至少一位附近居民，才能开始多人聚会。',
+        hi:'समूह मिलन शुरू करने के लिए पास के कम-से-कम एक और निवासी को बुलाएँ।',
+        ko:'그룹 모임을 시작하려면 근처 주민을 한 명 더 초대하세요.'
+      };
+      dispatchWindowEvent('astrix:play-interaction',{message:copy[this.npcLanguage]});
+      return;
+    }
     this.faceNpcAt(target, this.position);
     this.facing = resolveFacingDirection(target.x - this.position.x, target.y - this.position.y);
     const playerEmote: NpcEmote = action === 'wave' ? 'wave'
@@ -1733,7 +1784,53 @@ export class PlayScene extends Phaser.Scene {
     if (action === 'details') this.showNpcDetails(target.id, selected.duration);
 
     let message: string;
-    if (selected.hangout) {
+    if(selected.groupHangout){
+      const currentSave=readPlayerSave(window.localStorage);
+      const friendIds=groupMembers.flatMap((member)=>{
+        const id=getNpcCharacterId(member);
+        return id?[id]:[];
+      });
+      let alignedChat=currentSave.npcChat;
+      for(const friendId of friendIds){
+        const previousMemory=getNpcChatMemory(alignedChat,friendId);
+        const startingBond=Math.max(previousMemory.rapport,currentSave.friendAdventure.friendship[friendId]??0);
+        if(startingBond!==previousMemory.rapport){
+          alignedChat=withNpcChatMemory(alignedChat,friendId,{...previousMemory,rapport:startingBond});
+        }
+      }
+      const group=shareNpcGroupHangout(
+        alignedChat,friendIds,selected.groupHangout,this.npcLanguage,getWorldClockTownDate(this.worldClock)
+      );
+      let friendship=currentSave.friendAdventure;
+      for(const participant of group.participants){
+        friendship=syncFriendshipBond(friendship,participant.friendId,participant.rapport).state;
+      }
+      updatePlayerSave(window.localStorage,{npcChat:group.save,friendAdventure:friendship});
+      const groupEventId='npc-group:'+group.townDate+':'+group.kind+':'+friendIds.slice().sort().join(',');
+      for(let index=0;index<group.participants.length;index+=1){
+        const participant=group.participants[index]!;
+        const member=groupMembers[index];
+        if(member){
+          this.npcSocialPauseUntil.set(member.id,this.time.now+selected.duration);
+          this.faceNpcAt(member,this.position);
+          this.setNpcAction(member.id,selected.pose,selected.duration);
+          this.showNpcEmotion(member.id,selected.emotion,selected.duration);
+          this.showNpcLifeBubble(member.id,selected.icon,selected.duration);
+          this.time.delayedCall(450*(index+1),()=>{
+            if(this.isShuttingDown||!this.npcActorContainers.has(member.id))return;
+            this.showNpcLifeBubble(member.id,participant.response.replace(/^.*?:\\s*/,''),2_500);
+          });
+        }
+        const activityIds=selected.groupHangout==='picnic'?['share-hangout','picnic','group-hangout']
+          :selected.groupHangout==='stargazing'?['share-hangout','stargazing','group-hangout']
+            :selected.groupHangout==='stroll'?['share-hangout','stroll','group-hangout']
+              :selected.groupHangout==='tea-date'?['share-hangout','tea-date','group-hangout']
+                :selected.groupHangout==='dance'?['share-hangout','dance','group-hangout']
+                  :['share-hangout','photo','group-hangout'];
+        this.recordDailyActivityAction(activityIds,participant.friendId,groupEventId);
+      }
+      message=group.summary+' ('+group.participants.length+' residents)';
+    } else if (selected.hangout) {
       const currentSave = readPlayerSave(window.localStorage);
       const previousMemory = getNpcChatMemory(currentSave.npcChat, characterId);
       const startingBond = Math.max(
@@ -1812,6 +1909,7 @@ export class PlayScene extends Phaser.Scene {
       speaker: character.name,
       role: character.role,
       ...(selected.hangout ? { friendId: characterId, hangoutKind: selected.hangout } : {}),
+      ...(selected.groupHangout ? { friendIds: groupMembers.flatMap((member)=>{const id=getNpcCharacterId(member);return id?[id]:[];}), hangoutKind:selected.groupHangout } : {}),
       lineNumber: 1,
       lineCount: 1,
       message

@@ -820,6 +820,43 @@ test('Play Mode lets the player explore, interact and return to building on desk
   await expect(page.locator('#game-canvas canvas')).toBeVisible();
 });
 
+test('shares a group hangout with nearby residents and persists each resident memory', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));
+  await seedWorldWithNpcs(page, [
+    { id:'npc_mira', x:17, y:10 },
+    { id:'npc_pip', x:16, y:11 },
+    { id:'npc_mochi', x:17, y:11 }
+  ]);
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-editor-ready', 'true');
+  await page.locator('#play-mode-button').click();
+  await expect(page.locator('#play-hud')).toBeVisible();
+  if(testInfo.project.name==='mobile-chromium') await page.locator('#play-interact-button').click();
+  else await page.keyboard.press('e');
+  await expect(page.locator('#play-npc-actions')).toBeVisible();
+  const groupActions=page.locator('.play-npc-group-actions');
+  await groupActions.locator('summary').click();
+  await groupActions.locator('[data-npc-interaction="group-picnic"]').click();
+  await expect(page.locator('#play-status')).toContainText('Bạn đã tham gia buổi picnic nhóm');
+  const groupSave=await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem('astrix-pocket-worlds:player-save:v8')??'{}');
+    const ids=['npc_mira','npc_pip','npc_mochi'];
+    return ids.map(id=>({
+      id,
+      rapport:save.npcChat?.conversations?.[id]?.rapport??0,
+      friendship:save.friendAdventure?.friendship?.[id]??0,
+      dailyHangouts:save.npcChat?.conversations?.[id]?.dailyHangouts??null
+    }));
+  });
+  expect(groupSave).toHaveLength(3);
+  for(const resident of groupSave){
+    expect(resident.rapport).toBe(2);
+    expect(resident.friendship).toBe(2);
+    expect(resident.dailyHangouts?.kinds).toContain('picnic');
+  }
+});
+
 test('places and talks to the first world NPC in Play Mode', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.addInitScript(() => localStorage.setItem('astrix-pocket-worlds:language:v1', 'vi'));

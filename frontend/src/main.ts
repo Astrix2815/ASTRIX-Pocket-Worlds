@@ -2348,7 +2348,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-em
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-interaction]')) {
   button.addEventListener('click', () => {
     const action = button.dataset.npcInteraction;
-    if (action && ['wave','high-five','hug','dance','compliment','details','picnic','stargazing','sit-together','work-together','joke','story'].includes(action)) {
+    if (action && ['wave','high-five','hug','dance','compliment','details','picnic','stargazing','sit-together','work-together','joke','story','group-picnic','group-stargazing','group-photo','group-stroll','group-tea-date','group-dance'].includes(action)) {
       dispatch('astrix:play-npc-interaction',action);
     }
   });

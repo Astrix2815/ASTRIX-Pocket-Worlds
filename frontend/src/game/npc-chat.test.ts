@@ -19,6 +19,7 @@ import {
   parseNpcChatSave,
   serializeNpcChatSave,
   shareNpcHangout,
+  shareNpcGroupHangout,
   withNpcChatMemory
 } from './npc-chat';
 import { CROSS_GAME_STORIES } from './storybook';
@@ -506,6 +507,42 @@ describe('offline NPC conversation', () => {
     );
     expect(recalled.intent).toBe('memory');
     expect(recalled.reply).toContain('went for a relaxed walk together');
+  });
+
+  it('shares one bounded group hangout across two to five NPC memories in all six languages', () => {
+    const languages = ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const;
+    for (const language of languages) {
+      const initial = createDefaultNpcChatSave();
+      const group = shareNpcGroupHangout(initial, ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_pip'], 'picnic', language, '2027-01-02');
+      expect(group.participants.map((item) => item.friendId)).toEqual(['npc_mira', 'npc_pip', 'npc_mochi']);
+      expect(group.participants.every((item) => item.rapport === 2 && item.rapportGained === 2 && !item.repeated)).toBe(true);
+      expect(group.summary.length).toBeGreaterThan(20);
+      for (const participant of group.participants) {
+        const memory = getNpcChatMemory(group.save, participant.friendId);
+        expect(memory.dailyHangouts).toEqual({ townDate: '2027-01-02', kinds: ['picnic'] });
+        expect(memory.sharedMoments).toContain('picnic');
+        expect(memory.recentMessages).toHaveLength(2);
+      }
+      const repeated = shareNpcGroupHangout(group.save, ['npc_mira', 'npc_pip', 'npc_mochi'], 'picnic', language, '2027-01-02');
+      expect(repeated.repeated).toBe(true);
+      expect(repeated.participants.every((item) => item.rapportGained === 0 && item.repeated)).toBe(true);
+      const nextDay = shareNpcGroupHangout(repeated.save, ['npc_mira', 'npc_pip', 'npc_mochi'], 'picnic', language, '2027-01-03');
+      expect(nextDay.participants.every((item) => item.rapportGained === 2 && !item.repeated)).toBe(true);
+      const restored = parseNpcChatSave(serializeNpcChatSave(nextDay.save));
+      expect(restored.conversations).toHaveProperty('npc_mira');
+      expect(restored.conversations).toHaveProperty('npc_pip');
+      expect(restored.conversations).toHaveProperty('npc_mochi');
+    }
+  });
+
+  it('rejects group hangouts with unknown IDs, invalid dates, or out-of-range party sizes', () => {
+    const save = createDefaultNpcChatSave();
+    expect(() => shareNpcGroupHangout(save, ['npc_mira'], 'picnic', 'en', '2027-01-02')).toThrow(/two to five/);
+    expect(() => shareNpcGroupHangout(save, ['npc_mira', 'npc_mira'], 'picnic', 'en', '2027-01-02')).toThrow(/two to five/);
+    expect(() => shareNpcGroupHangout(save, ['npc_mira', 'npc_pip', 'npc_mochi', 'npc_fern', 'npc_lumi', 'npc_socks'], 'picnic', 'en', '2027-01-02')).toThrow(/two to five/);
+    expect(() => shareNpcGroupHangout(save, ['npc_mira', 'unknown'], 'picnic', 'en', '2027-01-02')).toThrow(/unknown NPC/);
+    expect(() => shareNpcGroupHangout(save, ['npc_mira', 'npc_pip'], 'picnic', 'en', 'invalid-date')).toThrow(/canonical/);
+    expect(save.conversations).toEqual({});
   });
 
   it('uses Nexus City UTC+7 for ambient resident dialogue across device time zones', () => {
