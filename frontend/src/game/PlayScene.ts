@@ -920,10 +920,17 @@ export class PlayScene extends Phaser.Scene {
   private onCoopNavigateStation = (event: Event): void => {
     if (this.isShuttingDown || this.nexusInteriorOverlay || this.world.id !== 'astrix-multiverse-lobby') return;
     const detail = (event as CustomEvent<{
-      x?:unknown;y?:unknown;radius?:unknown;label?:unknown;arrivalMessage?:unknown;source?:unknown
+      x?:unknown;y?:unknown;radius?:unknown;label?:unknown;arrivalMessage?:unknown;source?:unknown;residentId?:unknown
     }>).detail;
     if (!Number.isInteger(detail?.x) || !Number.isInteger(detail?.y)) return;
-    const target = { x: detail.x as number, y: detail.y as number };
+    const residentId = typeof detail.residentId === 'string' && /^npc_[a-z0-9_-]{1,48}$/i.test(detail.residentId)
+      ? detail.residentId : undefined;
+    const liveResident = residentId
+      ? this.world.decorations.find((item) => item.id === residentId && isNpcDecoration(item))
+      : undefined;
+    const target = liveResident
+      ? { x: liveResident.x, y: liveResident.y }
+      : { x: detail.x as number, y: detail.y as number };
     const radius = Number.isInteger(detail.radius) ? Math.max(0, Math.min(4, detail.radius as number)) : 1;
     this.stopCoopStationNavigation();
     this.coopNavigationIsCoop = event.type === 'astrix:coop-navigate-station' || detail.source === 'coop';
