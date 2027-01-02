@@ -32,7 +32,7 @@ Resident gifts, conversation replies and shared hangouts use the same simulated 
 
 ## Calendar, festivals and NPC attendance
 
-The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. The annual Bloomlight, Starfall, Harvest and Snowglow programmes each contain optional steps and are integrated with the Town Calendar and six locales.
+The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. Bloomlight, Starfall, Harvest and Snowglow now each expose three playable interior activity stations (12 total), mapped to existing greenhouse, observatory, market, guild, inn and cabin interactions. Each station has its own event-hour gate, server-authored resource drops and separate once-per-town-day inventory claim; completing one station does not consume the other two activities. The Town Calendar and six locales surface the annual programmes.
 
 NPC event attendance is a deterministic schedule overlay. It filters residents by the event's district roster, keys them by stable resident IDs and routes attendees to that district's social/outing points. Outside an event, existing home/work routines remain in control. It does not rewrite resident IDs or persistent schedules.
 
@@ -73,12 +73,12 @@ The Astral Arcade launcher now opens an embedded browser session backed by the c
 - Museum snapshots are read-only and server-signature verified.
 - Co-op invite credentials are created by the existing lobby server; no client-generated invite tokens are trusted.
 - Co-op participation and check-ins use the authenticated socket's server-derived pseudonymous account ID; the client cannot choose a contributor ID or submit an arbitrary progress count.
-- Lobby coordinates are server-issued and persisted by pseudonymous account ID. Client-provided join coordinates are ignored; active co-op members are restricted to adjacent-tile movement, and each check-in verifies the marked station, action and nearby ready teammate.
+- Lobby coordinates are persisted by pseudonymous account ID. During an active co-op meetup, every movement message must advance by at most one isometric tile; a client cannot teleport between objective stations. Each check-in verifies the marked station, required action and a nearby ready teammate.
 - Voice remains optional and explicit.
 
 ## Implementation/validation status
 
-The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Character Studio live preview/concept drafts, six internal Nexus realm gates/travel, server-verified station-based Co-op check-ins, Curio Museum owner/public visitor views, Player Save cloud-sync controls and the embedded ASTRIX Arcade browser adapter. Twenty of the 80 NPC sheets still use safe same-character fallback expression/action frames and remain an art-review item; they are not considered fully authored final animation sets.
+The current feature branch includes the clock/season profiles, activity ledger and HUD, recurring events, district-aware NPC attendance, Worldseed Garden UI, Creator Studio metadata UI, Character Studio live preview/concept drafts, six internal Nexus realm gates/travel, server-verified station-based Co-op check-ins, Curio Museum owner/public visitor views, Player Save cloud-sync controls and the embedded ASTRIX Arcade browser adapter. NPC runtime source art is now restricted to 24 retained exact/reviewed rigs; 27 residents use native identity redraws and 29 use procedural fallback characters. The 16 legacy supplemental boards with species/face/pose/uniqueness issues are excluded from the city runtime. Identity-by-identity final art and animation QA for all 80 residents remains open.
 
 Validation is tracked against the exact PR head in GitHub Actions; earlier green runs are not used as a substitute for checking the latest commit.
 Do not merge or deploy until the complete latest CI run, desktop/mobile smoke tests and screenshot review have passed. The feature is still a draft and the remaining gaps above are explicit.
