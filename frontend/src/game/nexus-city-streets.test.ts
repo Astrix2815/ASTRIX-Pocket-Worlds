@@ -103,7 +103,9 @@ describe('unified Nexus City streets', () => {
     expect(counts('square').sand).toBeGreaterThan(10);
     // Market courts keep planted pockets between the promenade, trading aisle
     // and vendor pads instead of turning into solid paved rectangles.
-    expect(counts('market').grass).toBeGreaterThan(20);
+    expect(counts('market').grass).toBeGreaterThan(200);
     expect(counts('market').stone).toBeGreaterThan(40);
+    expect(world.tiles[9]?.[42]).toBe('grass'); // No continuous paved rim around every stall court.
+    expect(world.tiles[10]?.[44]).toBe('stone'); // Compact vendor hardstand remains.
   });
 });
