@@ -32,7 +32,7 @@ Resident gifts, conversation replies and shared hangouts use the same simulated 
 
 ## Calendar, festivals and NPC attendance
 
-The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. Bloomlight, Starfall, Harvest and Snowglow now each expose three playable interior activity stations (12 total), mapped to existing greenhouse, observatory, market, guild, inn and cabin interactions. Each station has its own event-hour gate, server-authored resource drops and separate once-per-town-day inventory claim; completing one station does not consume the other two activities. The Town Calendar and six locales surface the annual programmes.
+The agenda combines weekly community gatherings, weather/season-dependent activities and four annual festivals. Each event has a stable identifier and town date. Bloomlight, Starfall, Harvest and Snowglow now each expose three interactable reward stations in existing interiors (12 total), mapped to existing greenhouse, observatory, market, guild, inn and cabin interactions. Each station has its own event-hour gate, server-authored resource drops and separate once-per-town-day inventory claim; completing one station does not consume the other two activities. The Town Calendar and six locales surface the annual programmes.
 
 NPC event attendance is a deterministic schedule overlay. It filters residents by the event's district roster, keys them by stable resident IDs and routes attendees to that district's social/outing points. Outside an event, existing home/work routines remain in control. It does not rewrite resident IDs or persistent schedules.
 
