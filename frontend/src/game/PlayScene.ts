@@ -1980,9 +1980,18 @@ export class PlayScene extends Phaser.Scene {
         alignedChat,friendIds,selected.groupHangout,this.npcLanguage,getWorldClockTownDate(this.worldClock)
       );
       if (isOnlineAccountConfigured()) {
-        // The local chat transcript is a preview; rapport and one-time group
-        // bonuses are confirmed by Neon and never uploaded as client rewards.
-        updatePlayerSave(window.localStorage,{npcChat:group.save});
+        // Keep the local transcript for responsiveness, but do not expose the
+        // optimistic rapport increase until Neon confirms the group action.
+        let previewChat = group.save;
+        for (const friendId of friendIds) {
+          const previous = getNpcChatMemory(alignedChat, friendId);
+          const preview = getNpcChatMemory(previewChat, friendId);
+          previewChat = withNpcChatMemory(previewChat, friendId, {
+            ...preview,
+            rapport: Math.max(previous.rapport, currentSave.friendAdventure.friendship[friendId] ?? 0)
+          });
+        }
+        updatePlayerSave(window.localStorage,{npcChat:previewChat});
         void this.persistOnlineGroupHangout(friendIds,selected.groupHangout).catch((error) => {
           dispatchWindowEvent('astrix:play-interaction', {
             message: this.npcLanguage === 'vi'
