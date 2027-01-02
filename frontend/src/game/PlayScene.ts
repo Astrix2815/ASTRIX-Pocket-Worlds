@@ -345,11 +345,10 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load only exact/review-cleared resident rigs in Nexus City. Their
-    // 128px source atlases are scaled to the same 64px foot-to-head height as
-    // the native 16x32 renderer at 2x. Unverified IDs stay on native fallback.
+    // Nexus City is code-only: every source sheet is reference material and
+    // no imported NPC rig is allowed into the map renderer.
     this.pendingNpcCharacterIds = this.pendingNexusCityAssets
-      ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS]
+      ? []
       : [...new Set(decorations.flatMap((item) => {
           if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
           const id = item.type === 'npc' ? 'npc_mira' : item.type;
@@ -3440,15 +3439,14 @@ export class PlayScene extends Phaser.Scene {
         }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
-    // Nexus City combines only exact/review-cleared source rigs with the native
-    // renderer. Both use a shared 64px foot-to-head display height; flagged and
-    // provisional mappings never become live assets automatically.
+    // Every Nexus City resident uses the same native code renderer. Source
+    // sheets remain available to art QA only and are never loaded by Play Mode.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'mixed-reviewed-source-rigs'
+      ? 'native-code-only'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
@@ -3460,13 +3458,19 @@ export class PlayScene extends Phaser.Scene {
       ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcReviewedSourceArtReferenceState = this.pendingNexusCityAssets
-      ? NEXUS_PLAYABLE_SOURCE_ART_IDS.length + '/80'
+      ? 'reference-only'
+      : 'not-applicable';
+    document.documentElement.dataset.npcRuntimeSourceImageLoads = this.pendingNexusCityAssets
+      ? '0'
+      : 'not-applicable';
+    document.documentElement.dataset.npcCodeDrawnResidentState = this.pendingNexusCityAssets
+      ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
+      ? 'not-used'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
