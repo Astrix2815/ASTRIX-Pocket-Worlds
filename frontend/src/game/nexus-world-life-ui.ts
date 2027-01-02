@@ -10,7 +10,7 @@ import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { grantCompletedWorldLifeRewards } from './nexus-world-life-rewards';
 import { isOnlineAccountConfigured } from './auth-client';
-import { syncAndClaimNexusDailyReward } from './nexus-daily-reward-sync';
+import { enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
 
 const STORAGE_KEY = 'astrix:nexus-world-activity-progress:v1';
 const MISSIONS: readonly NexusActivityMissionDefinition[] = Object.freeze([
@@ -73,7 +73,6 @@ let state: NexusActivityProgressState | null = null;
 let lastPosition: { x: number; y: number } | null = null;
 let movementSequence = 0;
 let rewardStatus = '';
-let dailyRewardQueue: Promise<void> = Promise.resolve();
 
 function currentDate(): string | null {
   return worldClock ? getWorldClockTownDate(worldClock) : null;
@@ -140,8 +139,7 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* The v8 save is canonical. */ }
     render();
     for (const mission of newlyCompleted) {
-      dailyRewardQueue = dailyRewardQueue.then(async () => {
-        const result = await syncAndClaimNexusDailyReward('world-life', mission.id);
+      void enqueueNexusDailyRewardClaim('world-life', mission.id).then((result) => {
         const copy = COPY[getSavedAppLanguage()];
         rewardStatus = copy.rewardClaimed + ' ' + result.reward.amount + ' ' + result.reward.itemId + '.';
         render();
