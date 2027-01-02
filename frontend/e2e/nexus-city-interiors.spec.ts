@@ -322,6 +322,11 @@ test('Market Arcade Hall cabinet opens the connected ASTRIX Arcade launcher from
   });
   await expect(page.locator('#play-astrix-arcade-dialog')).toBeVisible();
   await expect(page.locator('#astrix-arcade-title')).toContainText('Astral Arcade');
+  const accountDialog = page.locator('#account-dialog');
+  if (await accountDialog.evaluate((element) => (element as HTMLDialogElement).open)) {
+    await page.locator('#account-close-button').click();
+    await expect(accountDialog).toBeHidden();
+  }
   await page.locator('#astrix-arcade-close').click();
   await expect(page.locator('#play-astrix-arcade-dialog')).not.toBeVisible();
   await page.keyboard.press('Escape');
