@@ -2027,6 +2027,95 @@ function isValidPlayerSocialAction(action) {
   return false;
 }
 
+async function handlePlayerDailyActivityAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const allowedKeys = ["expectedVersion", "progressKind", "activityId", "actionId", "targetId"];
+  if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+      !["expectedVersion", "progressKind", "activityId", "actionId"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      typeof body.progressKind !== "string" ||
+      typeof body.activityId !== "string" ||
+      typeof body.actionId !== "string" ||
+      (body.targetId !== undefined && typeof body.targetId !== "string")) {
+    return json({ error: "A valid versioned daily activity action is required.", code: "INVALID_DAILY_ACTIVITY_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before recording online daily activities.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before recording this action.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = addNexusDailyActivityAction(
+    rows[0].document,
+    body.progressKind,
+    body.activityId,
+    body.actionId,
+    body.targetId,
+    dependencies.now?.() ?? new Date()
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  if (applied.alreadyRecorded) {
+    return json({
+      ok: true,
+      alreadyRecorded: true,
+      save: rows[0].document,
+      version: currentVersion,
+      townDate: applied.townDate,
+      progress: applied.progress,
+      goal: applied.goal,
+      message: "Daily activity action was already recorded."
+    });
+  }
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before recording this action.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    alreadyRecorded: false,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    townDate: applied.townDate,
+    progress: applied.progress,
+    goal: applied.goal,
+    message: "Daily activity action recorded."
+  });
+}
+
 async function handlePlayerDailyRewardClaim(request, sql, ownerId, dependencies = {}) {
   if (request.method.toUpperCase() !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
@@ -2346,10 +2435,20 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward" && url.pathname !== "/api/player-save/daily-activity") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/daily-activity") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerDailyActivityAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not record this daily activity. Your previous Player Save was preserved.", code: "DAILY_ACTIVITY_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/daily-reward") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
