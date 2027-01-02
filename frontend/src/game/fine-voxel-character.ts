@@ -285,10 +285,9 @@ export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.fre
   'npc_iris','npc_orbit','npc_marina','npc_thistle','npc_cinder','npc_postmark','npc_echo','npc_fennel'
 ]);
 
-/** Only exact named sources and supplemental boards without outstanding identity/art flags are enabled in Nexus City. */
+/** Only exact named sources and twelve individually reviewed runtime sheets are enabled in Nexus City. The sixteen older supplemental boards are retired from runtime; their residents use native identity redraws instead. */
 export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([
   ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id)),
   ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
 ]);
 
