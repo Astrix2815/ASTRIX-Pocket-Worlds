@@ -16,11 +16,15 @@ describe('Nexus City greenway planting',()=>{
     expect(groveTrees.length).toBeGreaterThanOrEqual(24);
     expect(groveBenches.length).toBeGreaterThanOrEqual(10);
     expect(fixtures.filter(p=>p.id.startsWith('city-greenway-')).length).toBeGreaterThanOrEqual(45);
+    const infill=fixtures.filter(p=>p.id.startsWith('city-district-detail-'));
+    expect(infill.length).toBeGreaterThanOrEqual(60);
+    expect([...new Set(infill.map(p=>getNexusCityDistrict(p.x,p.y)))].sort()).toEqual(['commercial','community','creative','heartroot','nature','residential']);
     expect([...new Set(groveTrees.map(p=>getNexusCityDistrict(p.x,p.y)))].sort()).toEqual(['commercial','community','creative','heartroot','nature','residential']);
     for (const p of fixtures) {
       expect(world.tiles[p.y]?.[p.x]).toBe('grass');
       expect(isAvatarCellWalkableInGrid(grid,p)).toBe(true);
       expect(NEXUS_CITY_FIXTURES.some(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2)).toBe(false);
+      expect(world.decorations.some(q=>q.id!==p.id&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2)).toBe(false);
     }
   });
 });
