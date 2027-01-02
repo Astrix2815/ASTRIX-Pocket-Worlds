@@ -1,6 +1,15 @@
 import type { NexusSecondaryBuilding } from './nexus-secondary-buildings';
 import type { NexusInteriorInteraction, NexusInteriorLayout, NexusInteriorPoint } from './nexus-city-interiors';
 
+export const NEXUS_MARKET_ARCADE_BUILDING_ID = 'market-shopfront-row-09';
+export const NEXUS_MARKET_ARCADE_INTERACTION_ID = NEXUS_MARKET_ARCADE_BUILDING_ID + '-arcade-cabinet';
+
+/** Only the authored arcade cabinet launches the connected ASTRIX Arcade UI. */
+export function isNexusMarketArcadeLaunchInteraction(buildingId: string, interactionId: string): boolean {
+  return buildingId === NEXUS_MARKET_ARCADE_BUILDING_ID &&
+    interactionId === NEXUS_MARKET_ARCADE_INTERACTION_ID;
+}
+
 type FrontageTheme = {
   kind: NexusInteriorLayout['kind'];
   title: string;
