@@ -115,7 +115,7 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
         required: 2,
         complete: false,
         selfContributed: false,
-        station: { x: 68, y: 67, radius: 1, actionType: 'move' }
+        station: { x: 65, y: 50, radius: 1, actionType: 'move' }
       }]
     }}));
   });
@@ -129,7 +129,7 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
   const navigationTarget = await page.evaluate(() =>
     (window as unknown as { __coopNavigationTarget?: unknown }).__coopNavigationTarget
   );
-  expect(navigationTarget).toEqual({ x: 68, y: 67, radius: 1 });
+  expect(navigationTarget).toEqual({ x: 65, y: 50, radius: 1, source: 'coop', label: 'objective station' });
   await page.locator('#coop-close').click();
   await expect(coop).toBeHidden();
 
