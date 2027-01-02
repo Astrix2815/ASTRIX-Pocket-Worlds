@@ -302,7 +302,8 @@ export function getNexusCityTownCalendar(
         district: copy.districts[festival.district],
         districtId: festival.district,
         timeLabel: formatFestivalHours(festival.startHour, festival.endHour),
-        festivalId: festival.id
+        festivalId: festival.id,
+        eventId: festival.id
       });
     }
 
