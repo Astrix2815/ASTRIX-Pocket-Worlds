@@ -1493,28 +1493,20 @@ test("online Nexus City sales and daily orders consume exact server-held invento
 });
 
 
-test("server validates all four Nexus City festival windows and grants fixed gifts once", async () => {
+test("server validates all twelve Nexus City festival stations and grants each fixed gift once", async () => {
   const events = [
-    {
-      id: "bloomlight", at: "2026-03-20T03:00:00.000Z",
-      buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
-      drops: { petal: 2, seed: 1 }
-    },
-    {
-      id: "starfall", at: "2026-06-21T11:00:00.000Z",
-      buildingId: "city-building-observatory-09", interactionId: "telescope",
-      drops: { glass_bead: 1, seed: 1 }
-    },
-    {
-      id: "harvest", at: "2026-09-22T03:00:00.000Z",
-      buildingId: "city-building-market-workshop-05", interactionId: "counter",
-      drops: { seed: 2, leaf: 2 }
-    },
-    {
-      id: "snowglow", at: "2026-12-20T10:00:00.000Z",
-      buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
-      drops: { petal: 1, glass_bead: 1 }
-    }
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seed-box", drops: { petal: 2, seed: 1 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seedling", drops: { petal: 2 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "watering", drops: { leaf: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "star-chart", drops: { glass_bead: 1, seed: 1 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "orrery", drops: { thread: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 2 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "counter", drops: { seed: 2, leaf: 2 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-07", interactionId: "dough-table", drops: { petal: 2, thread: 1 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "shelf", drops: { wood: 2 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", drops: { thread: 2, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-forest-cabin-17", interactionId: "hearth", drops: { leaf: 1, seed: 1 } }
   ];
   for (const event of events) {
     const database = fakeDatabase([
@@ -1537,11 +1529,68 @@ test("server validates all four Nexus City festival windows and grants fixed gif
     assert.equal(response.status, 200, event.id);
     assert.deepEqual(payload.save.inventory.items, event.drops, event.id);
     assert.deepEqual(payload.save.inventory.harvestedNodes, [
-      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
+      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id + ":" +
+      event.buildingId + ":" + event.interactionId
     ]);
     assert.equal(payload.save.estate.coins, 2400);
     assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
   }
+});
+
+test("server preserves legacy festival-wide claims for original stations while allowing added stations", async () => {
+  const at = "2026-03-20T03:00:00.000Z";
+  const legacyMarker = "nexus-city:festival:2026-03-20:bloomlight";
+  const legacySave = starterPlayerSave(at);
+  legacySave.inventory.harvestedNodes = [legacyMarker];
+  setSyncedTownClock(legacySave, at);
+
+  const originalDatabase = fakeDatabase([[{ document: legacySave, version: 1 }]]);
+  const original = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seed-box"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: originalDatabase.createSql, now: () => new Date(at)
+  });
+  assert.equal(original.status, 409);
+  assert.equal((await original.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
+
+  const addedDatabase = fakeDatabase([
+    [{ document: legacySave, version: 1 }],
+    [{ version: 2, updated_at: at }]
+  ]);
+  const added = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seedling"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: addedDatabase.createSql, now: () => new Date(at)
+  });
+  const payload = await added.json();
+  assert.equal(added.status, 200);
+  assert.deepEqual(payload.save.inventory.items, { petal: 2 });
+  assert.ok(payload.save.inventory.harvestedNodes.includes(legacyMarker));
+  assert.ok(payload.save.inventory.harvestedNodes.includes(
+    legacyMarker + ":city-building-greenhouse-02:seedling"
+  ));
+  assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
+
+  const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seedling"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => new Date(at)
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
 });
 
 test("server rejects festival gifts outside the event window, at wrong stations and after claiming", async () => {
@@ -1591,12 +1640,20 @@ test("server rejects festival gifts outside the event window, at wrong stations 
 });
 
 
-test("server grants the four seasonal festival gifts using only the event's fixed window and resources", async () => {
+test("server grants all twelve seasonal festival gifts using only each station's fixed window and resources", async () => {
   const events = [
     { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seed-box", drops: { petal: 2, seed: 1 } },
-    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 1, seed: 1 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seedling", drops: { petal: 2 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "watering", drops: { leaf: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "star-chart", drops: { glass_bead: 1, seed: 1 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "orrery", drops: { thread: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 2 } },
     { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "counter", drops: { seed: 2, leaf: 2 } },
-    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } }
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-07", interactionId: "dough-table", drops: { petal: 2, thread: 1 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "shelf", drops: { wood: 2 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", drops: { thread: 2, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-forest-cabin-17", interactionId: "hearth", drops: { leaf: 1, seed: 1 } }
   ];
   for (const event of events) {
     const database = fakeDatabase([
@@ -1619,7 +1676,8 @@ test("server grants the four seasonal festival gifts using only the event's fixe
     assert.equal(response.status, 200, event.id);
     assert.deepEqual(payload.save.inventory.items, event.drops, event.id);
     assert.deepEqual(payload.save.inventory.harvestedNodes, [
-      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
+      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id + ":" +
+      event.buildingId + ":" + event.interactionId
     ]);
     assert.equal(payload.save.estate.coins, 2400);
   }
