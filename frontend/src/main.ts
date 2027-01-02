@@ -4468,14 +4468,31 @@ async function uploadLocalPlayerSaveToCloud(): Promise<void> {
   setPlayerSaveCloudControlsEnabled(true);
   try {
     const client = getPlayerSaveCloudClient();
-    const remote = await client.get();
-    if (remote.save !== null) {
-      // Never replace a cloud document that this client cannot parse.
-      parsePlayerSave(JSON.stringify(remote.save));
-      if (!window.confirm(getPlayerSaveCloudCopy().confirmUpload(remote.version))) return;
-    }
+    // Freeze the exact local snapshot the user chose to upload. If another
+    // device wins the version race, fetch the newer cloud version and require
+    // a fresh confirmation before replacing it; never silently retry an
+    // overwrite that was approved against an older version.
     const local = currentLocalPlayerSave();
-    const saved = await client.put(remote.version, local);
+    let saved: Awaited<ReturnType<typeof client.put>> | null = null;
+    for (let attempt = 0; attempt < 3 && !saved; attempt += 1) {
+      const remote = await client.get();
+      if (remote.save !== null) {
+        // Never replace a cloud document that this client cannot parse.
+        parsePlayerSave(JSON.stringify(remote.save));
+        if (!window.confirm(getPlayerSaveCloudCopy().confirmUpload(remote.version))) return;
+      }
+      try {
+        saved = await client.put(remote.version, local);
+      } catch (error) {
+        const code = error && typeof error === 'object' && 'code' in error
+          ? (error as { code?: string }).code
+          : undefined;
+        if (code !== 'VERSION_CONFLICT' || attempt === 2) throw error;
+        // Continue only after the next iteration has fetched the new version
+        // and shown its own explicit overwrite confirmation.
+      }
+    }
+    if (!saved) throw new Error('The cloud save changed repeatedly. Refresh and confirm the latest version before uploading again.');
     playerSaveCloudExists = true;
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().uploaded(saved.version));
   } catch (error) {
