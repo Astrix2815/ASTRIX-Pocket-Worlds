@@ -437,16 +437,17 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   paintRect(world, 0, 0, 2, 120, 'water');
   paintRect(world, 118, 0, 2, 120, 'water');
 
-  // Main avenues, district branches and garden promenades share one authored
-  // spline source with the continuous isometric road overlay. The map is still
-  // rasterized to the original one-cell-wide walkability paths.
-  for(const route of NEXUS_CITY_SAND_ROUTES)paintSplinePath(world,route,1,'sand');
+  // Seven primary avenues/spokes form the legible town circulation. The
+  // remaining authored connector splines are soft grass footpaths in the
+  // renderer; painting all fifteen as sand made the overview read as a grid.
+  for(const route of NEXUS_CITY_SAND_ROUTES.slice(0,7))paintSplinePath(world,route,1,'sand');
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
-  paintEllipse(world, 60, 60, 5.5, 4.6, 'stone');
+  paintEllipse(world, 60, 60, 3.8, 3.1, 'stone');
   // Compact market court leaves room for planted edges and clear storefront approaches.
   paintEllipse(world, 60, 20, 3.5, 2.0, 'stone');
-  paintEllipse(world, 100, 20, 5.2, 5.2, 'stone');
+  // The observatory keeps a small stone viewing pad inside a planted terrace.
+  paintEllipse(world, 100, 20, 3.2, 3.2, 'stone');
   paintEllipse(world, 20, 100, 4.8, 2.8, 'sand');
 
   // Riverside pond with a pale stone lip; its eastern edge stays clear of the
