@@ -1322,8 +1322,12 @@ function isValidNexusDailyActionTarget(activityId, targetId) {
   if (activityId === "greet-resident") return /^npc_[a-z0-9_-]{2,64}$/i.test(targetId);
   if (activityId === "visit-districts") return NEXUS_CITY_DISTRICT_IDS.has(targetId);
   if (activityId === "visit-homes") return targetId.startsWith("city-building-") ||
+    targetId.startsWith("meadow-townhouse-row-") || targetId.startsWith("riverside-inn-row-") ||
+    targetId.startsWith("forest-cabin-row-") ||
     /^estate-house-(cottage|townhouse|observatory|forest-cabin|garden-house)-lot-(northwest|northeast|southwest|southeast)$/.test(targetId);
-  if (activityId === "browse-shops") return targetId.startsWith("city-building-") || targetId.startsWith("secondary-building-");
+  if (activityId === "browse-shops") return targetId.startsWith("city-building-") ||
+    targetId.startsWith("market-shopfront-row-") || targetId.startsWith("market-workshop-row-") ||
+    targetId.startsWith("atrium-arcade-");
   if (activityId === "hidden-object-hunt") return targetId.length <= 128;
   return false;
 }
@@ -1344,7 +1348,7 @@ export function addNexusDailyActivityAction(
   }
   const definition = getNexusDailyActionDefinition(progressKind, activityId);
   if (!definition || typeof actionId !== "string" || !isStableWorldSystemId(actionId) ||
-      actionId.length > 128 ||
+      actionId.length > 80 ||
       (definition.distinctTargets
         ? !isValidNexusDailyActionTarget(activityId, targetId)
         : targetId !== undefined && targetId !== null)) {
@@ -1477,7 +1481,8 @@ function appendCityDailyKey(inventory, key) {
     return;
   }
   const protectedMarkers = inventory.harvestedNodes.filter((item) =>
-    item.startsWith("nexus-daily-action:") || item.startsWith("nexus-daily-reward:"));
+    item.startsWith("nexus-daily-action:") || item.startsWith("nexus-daily-reward:"))
+    .slice(-(MAX_PLAYER_SAVE_HARVESTS - 1));
   const ordinary = inventory.harvestedNodes.filter((item) =>
     !item.startsWith("nexus-daily-action:") && !item.startsWith("nexus-daily-reward:") && item !== key);
   const capacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - protectedMarkers.length - 1);
