@@ -158,6 +158,8 @@ interface CityOrder {
 
 export interface NexusCityFestivalService {
   id:NexusCityFestivalId;
+  /** One of the three authored activities in the season's festival contract. */
+  activityId:string;
   buildingId:string;
   interactionId:string;
   startHour:number;
@@ -165,11 +167,24 @@ export interface NexusCityFestivalService {
   drops:readonly ResourceDrop[];
 }
 
+/**
+ * Three playable stations per seasonal festival. Each station is an actual
+ * walkable interior interaction, not just a calendar description. Claims are
+ * separate and idempotent per activity station.
+ */
 export const NEXUS_CITY_FESTIVAL_SERVICES:readonly NexusCityFestivalService[]=Object.freeze([
-  {id:'bloomlight',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',startHour:10,endHour:18,drops:resourceDrops({itemId:'petal',amount:2},{itemId:'seed',amount:1})},
-  {id:'starfall',buildingId:'city-building-observatory-09',interactionId:'telescope',startHour:18,endHour:23,drops:resourceDrops({itemId:'glass_bead',amount:1},{itemId:'seed',amount:1})},
-  {id:'harvest',buildingId:'city-building-market-workshop-05',interactionId:'counter',startHour:10,endHour:18,drops:resourceDrops({itemId:'seed',amount:2},{itemId:'leaf',amount:2})},
-  {id:'snowglow',buildingId:'city-building-riverside-inn-13',interactionId:'hearth',startHour:17,endHour:22,drops:resourceDrops({itemId:'petal',amount:1},{itemId:'glass_bead',amount:1})}
+  {id:'bloomlight',activityId:'seed-swap',buildingId:'city-building-greenhouse-02',interactionId:'seed-box',startHour:10,endHour:18,drops:resourceDrops({itemId:'petal',amount:2},{itemId:'seed',amount:1})},
+  {id:'bloomlight',activityId:'flower-weaving',buildingId:'city-building-greenhouse-02',interactionId:'seedling',startHour:10,endHour:18,drops:resourceDrops({itemId:'petal',amount:2})},
+  {id:'bloomlight',activityId:'pollinator-trail',buildingId:'city-building-greenhouse-02',interactionId:'watering',startHour:10,endHour:18,drops:resourceDrops({itemId:'leaf',amount:2})},
+  {id:'starfall',activityId:'constellation-sketch',buildingId:'city-building-observatory-09',interactionId:'star-chart',startHour:18,endHour:23,drops:resourceDrops({itemId:'glass_bead',amount:1},{itemId:'seed',amount:1})},
+  {id:'starfall',activityId:'wish-lantern',buildingId:'city-building-observatory-09',interactionId:'orrery',startHour:18,endHour:23,drops:resourceDrops({itemId:'thread',amount:2})},
+  {id:'starfall',activityId:'meteor-watch',buildingId:'city-building-observatory-09',interactionId:'telescope',startHour:18,endHour:23,drops:resourceDrops({itemId:'glass_bead',amount:2})},
+  {id:'harvest',activityId:'market-tasting',buildingId:'city-building-market-workshop-05',interactionId:'counter',startHour:10,endHour:18,drops:resourceDrops({itemId:'seed',amount:2},{itemId:'leaf',amount:2})},
+  {id:'harvest',activityId:'recipe-exchange',buildingId:'city-building-market-workshop-07',interactionId:'dough-table',startHour:10,endHour:18,drops:resourceDrops({itemId:'petal',amount:2},{itemId:'thread',amount:1})},
+  {id:'harvest',activityId:'pumpkin-weigh-in',buildingId:'city-building-market-workshop-05',interactionId:'shelf',startHour:10,endHour:18,drops:resourceDrops({itemId:'wood',amount:2})},
+  {id:'snowglow',activityId:'lantern-craft',buildingId:'city-building-artisan-guild-08',interactionId:'craft-table',startHour:17,endHour:22,drops:resourceDrops({itemId:'thread',amount:2},{itemId:'glass_bead',amount:1})},
+  {id:'snowglow',activityId:'warm-drink-share',buildingId:'city-building-riverside-inn-13',interactionId:'hearth',startHour:17,endHour:22,drops:resourceDrops({itemId:'petal',amount:1},{itemId:'glass_bead',amount:1})},
+  {id:'snowglow',activityId:'snow-sculpture',buildingId:'city-building-forest-cabin-17',interactionId:'hearth',startHour:17,endHour:22,drops:resourceDrops({itemId:'leaf',amount:1},{itemId:'seed',amount:1})}
 ]);
 
 export const NEXUS_CITY_ORDERS:readonly CityOrder[]=Object.freeze([
@@ -260,8 +275,8 @@ function dailyOrderKey(orderId:string,date:Date):string{
   return 'nexus-city:order:'+getNexusCityDayKey(date)+':'+orderId;
 }
 
-function festivalDailyKey(festivalId:NexusCityFestivalId,date:Date):string{
-  return 'nexus-city:festival:'+getNexusCityDayKey(date)+':'+festivalId;
+function festivalDailyKey(festivalId:NexusCityFestivalId,buildingId:string,interactionId:string,date:Date):string{
+  return 'nexus-city:festival:'+getNexusCityDayKey(date)+':'+festivalId+':'+buildingId+':'+interactionId;
 }
 
 function activeFestivalForStation(buildingId:string,interactionId:string,now:Date):{
@@ -437,7 +452,7 @@ export function getNexusCityEconomyOffers(
 
   const activeFestival=activeFestivalForStation(buildingId,interactionId,now);
   if(activeFestival){
-    const key=festivalDailyKey(activeFestival.festivalId,now);
+    const key=festivalDailyKey(activeFestival.festivalId,buildingId,interactionId,now);
     const already=inventory.harvestedNodes.includes(key);
     const summary=activeFestival.drops.map(drop=>
       getInventoryItemCopy(drop.itemId,language).name+' ×'+drop.amount
@@ -609,7 +624,7 @@ export function applyNexusCityEconomyAction(
     if(!activeFestival||activeFestival.festivalId!==action.festivalId){
       return fail(estate,inventory,'CITY_FESTIVAL_CLOSED','This festival activity is not open right now.');
     }
-    const key=festivalDailyKey(action.festivalId,now);
+    const key=festivalDailyKey(action.festivalId,action.buildingId,action.interactionId,now);
     if(inventory.harvestedNodes.includes(key)){
       return fail(estate,inventory,'CITY_FESTIVAL_ALREADY_CLAIMED','Today’s festival gift has already been claimed.');
     }
