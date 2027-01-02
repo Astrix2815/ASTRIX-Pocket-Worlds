@@ -3273,8 +3273,9 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityNpcQualityDistricts = String(quality.districtCount);
       document.documentElement.dataset.nexusCityNpcQualitySchedules = String(quality.residentsWithScheduleCoverage) + '/80';
       document.documentElement.dataset.nexusCityNpcQualityBirthdays = String(quality.residentsWithBirthdays) + '/80';
-      document.documentElement.dataset.nexusCityNpcQualitySourceRigs = String(quality.reviewedSourceRigs);
-      document.documentElement.dataset.nexusCityNpcQualityNativeFallbacks = String(quality.nativeIdentityFallbacks);
+      document.documentElement.dataset.nexusCityNpcQualitySourceArt = String(quality.sourceArtResidents);
+      document.documentElement.dataset.nexusCityNpcQualityNativeIdentityRedraws = String(quality.nativeIdentityRedraws);
+      document.documentElement.dataset.nexusCityNpcQualityNativeProceduralFallbacks = String(quality.nativeProceduralFallbacks);
       document.documentElement.dataset.nexusCityNpcQualityBlockedArt = String(quality.blockedArtIdentities);
     }
     document.documentElement.dataset.nexusIndoorResidentCount=String(this.npcIndoorResidents.size);

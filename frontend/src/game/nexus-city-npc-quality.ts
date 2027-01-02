@@ -6,14 +6,20 @@ import {
   NEXUS_CITY_DISTRICTS,
   NEXUS_CITY_RESIDENT_IDS
 } from './nexus-city-life';
+import { getNpcCharacterArtSheet, NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, NPC_CHARACTER_ART_MAPPING_REVIEW_IDS } from './npc-character-art';
 import {
-  getNpcCharacterArtSheet,
-  NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS,
-  NPC_CHARACTER_ART_MAPPING_REVIEW_IDS
-} from './npc-character-art';
-import { NEXUS_NATIVE_IDENTITY_REDRAW_IDS } from './fine-voxel-character';
+  NEXUS_NATIVE_IDENTITY_REDRAW_IDS,
+  NEXUS_PLAYABLE_SOURCE_ART_IDS,
+  NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,
+  NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,
+  NEXUS_RUNTIME_MAPPED_SOURCE_IDS
+} from './fine-voxel-character';
 
-export type NexusNpcArtReadiness = 'runtime-source-rig' | 'native-identity-fallback' | 'blocked-no-fallback';
+export type NexusNpcArtReadiness =
+  | 'playable-source-rig'
+  | 'native-identity-redraw'
+  | 'native-procedural-fallback'
+  | 'blocked-no-fallback';
 
 export interface NexusNpcQualityEntry {
   id: string;
@@ -32,26 +38,31 @@ export interface NexusNpcQualityReport {
   uniqueHomes: number;
   residentsWithBirthdays: number;
   residentsWithScheduleCoverage: number;
-  runtimeSourceRigs: number;
-  nativeIdentityFallbacks: number;
+  sourceArtResidents: number;
+  nativeIdentityRedraws: number;
+  nativeProceduralFallbacks: number;
+  unavailablePlayableSourceArt: number;
   blockedArtIdentities: number;
   entries: readonly NexusNpcQualityEntry[];
 }
 
-const ART_FRAME_FLAGS = new Set(NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS);
-const ART_MAPPING_FLAGS = new Set(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS);
-const NATIVE_FALLBACKS = new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
+const PLAYABLE_SOURCE_ART = new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS);
+const NATIVE_IDENTITY_REDRAWS = new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
+const PROVISIONAL_SOURCE_MAPPINGS = new Set(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS);
+const OWNER_REVIEW_REQUIRED = new Set(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS);
+const RUNTIME_MAPPED_SOURCE_ART = new Set(NEXUS_RUNTIME_MAPPED_SOURCE_IDS);
+const FRAME_COMPLETENESS_PENDING = new Set(NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS);
+const IDENTITY_MAPPING_PENDING = new Set(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS);
 
 /**
- * Deterministic readiness report for all 80 residents. Source-rig runtime availability is kept
- * separate from the native identity renderer: a fallback keeps a resident
- * visible, but does not sign off the original source sheet or missing frames.
+ * Reports the representation actually selected by Nexus PlayScene. A prebuilt
+ * file existing in the repository is not counted as live source art unless the
+ * city renderer explicitly allows that identity into NEXUS_PLAYABLE_SOURCE_ART_IDS.
  */
 export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
   const positions = new Map(getNexusCityResidentPositions().map((resident) => [resident.id, resident]));
-  // Sample every weekday in all four seasons at the same local dayparts.
-  // Dates 2–8 avoid the four fixed town festivals so ordinary schedules remain
-  // observable; UTC values are offset from the town's canonical UTC+7 clock.
+  // Cover every weekday in four seasons and eight shared local dayparts.
+  // Dates 2–8 avoid the four fixed annual festivals, so ordinary routines are sampled.
   const sampleTimes = [3, 6, 9, 12].flatMap((month) =>
     Array.from({ length: 7 }, (_, dayIndex) => dayIndex + 2).flatMap((day) =>
       [6, 8, 10, 12, 15, 18, 20, 22].map((hour) =>
@@ -63,16 +74,22 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
   const entries = NEXUS_CITY_RESIDENT_IDS.map((id): NexusNpcQualityEntry => {
     const position = positions.get(id);
     const birthday = getNexusNpcBirthday(id);
-    const source = getNpcCharacterArtSheet(id);
+    const sourceArtReady = PLAYABLE_SOURCE_ART.has(id) && Boolean(getNpcCharacterArtSheet(id));
+    const nativeIdentityReady = !sourceArtReady && NATIVE_IDENTITY_REDRAWS.has(id);
+    const artReadiness: NexusNpcArtReadiness = sourceArtReady
+      ? 'playable-source-rig'
+      : nativeIdentityReady
+        ? 'native-identity-redraw'
+        : !PLAYABLE_SOURCE_ART.has(id)
+          ? 'native-procedural-fallback'
+          : 'blocked-no-fallback';
     const reviewFlags = [
-      ...(ART_FRAME_FLAGS.has(id) ? ['source-frame-completeness'] : []),
-      ...(ART_MAPPING_FLAGS.has(id) ? ['source-identity-mapping'] : [])
+      ...(FRAME_COMPLETENESS_PENDING.has(id) ? ['source-frame-completeness'] : []),
+      ...(IDENTITY_MAPPING_PENDING.has(id) ? ['source-identity-mapping'] : []),
+      ...(OWNER_REVIEW_REQUIRED.has(id) ? ['owner-visual-review'] : []),
+      ...(PROVISIONAL_SOURCE_MAPPINGS.has(id) ? ['provisional-source-pairing'] : []),
+      ...(RUNTIME_MAPPED_SOURCE_ART.has(id) ? ['runtime-source-owner-signoff'] : [])
     ];
-    const artReadiness: NexusNpcArtReadiness = source
-      ? 'runtime-source-rig'
-      : NATIVE_FALLBACKS.has(id)
-        ? 'native-identity-fallback'
-        : 'blocked-no-fallback';
     const schedulePhases = [...new Set(sampleTimes.flatMap((date) => {
       const routine = getNexusNpcRoutine(id, date);
       return routine ? [routine.phase] : [];
@@ -97,8 +114,10 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
     uniqueHomes: new Set(entries.map((entry) => entry.home.x + ':' + entry.home.y)).size,
     residentsWithBirthdays: entries.filter((entry) => entry.birthday.month >= 1 && entry.birthday.month <= 12 && entry.birthday.day >= 1 && entry.birthday.day <= 31).length,
     residentsWithScheduleCoverage: entries.filter((entry) => entry.schedulePhases.length >= 4).length,
-    runtimeSourceRigs: entries.filter((entry) => entry.artReadiness === 'runtime-source-rig').length,
-    nativeIdentityFallbacks: entries.filter((entry) => entry.artReadiness === 'native-identity-fallback').length,
+    sourceArtResidents: entries.filter((entry) => entry.artReadiness === 'playable-source-rig').length,
+    nativeIdentityRedraws: entries.filter((entry) => entry.artReadiness === 'native-identity-redraw').length,
+    nativeProceduralFallbacks: entries.filter((entry) => entry.artReadiness === 'native-procedural-fallback').length,
+    unavailablePlayableSourceArt: entries.filter((entry) => PLAYABLE_SOURCE_ART.has(entry.id) && !getNpcCharacterArtSheet(entry.id)).length,
     blockedArtIdentities: entries.filter((entry) => entry.artReadiness === 'blocked-no-fallback').length,
     entries
   };
