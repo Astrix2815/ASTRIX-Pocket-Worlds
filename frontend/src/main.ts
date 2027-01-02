@@ -1264,14 +1264,14 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
     if (currentFriendId && getFriendProfile(currentFriendId)) {
       const previousChatBond = getNpcChatMemory(npcChatSave, currentFriendId).rapport;
       const nextMemory = getNpcChatMemory(next, currentFriendId);
-      const previousBond = Math.max(
-        previousChatBond,
-        friendAdventureState.friendship[currentFriendId] ?? 0
-      );
+      const confirmedBond = Math.min(20, friendAdventureState.friendship[currentFriendId] ?? 0);
+      const previousBond = isOnlineAccountConfigured()
+        ? confirmedBond
+        : Math.max(previousChatBond, confirmedBond);
       // Free-form chat and local AI remain private to this browser. Online
-      // rapport is changed only by the authenticated gift/reply/hangout action.
+      // rapport is projected from Friend Adventure's last server-confirmed bond.
       const unifiedBond = isOnlineAccountConfigured()
-        ? previousBond
+        ? confirmedBond
         : Math.min(20, previousBond + Math.max(0, nextMemory.rapport - previousChatBond));
       nextChat = withNpcChatMemory(next, currentFriendId, { ...nextMemory, rapport: unifiedBond });
       if (!isOnlineAccountConfigured()) {
@@ -1993,6 +1993,18 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
 function reconcileResidentBond(friendId: string): void {
   if (!getFriendProfile(friendId)) return;
   const memory = getNpcChatMemory(npcChatSave, friendId);
+  if (isOnlineAccountConfigured()) {
+    const confirmedBond = Math.min(20, friendAdventureState.friendship[friendId] ?? 0);
+    if (memory.rapport === confirmedBond) return;
+    const nextChat = withNpcChatMemory(npcChatSave, friendId, { ...memory, rapport: confirmedBond });
+    try {
+      updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      npcChatSave = nextChat;
+    } catch {
+      if (playStatus) playStatus.textContent = 'The resident memory could not be updated on this device.';
+    }
+    return;
+  }
   const unifiedBond = Math.max(memory.rapport, friendAdventureState.friendship[friendId] ?? 0);
   const friendship = syncFriendshipBond(friendAdventureState, friendId, unifiedBond);
   if (!friendship.changed && memory.rapport === unifiedBond) return;
