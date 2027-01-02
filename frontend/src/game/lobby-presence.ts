@@ -20,8 +20,10 @@ export interface LobbyCoopStation {
   x: number;
   y: number;
   radius: number;
-  actionType: 'move' | 'emote';
+  actionType: 'move' | 'emote' | 'object';
   emote?: LobbyEmote;
+  objectId?: string;
+  objectType?: string;
 }
 export interface LobbyCoopObjective {
   id: string;
@@ -65,7 +67,7 @@ export interface LobbyCoopSession {
 
 export function getLobbyCoopObjectiveIdsForAction(
   session: LobbyCoopSession | null,
-  action: { type: 'move' } | { type: 'emote'; emote: LobbyEmote },
+  action: { type: 'move' } | { type: 'emote'; emote: LobbyEmote } | { type: 'object'; objectId: string },
   position: { x: number; y: number }
 ): string[] {
   if (!session || session.state !== 'active' || !session.selfJoined || !session.selfReady ||
@@ -76,6 +78,7 @@ export function getLobbyCoopObjectiveIdsForAction(
       if (objective.complete || objective.selfContributed || !station ||
           station.actionType !== action.type) return false;
       if (action.type === 'emote' && action.emote !== station.emote) return false;
+      if (action.type === 'object' && action.objectId !== station.objectId) return false;
       return Math.abs(position.x - station.x) + Math.abs(position.y - station.y) <= station.radius;
     })
     .map((objective) => objective.id);
@@ -124,14 +127,21 @@ function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
       if (!Number.isInteger(rawStation.x) || (rawStation.x as number) < 0 || (rawStation.x as number) >= CENTRAL_LOBBY_WIDTH ||
           !Number.isInteger(rawStation.y) || (rawStation.y as number) < 0 || (rawStation.y as number) >= CENTRAL_LOBBY_HEIGHT ||
           !Number.isInteger(rawStation.radius) || (rawStation.radius as number) < 0 || (rawStation.radius as number) > 3 ||
-          (rawStation.actionType !== 'move' && rawStation.actionType !== 'emote') ||
-          (rawStation.actionType === 'emote' && !['wave', 'heart', 'dance', 'cheer'].includes(String(rawStation.emote)))) return null;
+          (rawStation.actionType !== 'move' && rawStation.actionType !== 'emote' && rawStation.actionType !== 'object') ||
+          (rawStation.actionType === 'emote' && !['wave', 'heart', 'dance', 'cheer'].includes(String(rawStation.emote))) ||
+          (rawStation.actionType === 'object' &&
+            (typeof rawStation.objectId !== 'string' || !/^[a-z0-9-]{3,64}$/.test(rawStation.objectId) ||
+             typeof rawStation.objectType !== 'string' || !/^[a-z][a-z0-9-]{1,32}$/.test(rawStation.objectType)))) return null;
       station = {
         x: rawStation.x as number,
         y: rawStation.y as number,
         radius: rawStation.radius as number,
-        actionType: rawStation.actionType as 'move' | 'emote',
-        ...(rawStation.actionType === 'emote' ? { emote: rawStation.emote as LobbyEmote } : {})
+        actionType: rawStation.actionType as 'move' | 'emote' | 'object',
+        ...(rawStation.actionType === 'emote' ? { emote: rawStation.emote as LobbyEmote } : {}),
+        ...(rawStation.actionType === 'object' ? {
+          objectId: rawStation.objectId as string,
+          objectType: rawStation.objectType as string
+        } : {})
       };
     }
     objectives.push({
@@ -800,6 +810,23 @@ export class LobbyPresenceClient {
     if (!this.isConnected || !this.activeCoopSession?.selfJoined ||
         !/^[a-z0-9-]{3,48}$/.test(objectiveId)) return;
     this.send({ type: 'coop-objective', sessionId: this.activeCoopSession.sessionId, objectiveId });
+  }
+
+  /** Send a real world-object interaction; the server rechecks its allowlisted ID and position. */
+  interactWithCoopObject(objectId: string): void {
+    const session = this.activeCoopSession;
+    if (!this.isConnected || !session?.selfJoined || !/^[a-z0-9-]{3,64}$/.test(objectId)) return;
+    if (this.pendingPosition) this.flushPendingMove();
+    const position = this.lastPosition;
+    if (!position) return;
+    const objectiveIds = getLobbyCoopObjectiveIdsForAction(
+      session, { type: 'object', objectId }, position
+    );
+    if (!objectiveIds.length) return;
+    this.send({ type: 'coop-interact', objectId });
+    for (const objectiveId of objectiveIds) {
+      this.send({ type: 'coop-objective', sessionId: session.sessionId, objectiveId });
+    }
   }
 
   leaveCoopSession(): void {
