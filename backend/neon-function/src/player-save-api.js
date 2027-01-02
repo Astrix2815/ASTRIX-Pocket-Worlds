@@ -1452,6 +1452,14 @@ export function addNexusDailyActivityAction(
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before recording daily activities." };
   }
   const definition = getNexusDailyActionDefinition(progressKind, activityId);
+  // Discovery progress is awarded only by the server-owned city-gather transaction below.
+  // A browser event or direct daily-activity API call cannot mint this protected marker.
+  if (progressKind === "world-life" && activityId === "hidden-object-hunt") {
+    return {
+      ok: false, status: 403, code: "SERVER_VERIFIED_ACTION_REQUIRED",
+      message: "Collect from a valid town gathering spot to record a discovery."
+    };
+  }
   if (!definition || typeof actionId !== "string" || !isStableWorldSystemId(actionId) ||
       actionId.length > 80 ||
       (definition.distinctTargets
@@ -1773,6 +1781,22 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+
+    // This is the only online source for World Life discoveries: a validated,
+    // unique gather transaction with server-priced drops and inventory capacity.
+    // The protected marker shares the existing Player Save v8 daily ledger.
+    const discoveryTownDate = cityDayKey(townNow);
+    const discoveryTarget = buildingId + ":" + interactionId;
+    const discoveryPrefix = "nexus-daily-action:" + discoveryTownDate + ":world-life:hidden-object-hunt:";
+    const discoveryCount = next.inventory.harvestedNodes.filter((item) =>
+      item.startsWith(discoveryPrefix)
+    ).length;
+    const discoveryGoal = WORLD_LIFE_MISSION_DEFINITIONS.get("daily-discoveries")?.goal ?? 3;
+    if (discoveryCount < discoveryGoal) {
+      appendNexusDailyLedgerMarker(
+        next.inventory, discoveryPrefix + discoveryTarget, now
+      );
+    }
   } else if (action.action === "city-buy-stock") {
     if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "counter" ||
         typeof action.materialId !== "string" ||
