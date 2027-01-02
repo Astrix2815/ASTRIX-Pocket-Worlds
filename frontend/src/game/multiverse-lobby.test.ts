@@ -352,7 +352,7 @@ describe('Nexus City world template', () => {
     expect(isAvatarCellWalkable(world,{x:95,y:32})).toBe(true);
     expect(world.tiles[43]?.[37]).toBe('grass');
     expect(isAvatarCellWalkable(world,{x:37,y:43})).toBe(true);
-    expect(world.tiles[104]?.[25]).toBe('sand'); // Riverside access street
+    expect(world.tiles[104]?.[25]).toBe('stone'); // Riverside hardstand
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
