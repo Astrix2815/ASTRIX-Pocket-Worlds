@@ -26,7 +26,7 @@ test('shows the Nexus City daily activity board on desktop and mobile', async ({
   await expect(page.locator('#play-daily-board-title')).toHaveText('Today in Nexus City');
   await expect(page.locator('#play-daily-board-date')).toHaveText('2026-12-28');
   await expect(cards).toHaveCount(3);
-  await expect(page.locator('#play-daily-board-note')).toContainText('manual cloud sync');
+  await expect(page.locator('#play-daily-board-note')).toContainText('signed-in accounts sync completed rotating missions');
 
   await page.screenshot({
     path: testInfo.outputPath('nexus-city-daily-board-en.png'),
@@ -36,7 +36,7 @@ test('shows the Nexus City daily activity board on desktop and mobile', async ({
   await page.locator('#app-language-select').selectOption('vi');
   await expect(toggle).toContainText('Hoạt động hôm nay');
   await expect(page.locator('#play-daily-board-title')).toHaveText('Hôm nay ở Nexus City');
-  await expect(page.locator('#play-daily-board-note')).toContainText('đồng bộ cloud thủ công');
+  await expect(page.locator('#play-daily-board-note')).toContainText('tài khoản đã đăng nhập sẽ đồng bộ nhiệm vụ hoàn thành');
 
   await page.screenshot({
     path: testInfo.outputPath('nexus-city-daily-board-vi.png'),
