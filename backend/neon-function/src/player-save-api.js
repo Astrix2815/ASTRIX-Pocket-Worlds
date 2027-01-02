@@ -1256,7 +1256,7 @@ function addCityInventoryItem(items, itemId, amount) {
   return true;
 }
 
-function addNexusDailyRewardClaim(document, progressKind, missionId, now = new Date()) {
+export function addNexusDailyRewardClaim(document, progressKind, missionId, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before claiming daily rewards." };
