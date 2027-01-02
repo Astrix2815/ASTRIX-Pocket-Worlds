@@ -38,7 +38,8 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   await expect(cloudLibrary).toBeVisible();
   const cloudBackup=photo.getByRole('button',{name:'Back up photo privately'});
   await expect(cloudBackup).toBeVisible();
-  await expect(cloudBackup).toHaveAttribute('title',/private cloud image library/);
+  await expect(cloudBackup).toBeDisabled();
+  await expect(cloudBackup).toHaveAttribute('title',/configure private cloud image storage/);
   await photo.locator('.creator-photo-caption').fill('Edited market memory');
   await photo.locator('.creator-photo-audience').selectOption('public');
   await photo.getByRole('button', { name: 'Save changes' }).click();
