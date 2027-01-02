@@ -236,13 +236,11 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
     expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(11);
     expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(11);
-    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(5);
+    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(3);
     const expectedFaces:Record<string,Partial<Record<NpcCharacterEmotion,number>>> = {
       npc_mira:{happy:6,excited:7},
       npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
       npc_mochi:{happy:6,excited:7},
-      npc_biscuit:{sleepy:6,happy:7,sad:10},
-      npc_pebble:{neutral:6,surprised:8}
     };
     for(const [id,frames] of Object.entries(expectedFaces)){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
@@ -255,13 +253,13 @@ describe('NPC character-sheet runtime art', () => {
       }
     }
     // No frame is treated as an authored expression merely because the
-    // generated 26-frame atlas contains pixels there. Only nine identities have
+    // generated 26-frame atlas contains pixels there. Only three identities have
     // explicitly reviewed face/mood mappings; all other residents use native
     // pixel-rendered facial expressions or an emotion bubble.
     const unreviewed=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
       !Object.hasOwn(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES,sheet.id)
     );
-    expect(unreviewed).toHaveLength(75);
+    expect(unreviewed).toHaveLength(77);
     for(const sheet of unreviewed){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
         expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,emotion)).toBeUndefined();
