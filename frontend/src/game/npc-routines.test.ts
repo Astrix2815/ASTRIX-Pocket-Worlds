@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { createWorld } from '../core/world';
-import { createNpcNavigationGrid, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
+import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination, NPC_PLAYER_COMFORT_DISTANCE, NPC_WANDER_RADIUS } from './npc-routines';
 
 function createNpcWorld() {
   const world = createWorld({ id: 'npc-routine-test', width: 12, height: 12 });
@@ -18,6 +18,12 @@ function createNpcWorld() {
 }
 
 describe('NPC resident routines', () => {
+  it('resolves generic NPC instances by their stable character ID before using the legacy Mira fallback', () => {
+    expect(getNpcCharacterId({ id: 'npc_fern', type: 'npc' })).toBe('npc_fern');
+    expect(getNpcCharacterId({ id: 'legacy-resident-instance', type: 'npc' })).toBe('npc_mira');
+    expect(getNpcCharacterId({ id: 'fern-instance', type: 'npc_fern' })).toBe('npc_fern');
+  });
+
   it('distributes ambient work and conversation animation frames across four stable phases', () => {
     const residentIds = Array.from({ length: 80 }, (_, index) => 'npc_resident_' + index);
     const frames = residentIds.map((id) => getNpcVisualAnimationFrame(id, 0, 'work_craft'));
