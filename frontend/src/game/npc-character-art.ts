@@ -86,12 +86,8 @@ export const NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES: Readonly<Partial<Record<str
   npc_mira:{happy:6,excited:7},
   npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
   npc_mochi:{happy:6,excited:7},
-  npc_fern:{happy:7},
-  npc_bram:{neutral:6},
   npc_biscuit:{sleepy:6,happy:7,sad:10},
   npc_pebble:{neutral:6,surprised:8},
-  npc_berry:{happy:6,excited:9},
-  npc_clover:{neutral:6}
 });
 
 export type NpcCharacterAction =
