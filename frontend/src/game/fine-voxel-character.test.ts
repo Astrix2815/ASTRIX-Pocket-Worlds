@@ -74,24 +74,24 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('retires every legacy supplemental NPC board from runtime and keeps only exact or individually reviewed source rigs',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
-    expect(new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS).size).toBe(24);
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([
-      ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-      ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
-    ]);
-    for(const id of NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS){
-      expect(NEXUS_PLAYABLE_SOURCE_ART_IDS,id+' legacy supplemental sheet must not render in the city').not.toContain(id);
-      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must use the native identity redraw instead').toContain(id);
-    }
-    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
-      expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,id+' must not be under art review').not.toContain(id);
-      if(NEXUS_RUNTIME_MAPPED_SOURCE_IDS.includes(id))expect(NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS,id+' must pass visual source review').toContain(id);
-      expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,id+' must not use a provisional mapping').not.toContain(id);
+  it('keeps every NPC image source reference-only and disables all imported city rigs',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([]);
+    for(const id of NEXUS_NATIVE_IDENTITY_REDRAW_IDS){
       expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in the canonical roster').toBe(true);
-      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must retain a native fallback').toContain(id);
     }
+    for(const id of NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS){
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must be repainted by the native code renderer').toContain(id);
+    }
+    for(const id of NEXUS_VERIFIED_REFERENCE_SOURCE_IDS){
+      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' source remains design reference only').toBe(true);
+    }
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_aster');
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_orbit');
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_postmark');
+    expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS).toEqual(
+      expect.arrayContaining(['npc_bram','npc_puddle','npc_wisp','npc_berry','npc_sprout'])
+    );
+    expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).toHaveLength(40);
   });
 
   it('keeps fifty-one native residents on the identity redraw path',()=>{
