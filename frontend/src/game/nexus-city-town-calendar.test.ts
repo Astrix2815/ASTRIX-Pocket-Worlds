@@ -19,6 +19,7 @@ describe('Nexus City upcoming town calendar', () => {
       type: 'festival',
       title: 'Bloomlight Gathering',
       district: 'Meadow Homes',
+      districtId: 'meadow-homes',
       timeLabel: '10:00–18:00'
     }));
   });
@@ -33,6 +34,7 @@ describe('Nexus City upcoming town calendar', () => {
       type: 'birthday',
       title: 'Birthday · Mira',
       district: expect.any(String),
+      districtId: 'central-atrium',
       timeLabel: 'All day'
     }));
   });
@@ -51,6 +53,7 @@ describe('Nexus City upcoming town calendar', () => {
       typeLabel: 'Hoạt động',
       title: 'Dạo Chợ Phố',
       district: 'Phố Chợ',
+      districtId: 'market-street',
       timeLabel: '09:00–18:00'
     });
     expect(market?.activityIds).toContain('browse-shops');
