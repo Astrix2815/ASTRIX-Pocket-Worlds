@@ -1262,6 +1262,9 @@ export function addNexusDailyRewardClaim(document, progressKind, missionId, now 
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before claiming daily rewards." };
   }
   const next = JSON.parse(validated.serialized);
+  // Normalize legacy Player Save v8 world-systems before resolving either
+  // canonical progress ledger.
+  next.worldSystems = upgradeNexusWorldSystemsForSkills(next.worldSystems);
   const clock = migrateWorldClockForServer(next.worldClock);
   if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
       clock.paused || clock.serverSyncAt === null) {
@@ -1278,20 +1281,22 @@ export function addNexusDailyRewardClaim(document, progressKind, missionId, now 
     return { ok: false, status: 400, code: "INVALID_DAILY_REWARD_CLAIM", message: "This daily reward is not available." };
   }
 
-  const activityId = progressKind === "daily-board"
+  const rewardKey = progressKind === "daily-board"
     ? missionId.slice(("daily-" + townDate + "-").length)
     : missionId;
+  const expectedActivityId = progressKind === "daily-board" ? rewardKey : null;
   const progress = progressKind === "daily-board"
     ? next.worldSystems.activityProgress
     : next.worldSystems.worldLifeProgress;
   const mission = progress && progress.townDate === townDate
-    ? progress.missions.find((item) => item.id === missionId && item.activityId === activityId)
+    ? progress.missions.find((item) => item.id === missionId &&
+        (expectedActivityId === null || item.activityId === expectedActivityId))
     : undefined;
   if (!mission || !mission.completed || mission.progress !== mission.goal || mission.goal < 1) {
     return { ok: false, status: 409, code: "DAILY_MISSION_NOT_COMPLETED", message: "Complete this activity in the current town day before claiming its reward." };
   }
 
-  const marker = "nexus-daily-reward:" + townDate + ":" + progressKind + ":" + activityId;
+  const marker = "nexus-daily-reward:" + townDate + ":" + progressKind + ":" + rewardKey;
   const previousClaims = next.inventory.harvestedNodes.filter((item) =>
     item.startsWith("nexus-daily-reward:" + townDate + ":" + progressKind + ":"));
   if (next.inventory.harvestedNodes.includes(marker)) {
@@ -1302,7 +1307,7 @@ export function addNexusDailyRewardClaim(document, progressKind, missionId, now 
     return { ok: false, status: 409, code: "DAILY_REWARD_LIMIT_REACHED", message: "You have claimed the available rewards for this daily activity set." };
   }
 
-  const reward = rewards[activityId];
+  const reward = rewards[rewardKey];
   const items = { ...next.inventory.items };
   if (!addCityInventoryItem(items, reward.itemId, reward.amount)) {
     return { ok: false, status: 409, code: "INVENTORY_FULL", message: "Make room in your Pocket Inventory before claiming this reward." };
