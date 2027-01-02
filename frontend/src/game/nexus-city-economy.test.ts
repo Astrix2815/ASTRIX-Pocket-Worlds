@@ -166,6 +166,21 @@ describe('Nexus City daily interior economy',()=>{
       new Date('2026-12-20T10:00:00.000Z')
     );
     expect(snowglow.some(item=>item.action.action==='city-festival'&&item.action.festivalId==='snowglow')).toBe(true);
+
+    const dates={
+      bloomlight:new Date('2026-03-20T03:00:00.000Z'),
+      starfall:new Date('2026-06-21T11:00:00.000Z'),
+      harvest:new Date('2026-09-22T03:00:00.000Z'),
+      snowglow:new Date('2026-12-20T10:00:00.000Z')
+    } as const;
+    for(const service of NEXUS_CITY_FESTIVAL_SERVICES){
+      const offers=getNexusCityEconomyOffers(
+        service.buildingId,service.interactionId,createDefaultInventory(),2400,'en',
+        dates[service.id]
+      );
+      expect(offers.some(item=>item.action.action==='city-festival'&&
+        item.action.festivalId===service.id),service.activityId).toBe(true);
+    }
   });
 
   it('ships three distinct playable stations per festival and validates every station against an interior interaction',()=>{
