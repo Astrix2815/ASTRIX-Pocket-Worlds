@@ -1806,7 +1806,7 @@ export class PlayScene extends Phaser.Scene {
         friendship=syncFriendshipBond(friendship,participant.friendId,participant.rapport).state;
       }
       updatePlayerSave(window.localStorage,{npcChat:group.save,friendAdventure:friendship});
-      const groupEventId='npc-group:'+group.townDate+':'+group.kind+':'+friendIds.slice().sort().join(',');
+      const groupEventId='npc-group:'+group.townDate+':'+group.kind+':'+friendIds.slice().sort().join('-');
       for(let index=0;index<group.participants.length;index+=1){
         const participant=group.participants[index]!;
         const member=groupMembers[index];
@@ -1818,15 +1818,15 @@ export class PlayScene extends Phaser.Scene {
           this.showNpcLifeBubble(member.id,selected.icon,selected.duration);
           this.time.delayedCall(450*(index+1),()=>{
             if(this.isShuttingDown||!this.npcActorContainers.has(member.id))return;
-            this.showNpcLifeBubble(member.id,participant.response.replace(/^.*?:\\s*/,''),2_500);
+            this.showNpcLifeBubble(member.id,participant.response.slice(participant.response.indexOf(':')+1).trim(),2_500);
           });
         }
-        const activityIds=selected.groupHangout==='picnic'?['share-hangout','picnic','group-hangout']
-          :selected.groupHangout==='stargazing'?['share-hangout','stargazing','group-hangout']
-            :selected.groupHangout==='stroll'?['share-hangout','stroll','group-hangout']
-              :selected.groupHangout==='tea-date'?['share-hangout','tea-date','group-hangout']
-                :selected.groupHangout==='dance'?['share-hangout','dance','group-hangout']
-                  :['share-hangout','photo','group-hangout'];
+        const activityIds=selected.groupHangout==='picnic'?['share-hangout','picnic']
+          :selected.groupHangout==='stargazing'?['share-hangout','stargazing']
+            :selected.groupHangout==='stroll'?['share-hangout','stroll']
+              :selected.groupHangout==='tea-date'?['share-hangout','tea-date']
+                :selected.groupHangout==='dance'?['share-hangout','dance']
+                  :['share-hangout','photo'];
         this.recordDailyActivityAction(activityIds,participant.friendId,groupEventId);
       }
       message=group.summary+' ('+group.participants.length+' residents)';
