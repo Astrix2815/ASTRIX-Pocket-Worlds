@@ -84,7 +84,7 @@ import {
   type EstateActionResult,
 } from './estate';
 import { getPlayerSafetyClient, getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
-import type { PlayerEstateCloudAction } from './player-save-cloud';
+import { retryPlayerSaveVersionConflicts, type PlayerEstateCloudAction } from './player-save-cloud';
 import { serializeFarmState } from './farm-state';
 import { applyNexusCityEconomyAction, getNexusCityEconomyOffers, type NexusCityEconomyAction, type NexusCityEconomyResult } from './nexus-city-economy';
 import {
@@ -1106,31 +1106,31 @@ export class PlayScene extends Phaser.Scene {
     kind: NpcHangoutKind
   ): Promise<void> {
     const cloud = getPlayerSaveCloudClient();
-    const remote = await cloud.get<PlayerSaveDocument>();
-    if (!remote.save || remote.version < 1) {
-      throw new Error('Create or upload your Player Save before saving online group memories.');
-    }
-    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
-    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
-    let expectedVersion = remote.version;
-    if (rawVersion !== 8) {
-      const upgraded = await cloud.put(expectedVersion, remoteSave);
-      expectedVersion = upgraded.version;
-    }
-    if (remoteSave.worldClock.paused) {
-      throw new Error('Resume the shared town clock before saving an online group hangout.');
-    }
-    let activeSave = remoteSave;
-    if (activeSave.worldClock.schemaVersion !== 2 || activeSave.worldClock.serverSyncAt === null) {
-      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-      expectedVersion = synchronized.version;
-      activeSave = parsePlayerSave(JSON.stringify(synchronized.save));
-    }
-    const result = await cloud.performSocialAction(expectedVersion, {
-      type: 'group-hangout',
-      residentIds,
-      kind,
-      language: this.npcLanguage
+    const result = await retryPlayerSaveVersionConflicts(async () => {
+      const remote = await cloud.get<PlayerSaveDocument>();
+      if (!remote.save || remote.version < 1) {
+        throw new Error('Create or upload your Player Save before saving online group memories.');
+      }
+      const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+      const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+      let expectedVersion = remote.version;
+      if (rawVersion !== 8) {
+        const upgraded = await cloud.put(expectedVersion, remoteSave);
+        expectedVersion = upgraded.version;
+      }
+      if (remoteSave.worldClock.paused) {
+        throw new Error('Resume the shared town clock before saving an online group hangout.');
+      }
+      if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
+        const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+        expectedVersion = synchronized.version;
+      }
+      return cloud.performSocialAction(expectedVersion, {
+        type: 'group-hangout',
+        residentIds,
+        kind,
+        language: this.npcLanguage
+      });
     });
     const authoritative = parsePlayerSave(JSON.stringify(result.save));
     updatePlayerSave(window.localStorage, {
@@ -1146,35 +1146,36 @@ export class PlayScene extends Phaser.Scene {
         : result.message
     });
   }
-
   private async persistOnlineResidentHangout(
     residentId: string,
     kind: NpcHangoutKind
   ): Promise<void> {
     const cloud = getPlayerSaveCloudClient();
-    const remote = await cloud.get<PlayerSaveDocument>();
-    if (!remote.save || remote.version < 1) {
-      throw new Error('Create or upload your Player Save before saving online resident memories.');
-    }
-    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
-    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
-    let expectedVersion = remote.version;
-    if (rawVersion !== 8) {
-      const upgraded = await cloud.put(expectedVersion, remoteSave);
-      expectedVersion = upgraded.version;
-    }
-    if (remoteSave.worldClock.paused) {
-      throw new Error('Resume the shared town clock before saving a resident hangout.');
-    }
-    if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
-      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-      expectedVersion = synchronized.version;
-    }
-    const result = await cloud.performSocialAction(expectedVersion, {
-      type: 'hangout',
-      residentId,
-      kind,
-      language: this.npcLanguage
+    const result = await retryPlayerSaveVersionConflicts(async () => {
+      const remote = await cloud.get<PlayerSaveDocument>();
+      if (!remote.save || remote.version < 1) {
+        throw new Error('Create or upload your Player Save before saving online resident memories.');
+      }
+      const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+      const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+      let expectedVersion = remote.version;
+      if (rawVersion !== 8) {
+        const upgraded = await cloud.put(expectedVersion, remoteSave);
+        expectedVersion = upgraded.version;
+      }
+      if (remoteSave.worldClock.paused) {
+        throw new Error('Resume the shared town clock before saving a resident hangout.');
+      }
+      if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
+        const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+        expectedVersion = synchronized.version;
+      }
+      return cloud.performSocialAction(expectedVersion, {
+        type: 'hangout',
+        residentId,
+        kind,
+        language: this.npcLanguage
+      });
     });
     const authoritative = parsePlayerSave(JSON.stringify(result.save));
     updatePlayerSave(window.localStorage, {
@@ -1190,34 +1191,35 @@ export class PlayScene extends Phaser.Scene {
         : result.message
     });
   }
-
   private async persistOnlineResidentReply(
     residentId: string,
     replyId: 'listen' | 'cheer' | 'joke'
   ): Promise<void> {
     const cloud = getPlayerSaveCloudClient();
-    const remote = await cloud.get<PlayerSaveDocument>();
-    if (!remote.save || remote.version < 1) {
-      throw new Error('Create or upload your Player Save before saving online resident replies.');
-    }
-    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
-    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
-    let expectedVersion = remote.version;
-    if (rawVersion !== 8) {
-      const upgraded = await cloud.put(expectedVersion, remoteSave);
-      expectedVersion = upgraded.version;
-    }
-    if (remoteSave.worldClock.paused) {
-      throw new Error('Resume the shared town clock before sending a resident reply.');
-    }
-    if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
-      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-      expectedVersion = synchronized.version;
-    }
-    const result = await cloud.performSocialAction(expectedVersion, {
-      type: 'reply',
-      residentId,
-      replyId
+    const result = await retryPlayerSaveVersionConflicts(async () => {
+      const remote = await cloud.get<PlayerSaveDocument>();
+      if (!remote.save || remote.version < 1) {
+        throw new Error('Create or upload your Player Save before saving online resident replies.');
+      }
+      const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+      const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+      let expectedVersion = remote.version;
+      if (rawVersion !== 8) {
+        const upgraded = await cloud.put(expectedVersion, remoteSave);
+        expectedVersion = upgraded.version;
+      }
+      if (remoteSave.worldClock.paused) {
+        throw new Error('Resume the shared town clock before sending a resident reply.');
+      }
+      if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
+        const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+        expectedVersion = synchronized.version;
+      }
+      return cloud.performSocialAction(expectedVersion, {
+        type: 'reply',
+        residentId,
+        replyId
+      });
     });
     const authoritative = parsePlayerSave(JSON.stringify(result.save));
     updatePlayerSave(window.localStorage, {
@@ -1233,7 +1235,6 @@ export class PlayScene extends Phaser.Scene {
         : result.message
     });
   }
-
   private onEstateAction = (event: Event): void => {
     const detail = (event as CustomEvent<PlayerEstateCloudAction>).detail;
     if (!detail || typeof detail.action !== 'string') return;
