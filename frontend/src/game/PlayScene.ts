@@ -925,6 +925,7 @@ export class PlayScene extends Phaser.Scene {
     if (!Number.isInteger(detail?.x) || !Number.isInteger(detail?.y)) return;
     const target = { x: detail.x as number, y: detail.y as number };
     const radius = Number.isInteger(detail.radius) ? Math.max(0, Math.min(4, detail.radius as number)) : 1;
+    this.stopCoopStationNavigation();
     this.coopNavigationIsCoop = event.type === 'astrix:coop-navigate-station' || detail.source === 'coop';
     const label = typeof detail.label === 'string' ? detail.label.slice(0,120) : '';
     this.navigationArrivalMessage = typeof detail.arrivalMessage === 'string'
@@ -932,7 +933,6 @@ export class PlayScene extends Phaser.Scene {
       : this.coopNavigationIsCoop
         ? (this.npcLanguage === 'vi' ? 'Đã tới trạm nhiệm vụ. Hãy thực hiện hành động được yêu cầu.' : 'Objective station reached. Perform the requested action.')
         : (this.npcLanguage === 'vi' ? 'Đã tới '+(label||'địa điểm')+'.' : 'Reached '+(label||'your destination')+'.');
-    this.stopCoopStationNavigation();
     const path = findAvatarPathInGrid(createAvatarWalkabilityGrid(this.world), this.position, target, radius);
     if (!path) {
       dispatchWindowEvent('astrix:play-interaction', {
@@ -983,10 +983,9 @@ export class PlayScene extends Phaser.Scene {
         this.coopNavigationPath.shift();
         this.drawCoopNavigationPath();
         if (!this.coopNavigationPath.length) {
+          const arrivalMessage=this.navigationArrivalMessage || 'Destination reached.';
           this.stopCoopStationNavigation();
-          dispatchWindowEvent('astrix:play-interaction', {
-            message: this.navigationArrivalMessage || 'Destination reached.'
-          });
+          dispatchWindowEvent('astrix:play-interaction', { message: arrivalMessage });
         }
       }
     });
