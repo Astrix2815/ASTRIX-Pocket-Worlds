@@ -183,7 +183,9 @@ test("server daily rewards reject a stale town day, uncompleted missions and inv
 
 test("server World Life reward claims use their own fixed mission set and one-time ledger", () => {
   const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
-  save.worldSystems.worldLifeProgress = {
+  // The legacy v1 envelope migrates this progress object into the canonical
+  // worldLifeProgress slot when its four stable World Life mission IDs match.
+  save.worldSystems.activityProgress = {
     schemaVersion: 1,
     townDate: "2026-12-27",
     missions: [
