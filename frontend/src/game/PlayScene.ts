@@ -2515,7 +2515,8 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
-    if (sourceLayout.kind === 'cottage' || sourceLayout.kind === 'forest-cabin' || sourceLayout.kind === 'garden-house') {
+    if (sourceLayout.kind === 'cottage' || sourceLayout.kind === 'townhouse' ||
+        sourceLayout.kind === 'forest-cabin' || sourceLayout.kind === 'garden-house') {
       this.recordDailyActivityAction(['visit-homes'], buildingId);
     }
     const layout=localizeNexusInteriorLayout(sourceLayout,this.npcLanguage);
