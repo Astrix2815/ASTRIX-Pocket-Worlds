@@ -207,6 +207,111 @@ test("server daily claims reject a full inventory without recording a reward mar
   assert.equal(save.inventory.harvestedNodes.some((item) => item.startsWith("nexus-daily-reward:")), false);
 });
 
+test("server daily action ledger deduplicates targets, caps progress and refuses a forged town date", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const first = addNexusDailyActivityAction(
+    start, "daily-board", "visit-districts", "district-visit-001", "market-street", "2026-12-27", at
+  );
+  assert.equal(first.ok, true);
+  assert.equal(first.progress, 1);
+  const duplicateTarget = addNexusDailyActivityAction(
+    first.document, "daily-board", "visit-districts", "district-visit-002", "market-street",
+    "2026-12-27", new Date(at.getTime() + 1_000)
+  );
+  assert.equal(duplicateTarget.ok, true);
+  assert.equal(duplicateTarget.alreadyRecorded, true);
+  assert.equal(duplicateTarget.progress, 1);
+  const secondDistrict = addNexusDailyActivityAction(
+    first.document, "daily-board", "visit-districts", "district-visit-003", "meadow-homes",
+    "2026-12-27", new Date(at.getTime() + 2_000)
+  );
+  assert.equal(secondDistrict.ok, true);
+  assert.equal(secondDistrict.progress, 2);
+  const capped = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-004", "whispering-woods",
+    "2026-12-27", new Date(at.getTime() + 3_000)
+  );
+  assert.equal(capped.alreadyRecorded, true);
+  assert.equal(capped.progress, 2);
+  const wrongDate = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-005", "whispering-woods",
+    "2026-12-28", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(wrongDate.code, "TOWN_DATE_CONFLICT");
+  const unknownDistrict = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-006", "unknown-place",
+    "2026-12-27", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(unknownDistrict.code, "INVALID_DAILY_ACTIVITY_ACTION");
+});
+
+test("daily activity endpoint verifies account, version and the authoritative town date", async () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const database = fakeDatabase([
+    [{ document: save, version: 4 }],
+    [{ version: 5, updated_at: "2026-12-27T14:00:01.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    progressKind: "daily-board",
+    activityId: "greet-resident",
+    actionId: "api-greeting-001",
+    targetId: "npc_mira",
+    townDate: "2026-12-27"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-27T14:00:01.000Z")
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.version, 5);
+  assert.equal(payload.progress, 1);
+  assert.equal(payload.goal, 1);
+  assert.ok(payload.save.inventory.harvestedNodes.includes(
+    "nexus-daily-action:2026-12-27:daily-board:greet-resident:npc_mira"
+  ));
+  assert.match(database.statements[1].text, /WHERE owner_id = \? AND version = \?/);
+
+  const staleDatabase = fakeDatabase([[{ document: payload.save, version: 5 }]]);
+  const stale = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 5,
+    progressKind: "daily-board",
+    activityId: "greet-resident",
+    actionId: "api-greeting-002",
+    targetId: "npc_pip",
+    townDate: "2026-12-28"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn,
+    createSql: staleDatabase.createSql,
+    now: () => new Date("2026-12-27T14:00:02.000Z")
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, "TOWN_DATE_CONFLICT");
+  assert.equal(staleDatabase.statements.length, 1);
+});
+
+test("daily activity endpoint rejects unauthenticated and malformed actions before SQL", async () => {
+  const unauthenticated = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4, progressKind: "daily-board", activityId: "greet-resident",
+    actionId: "action-001", targetId: "npc_mira", townDate: "2026-12-27"
+  }, null, "/api/player-save/daily-activity"), env, {
+    createSql: () => { throw new Error("Database must not be opened without a session."); }
+  });
+  assert.equal(unauthenticated.status, 401);
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4, progressKind: "daily-board", activityId: "admin-reward",
+    actionId: "action-001", targetId: "npc_mira", townDate: "2026-12-27"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn, createSql: database.createSql
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(database.statements.length, 0);
+});
+
 test("daily reward endpoint authenticates, checks version and reads only server-recorded actions", async () => {
   const at = new Date("2026-12-27T14:00:00.000Z");
   const start = starterPlayerSave(at.toISOString());
