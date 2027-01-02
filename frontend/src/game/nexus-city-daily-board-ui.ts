@@ -37,7 +37,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
     rewardClaimed: 'Server reward saved to your account:',
     rewardFailed: 'Progress saved, but the online reward could not be claimed:',
-    note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Completing daily activities adds a small material reward to your Pocket Inventory when bag space is available.'
+    note: 'Progress is stored in Player Save v8. Offline play grants local materials; signed-in accounts sync completed rotating missions and receive fixed rewards from the server. Pocket Inventory needs free space.'
   },
   vi: {
     toggle: '📋 Hoạt động hôm nay',
@@ -50,7 +50,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
     rewardClaimed: 'Đã lưu phần thưởng từ máy chủ vào tài khoản:',
     rewardFailed: 'Tiến độ đã lưu, nhưng chưa nhận được phần thưởng online:',
-    note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Hoàn thành hoạt động hằng ngày sẽ nhận nguyên liệu vào Túi đồ nếu còn chỗ trống.'
+    note: 'Tiến độ được lưu trong Player Save v8. Khi chơi offline, nguyên liệu được cộng cục bộ; tài khoản đã đăng nhập sẽ đồng bộ nhiệm vụ hoàn thành và nhận thưởng cố định từ máy chủ. Túi đồ cần còn chỗ trống.'
   },
   ja: {
     toggle: '📋 今日のアイデア',
@@ -63,7 +63,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
     rewardClaimed: 'サーバーの報酬をアカウントに保存しました:',
     rewardFailed: '進行状況は保存されましたが、オンライン報酬を受け取れませんでした:',
-    note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー活動を完了すると、空き容量がある場合に素材がポケットバッグへ追加されます。'
+    note: '進行状況はPlayer Save v8に保存されます。オフラインでは素材をローカルで受け取り、サインイン中は完了した日替わりミッションを同期してサーバーから固定報酬を受け取ります。バッグに空き容量が必要です。'
   },
   'zh-CN': {
     toggle: '📋 今日活动',
@@ -76,7 +76,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
     rewardClaimed: '服务器奖励已保存到账户：',
     rewardFailed: '进度已保存，但无法领取在线奖励：',
-    note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。完成每日活动后，如背包有空位即可获得材料奖励。'
+    note: '进度保存在 Player Save v8 中。离线游戏会在本地发放材料；已登录账户会同步已完成的轮换任务，并从服务器领取固定奖励。随身背包需要有空位。'
   },
   hi: {
     toggle: '📋 आज के सुझाव',
@@ -89,7 +89,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
     rewardClaimed: 'सर्वर का इनाम आपके खाते में सहेजा गया:',
     rewardFailed: 'प्रगति सहेजी गई, लेकिन ऑनलाइन इनाम नहीं मिल सका:',
-    note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक गतिविधि पूरी करने पर बैग में जगह होने पर सामग्री का इनाम मिलेगा।'
+    note: 'प्रगति Player Save v8 में सहेजी जाती है। ऑफ़लाइन खेल में सामग्री स्थानीय रूप से मिलती है; साइन-इन खाते पूरी हुई दैनिक गतिविधियाँ सिंक करके सर्वर से तय इनाम लेते हैं। पॉकेट इन्वेंटरी में खाली जगह ज़रूरी है।'
   },
   ko: {
     toggle: '📋 오늘의 활동',
@@ -102,7 +102,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
     rewardClaimed: '서버 보상이 계정에 저장되었습니다:',
     rewardFailed: '진행도는 저장했지만 온라인 보상을 받을 수 없습니다: ',
-    note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 활동을 완료하면 가방에 공간이 있을 때 재료 보상을 받습니다.'
+    note: '진행도는 Player Save v8에 저장됩니다. 오프라인에서는 재료가 로컬로 지급되고, 로그인 계정은 완료한 순환 미션을 동기화해 서버에서 고정 보상을 받습니다. 가방에 빈 공간이 필요합니다.'
   }
 };
 
