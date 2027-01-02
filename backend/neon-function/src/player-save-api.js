@@ -827,6 +827,46 @@ const SOCIAL_REPLY_COPY = Object.freeze({
   cheer: "You shared a little encouragement. Their shoulders look lighter already.",
   joke: "You shared a small joke. The two of you end up laughing together."
 });
+const SOCIAL_HANGOUT_KINDS = new Set(["picnic", "stargazing", "photo", "stroll", "tea-date", "dance"]);
+const SOCIAL_HANGOUT_LANGUAGES = new Set(["en", "vi", "ja", "zh-CN", "hi", "ko"]);
+const SOCIAL_HANGOUT_COPY = Object.freeze({
+  en: {
+    labels: { picnic: "picnic", stargazing: "stargazing", photo: "photo walk", stroll: "neighbourhood stroll", "tea-date": "tea circle", dance: "group dance" },
+    player: (label) => "We shared a " + label + " with the neighbourhood group today.",
+    npc: (label) => "That " + label + " was lovely. I hope we can do it again.",
+    summary: "Group hangout memories saved for your residents."
+  },
+  vi: {
+    labels: { picnic: "buổi picnic", stargazing: "buổi ngắm sao", photo: "chuyến dạo chụp ảnh", stroll: "buổi dạo phố", "tea-date": "buổi trà", dance: "buổi nhảy nhóm" },
+    player: (label) => "Hôm nay chúng ta đã cùng nhóm cư dân " + label + ".",
+    npc: (label) => "Buổi " + label + " hôm nay thật vui. Mong sớm được gặp lại mọi người.",
+    summary: "Đã lưu kỷ niệm buổi gặp nhóm cho các cư dân."
+  },
+  ja: {
+    labels: { picnic: "ピクニック", stargazing: "星空観察", photo: "写真散歩", stroll: "街歩き", "tea-date": "お茶会", dance: "グループダンス" },
+    player: (label) => "今日はみんなで" + label + "を楽しみました。",
+    npc: (label) => "今日の" + label + "はとても楽しかったです。また集まりましょう。",
+    summary: "住民たちのグループの思い出を保存しました。"
+  },
+  "zh-CN": {
+    labels: { picnic: "野餐", stargazing: "观星", photo: "摄影漫步", stroll: "街区散步", "tea-date": "茶会", dance: "集体舞会" },
+    player: (label) => "今天我们和街坊一起参加了" + label + "。",
+    npc: (label) => "今天的" + label + "真开心，希望很快再聚。",
+    summary: "已为居民保存这次团体活动的回忆。"
+  },
+  hi: {
+    labels: { picnic: "पिकनिक", stargazing: "तारों को देखना", photo: "फ़ोटो सैर", stroll: "पड़ोस की सैर", "tea-date": "चाय बैठक", dance: "समूह नृत्य" },
+    player: (label) => "आज हमने पड़ोस के समूह के साथ " + label + " किया।",
+    npc: (label) => "आज का " + label + " बहुत अच्छा था। फिर जल्द मिलते हैं।",
+    summary: "निवासियों की सामूहिक यादें सहेज दी गईं।"
+  },
+  ko: {
+    labels: { picnic: "피크닉", stargazing: "별 관측", photo: "사진 산책", stroll: "동네 산책", "tea-date": "차 모임", dance: "단체 춤" },
+    player: (label) => "오늘 동네 친구들과 함께 " + label + "을(를) 즐겼어요.",
+    npc: (label) => "오늘 " + label + "이(가) 정말 즐거웠어요. 또 함께해요.",
+    summary: "주민들의 단체 추억을 저장했어요."
+  }
+});
 const FRIEND_ADVENTURE_MAX_RESIDENTS = 128;
 
 function isCanonicalFriendTownDate(value) {
@@ -1920,8 +1960,7 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
   }
-  if (!isPlainObject(action) || !["gift", "reply"].includes(action.type) ||
-      !SOCIAL_RESIDENT_IDS.includes(action.residentId)) {
+  if (!isValidPlayerSocialAction(action)) {
     return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
   }
 
@@ -1953,7 +1992,55 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   let message = "Resident interaction saved.";
   let bondGain = 0;
 
-  if (action.type === "gift") {
+  if (action.type === "group-hangout") {
+    const copy = SOCIAL_HANGOUT_COPY[action.language];
+    const label = copy.labels[action.kind];
+    const conversations = { ...next.npcChat.conversations };
+    for (const residentId of action.residentIds) {
+      const conversation = conversations[residentId] ?? {
+        messageCount: 0,
+        rapport: 0,
+        lastIntent: null,
+        recentIntents: [],
+        playerLikes: [],
+        recentMessages: [],
+        sharedMoments: []
+      };
+      const marker = "nexus-social-hangout:" + townDate + ":" + action.kind + ":" + residentId;
+      const repeated = next.inventory.harvestedNodes.includes(marker);
+      const previousBond = Math.min(20, Math.max(
+        friendship[residentId] ?? 0,
+        conversation.rapport ?? 0
+      ));
+      const rapport = Math.min(20, previousBond + (repeated ? 0 : 2));
+      if (!repeated) {
+        appendNexusDailyLedgerMarker(next.inventory, marker, now);
+        bondGain = Math.max(bondGain, 2);
+      }
+      const hangouts = conversation.dailyHangouts?.townDate === townDate
+        ? conversation.dailyHangouts
+        : { townDate, kinds: [] };
+      const kinds = hangouts.kinds.includes(action.kind)
+        ? hangouts.kinds
+        : [...hangouts.kinds, action.kind].slice(-6);
+      conversations[residentId] = {
+        ...conversation,
+        messageCount: Math.min(100000, conversation.messageCount + (repeated ? 0 : 1)),
+        rapport,
+        dailyHangouts: { townDate, kinds },
+        sharedMoments: [...new Set([...(conversation.sharedMoments ?? []), action.kind])].slice(-12),
+        recentMessages: [
+          ...conversation.recentMessages.slice(-10),
+          { role: "player", text: copy.player(label) },
+          { role: "npc", text: copy.npc(label) }
+        ].slice(-12)
+      };
+      friendship[residentId] = rapport;
+    }
+    next.friendAdventure = { ...state, friendship };
+    next.npcChat = { ...next.npcChat, conversations };
+    message = copy.summary;
+  } else if (action.type === "gift") {
     const gift = typeof action.giftId === "string"
       ? SOCIAL_GIFTS.find((item) => item.id === action.giftId)
       : undefined;
@@ -2037,7 +2124,17 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
 }
 
 function isValidPlayerSocialAction(action) {
-  if (!isPlainObject(action) || !SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
+  if (!isPlainObject(action)) return false;
+  if (action.type === "group-hangout") {
+    return exactKeys(action, ["type", "residentIds", "kind", "language"]) &&
+      Array.isArray(action.residentIds) &&
+      action.residentIds.length >= 2 && action.residentIds.length <= 5 &&
+      action.residentIds.every((id) => typeof id === "string" && SOCIAL_RESIDENT_IDS.includes(id)) &&
+      new Set(action.residentIds).size === action.residentIds.length &&
+      SOCIAL_HANGOUT_KINDS.has(action.kind) &&
+      SOCIAL_HANGOUT_LANGUAGES.has(action.language);
+  }
+  if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&
       SOCIAL_GIFTS.some((gift) => gift.id === action.giftId);
