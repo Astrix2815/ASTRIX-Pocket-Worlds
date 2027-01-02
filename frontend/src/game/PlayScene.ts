@@ -2881,13 +2881,12 @@ export class PlayScene extends Phaser.Scene {
       strokeRun();
     };
 
-    // Render every authored district connector, not only the river. Each route
-    // gets a soft offset shadow and a narrow warm highlight so the one-cell
-    // navigation lanes read as continuous, hand-laid paths in the 2.5D view.
-    for (const route of NEXUS_CITY_SAND_ROUTES) {
-      traceRuns(route, 'sand', 0x514b42, 5.5, 0.16, 32);
-      traceRuns(route, 'sand', 0xd9c39b, 2.6, 0.38, 32);
-      traceRuns(route, 'sand', 0xf2dfb8, 1.0, 0.34, 32);
+    // Only the seven primary avenues/spokes receive a smooth edge highlight.
+    // Secondary lanes remain quiet, narrow tile paths so junctions do not form
+    // a bright diagonal crosshatch across every district.
+    for (const route of NEXUS_CITY_SAND_ROUTES.slice(0,7)) {
+      traceRuns(route, 'sand', 0x514b42, 3.6, 0.11, 32);
+      traceRuns(route, 'sand', 0xd9c39b, 1.8, 0.28, 32);
     }
     // The river uses a cool, restrained edge glint so it stays distinct from
     // the warm pedestrian network without becoming a bright outline.
@@ -2895,7 +2894,7 @@ export class PlayScene extends Phaser.Scene {
       'water',0x285b68,4,0.2,32);
     traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
       'water',0xc3e4d7,1.8,0.42,32);
-    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
+    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(Math.min(7,NEXUS_CITY_SAND_ROUTES.length));
     document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
   }
 
