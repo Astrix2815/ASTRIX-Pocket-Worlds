@@ -1335,6 +1335,7 @@ export function addNexusDailyActivityAction(
   activityId,
   actionId,
   targetId,
+  expectedTownDate,
   now = new Date()
 ) {
   const validated = validatePlayerSaveDocument(document);
@@ -1357,6 +1358,9 @@ export function addNexusDailyActivityAction(
   }
   const syncedClock = advanceServerWorldClock(clock, now);
   const townDate = cityDayKey(new Date(syncedClock.worldTimeMs));
+  if (typeof expectedTownDate !== "string" || expectedTownDate !== townDate) {
+    return { ok: false, status: 409, code: "TOWN_DATE_CONFLICT", message: "The account town date changed. Refresh the town clock and retry this action." };
+  }
   const identity = definition.distinctTargets ? targetId : actionId;
   const prefix = "nexus-daily-action:" + townDate + ":" + progressKind + ":" + activityId + ":";
   const marker = prefix + identity;
@@ -2039,12 +2043,13 @@ async function handlePlayerDailyActivityAction(request, sql, ownerId, dependenci
   const body = parsed.body;
   const allowedKeys = ["expectedVersion", "progressKind", "activityId", "actionId", "targetId"];
   if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
-      !["expectedVersion", "progressKind", "activityId", "actionId"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
+      !["expectedVersion", "progressKind", "activityId", "actionId", "townDate"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
       !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
       body.expectedVersion > 2_147_483_646 ||
       typeof body.progressKind !== "string" ||
       typeof body.activityId !== "string" ||
       typeof body.actionId !== "string" ||
+      typeof body.townDate !== "string" || !isCanonicalFarmDay(body.townDate) ||
       (body.targetId !== undefined && typeof body.targetId !== "string")) {
     return json({ error: "A valid versioned daily activity action is required.", code: "INVALID_DAILY_ACTIVITY_REQUEST" }, 400);
   }
@@ -2070,6 +2075,7 @@ async function handlePlayerDailyActivityAction(request, sql, ownerId, dependenci
     body.activityId,
     body.actionId,
     body.targetId,
+    body.townDate,
     dependencies.now?.() ?? new Date()
   );
   if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
