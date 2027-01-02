@@ -15,6 +15,7 @@ import {
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
   getNexusIsoWaterCornerJoinMask,
+  getNexusIsoTerrainCornerJoinMask,
   getNexusIsoDistrictArtZone,
   getNexusIsoDistrictGroundAccent,
   getNexusIsoWaterDetail,
@@ -390,14 +391,14 @@ describe('Nexus City soft-isometric projection', () => {
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(700);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(850);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(600);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(1_400);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(1_650);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(650);
     expect(counts.get('fern-patch')??0).toBeLessThan(750);
-    expect(counts.get('moss-patch')??0).toBeGreaterThan(800);
-    expect(counts.get('moss-patch')??0).toBeLessThan(950);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(300);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(450);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(950);
+    expect(counts.get('moss-patch')??0).toBeLessThan(1_100);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(450);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(550);
     const adjacentPatchCells={fern:0,moss:0,flowers:0};
     for(let y=0;y<120;y++)for(let x=0;x<119;x++){
       const current=getNexusIsoGrassGroundDetail(x,y);
@@ -507,6 +508,25 @@ describe('Nexus City soft-isometric projection', () => {
     expect(getNexusIsoTerrainPatchSeed('sand',3,0)).not.toBe(getNexusIsoTerrainPatchSeed('sand',0,0));
     expect(getNexusIsoTerrainPatchSeed('stone',0,0)).toBe(getNexusIsoTerrainPatchSeed('stone',2,2));
     expect(getNexusIsoTerrainPatchSeed('stone',3,0)).not.toBe(getNexusIsoTerrainPatchSeed('stone',0,0));
+  });
+
+  it('joins terrain corners with the 8-neighbour Wang-tile rule without bleeding into matching diagonals',()=>{
+    expect(getNexusIsoTerrainCornerJoinMask('grass',{
+      north:'sand',west:'sand',northWest:'sand'
+    })).toBe(1);
+    expect(getNexusIsoTerrainCornerJoinMask('grass',{
+      north:'sand',west:'sand',northWest:'grass'
+    })).toBe(0);
+    expect(getNexusIsoTerrainCornerJoinMask('grass',{
+      north:'sand',west:'stone',northWest:'sand'
+    })).toBe(0);
+    expect(getNexusIsoTerrainCornerJoinMask('grass',{
+      north:'sand',east:'sand',northEast:'sand'
+    })).toBe(2);
+    expect(getNexusIsoTerrainCornerJoinMask('grass',{
+      east:'sand',south:'sand',southEast:'sand',
+      south:'sand',west:'sand',southWest:'grass'
+    })).toBe(4);
   });
 
   it('keeps the canvas base matched to the meadow palette', () => {
