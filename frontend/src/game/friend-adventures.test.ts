@@ -236,14 +236,15 @@ describe('friend adventures', () => {
     expect(another.changed).toBe(false);
   });
 
-  it('counts each distinct step for long walking requests and rejects a repeated step', () => {
+  it('counts completed movement events without persisting synthetic walk targets', () => {
     const quest = getFriendQuest('npc_biscuit');
     if (!quest) throw new Error('Biscuit walking request is missing.');
     expect(quest).toMatchObject({ target: 'walk', goal: 4 });
     let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_biscuit').state;
     const first = recordQuestProgress(state, 'walk');
     expect(first.state.activeQuest?.progress).toBe(1);
-    expect(first.state.activeQuest?.visitedTargetIds).toEqual(['walk-action:step-1']);
+    expect(first.state.activeQuest?.visitedTargetIds).toEqual([]);
+    expect(isValidFriendAdventureState(first.state)).toBe(true);
     state = first.state;
     const second = recordQuestProgress(state, 'walk');
     expect(second.state.activeQuest?.progress).toBe(2);
@@ -254,9 +255,9 @@ describe('friend adventures', () => {
     const fourth = recordQuestProgress(state, 'walk');
     expect(fourth.readyToTurnIn).toBe(true);
     expect(fourth.state.activeQuest?.progress).toBe(4);
-    expect(fourth.state.activeQuest?.visitedTargetIds).toEqual([
-      'walk-action:step-1','walk-action:step-2','walk-action:step-3','walk-action:step-4'
-    ]);
+    expect(fourth.state.activeQuest?.visitedTargetIds).toEqual([]);
+    expect(isValidFriendAdventureState(fourth.state)).toBe(true);
+    expect(recordQuestProgress(fourth.state, 'walk').changed).toBe(false);
   });
 
   it('keeps walking quest progress valid and repairs legacy synthetic step IDs', () => {
