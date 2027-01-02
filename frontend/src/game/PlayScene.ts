@@ -629,15 +629,19 @@ export class PlayScene extends Phaser.Scene {
     this.worldClockSyncInFlightAction = action;
     try {
       const client = getPlayerSaveCloudClient();
-      const remote = await client.get<PlayerSaveDocument>();
-      if (syncGeneration !== this.worldClockSyncGeneration ||
-          (this.isShuttingDown && !allowDuringShutdown)) return;
-      // Explicit cloud save creation remains user-controlled. Do not silently
-      // import offline economy or local XP into a new account's authoritative save.
-      if (!remote.save) return;
-
-      const synced = await client.syncWorldClock<PlayerSaveDocument>(remote.version, action);
-      if (syncGeneration !== this.worldClockSyncGeneration) return;
+      const synced = await retryPlayerSaveVersionConflicts(async () => {
+        // A conflicting save means this WorldClock transition was not
+        // committed. Re-read the authoritative version before retrying so a
+        // concurrent device's clock or gameplay writes are never overwritten.
+        const remote = await client.get<PlayerSaveDocument>();
+        if (syncGeneration !== this.worldClockSyncGeneration ||
+            (this.isShuttingDown && !allowDuringShutdown)) return null;
+        // Explicit cloud save creation remains user-controlled. Do not silently
+        // import offline economy or local XP into a new account's authoritative save.
+        if (!remote.save) return null;
+        return client.syncWorldClock<PlayerSaveDocument>(remote.version, action);
+      });
+      if (!synced || syncGeneration !== this.worldClockSyncGeneration) return;
       const nextSave = parsePlayerSave(JSON.stringify(synced.save));
       const localSave = readPlayerSave(window.localStorage);
       writePlayerSave(window.localStorage, mergeAuthoritativeWorldClock(localSave, nextSave.worldClock));
