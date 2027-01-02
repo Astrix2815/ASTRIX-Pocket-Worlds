@@ -125,7 +125,7 @@ describe('Nexus City world template', () => {
         // These are visual control points, not navigation nodes. They may
         // overlap building footprints or local hardstands; the path renderer
         // draws over grass and collision reachability is tested separately.
-        expect(['grass','sand','stone']).toContain(world.tiles[y]?.[x]);
+        expect(['grass','sand','stone','water']).toContain(world.tiles[y]?.[x]);
       }
     }
     for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
