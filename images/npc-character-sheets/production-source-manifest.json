@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "collection": "ASTRIX Pocket Worlds NPC production-sheet sources",
   "sourceDirectory": "images/",
-  "sourceCount": 80,
+  "sourceCount": 64,
   "confirmedMappings": [
     {
       "id": "npc_mira",
@@ -830,118 +830,5 @@
     "npc_sheet_69_input_file_68.png",
     "npc_sheet_70_input_file_69.png"
   ],
-  "supplementalMagnificMappings": [
-    {
-      "id": "npc_fern",
-      "name": "Fern",
-      "sourceFile": "npc-magnific-sheets/npc_fern.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_bram",
-      "name": "Bram",
-      "sourceFile": "npc-magnific-sheets/npc_bram.jpg",
-      "bodyArchetype": "tall",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_nori",
-      "name": "Nori",
-      "sourceFile": "npc-magnific-sheets/npc_nori.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_tofu",
-      "name": "Tofu",
-      "sourceFile": "npc-magnific-sheets/npc_tofu.jpg",
-      "bodyArchetype": "petite",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_kiko",
-      "name": "Kiko",
-      "sourceFile": "npc-magnific-sheets/npc_kiko.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_puddle",
-      "name": "Puddle",
-      "sourceFile": "npc-magnific-sheets/npc_puddle.jpg",
-      "bodyArchetype": "petite",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_wisp",
-      "name": "Wisp",
-      "sourceFile": "npc-magnific-sheets/npc_wisp.jpg",
-      "bodyArchetype": "petite",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_sunny",
-      "name": "Sunny",
-      "sourceFile": "npc-magnific-sheets/npc_sunny.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_biscuit",
-      "name": "Biscuit",
-      "sourceFile": "npc-magnific-sheets/npc_biscuit.jpg",
-      "bodyArchetype": "tall",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_pebble",
-      "name": "Pebble",
-      "sourceFile": "npc-magnific-sheets/npc_pebble.jpg",
-      "bodyArchetype": "petite",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_berry",
-      "name": "Berry",
-      "sourceFile": "npc-magnific-sheets/npc_berry.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_clover",
-      "name": "Clover",
-      "sourceFile": "npc-magnific-sheets/npc_clover.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_miso",
-      "name": "Miso",
-      "sourceFile": "npc-magnific-sheets/npc_miso.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_button",
-      "name": "Button",
-      "sourceFile": "npc-magnific-sheets/npc_button.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_sprout",
-      "name": "Sprout",
-      "sourceFile": "npc-magnific-sheets/npc_sprout.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    },
-    {
-      "id": "npc_bubbles",
-      "name": "Bubbles",
-      "sourceFile": "npc-magnific-sheets/npc_bubbles.jpg",
-      "bodyArchetype": "standard",
-      "status": "magnific-reviewed-source"
-    }
-  ]
+  "supplementalMagnificMappings": []
 }
