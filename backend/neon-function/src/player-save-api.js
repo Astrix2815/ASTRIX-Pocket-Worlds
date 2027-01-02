@@ -813,9 +813,10 @@ const FRIEND_QUEST_DEFINITIONS = Object.freeze({
   npc_mint: { questId: "quest-npc_mint", target: "house", goal: 2, reward: 5 },
   npc_aster: { questId: "quest-npc_aster", target: "hangout", goal: 2, reward: 9 },
   npc_velvet: { questId: "quest-npc_velvet", target: "hangout", goal: 3, reward: 5 },
-  npc_saffron: { questId: "quest-npc_saffron", target: "hangout", goal: 2, reward: 6 }
+  npc_saffron: { questId: "quest-npc_saffron", target: "hangout", goal: 2, reward: 6 },
+  npc_quill: { questId: "quest-npc_quill", target: "hangout", goal: 3, reward: 7 }
 });
-const MAX_FRIEND_SEEDS = 10_000;
+const MAX_FRIEND_SEEDS = 10000;
 const MAX_FRIEND_BOND = 20;
 const DEFAULT_PLAYER_FRIEND_ADVENTURE = Object.freeze({
   schemaVersion: 4,
