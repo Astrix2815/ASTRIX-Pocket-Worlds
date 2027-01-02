@@ -187,7 +187,10 @@ export function applyNexusCityStreetPlan(
         let current = cell;
         while (current !== -1) {
           const px = current % width, py = Math.floor(current / width);
-          pave(px, py);
+          // Connectivity repair is a natural grass footpath, not another paved
+          // road. The authored road/court materials remain untouched; this
+          // prevents every hub, frontage and local hardstand from spawning its
+          // own stone/sand spoke across the neighbourhood.
           if (!network[current]) {
             network[current] = 1;
             connected.push(current);
@@ -223,7 +226,11 @@ export function applyNexusCityStreetPlan(
     const doorstep = getNexusBuildingDoorstepCandidates(building, building.footprint);
     const door = doorstep.find(point => walkable(point.x, point.y));
     // Use the same selected doorway as interaction and return-to-city logic.
-    if (door) connect([door]);
-    for (const point of doorstep) pave(point.x, point.y, 'stone');
+    if (door) {
+      connect([door]);
+      // One compact threshold stone identifies the actual selected doorway.
+      // Do not pave every alternative doorstep candidate around the frontage.
+      pave(door.x, door.y, 'stone');
+    }
   }
 }
