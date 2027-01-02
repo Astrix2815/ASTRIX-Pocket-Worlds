@@ -174,7 +174,7 @@ function renderTownCalendar(force = false): void {
         const visit=createTextElement('button','button button-quiet play-town-calendar-visit',copy.visit);
         visit.type='button';
         visit.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:play-navigate-waypoint',{
-          detail:{...waypoint,radius:1,label:event.title,arrivalMessage:'You reached '+event.district+'.'}
+          detail:{...waypoint,radius:1,label:event.title,residentId:event.residentId,arrivalMessage:'You reached '+event.district+'.'}
         })));
         card.append(visit);
       }
