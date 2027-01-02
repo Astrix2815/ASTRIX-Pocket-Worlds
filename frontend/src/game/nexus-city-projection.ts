@@ -383,8 +383,8 @@ export function getNexusIsoGrassFlowerPalette(
 export type NexusIsoGrassGroundDetail='meadow-tuft'|'fern-patch'|'moss-patch'|'wildflower-bed';
 
 /**
- * Moderate, deterministic ground dressing: broad readable clusters instead of isolated
- * 2px leaf and petal flecks. The masks stay mutually exclusive to prevent checkerboard clutter. The bit masks are mutually exclusive.
+ * Moderate, deterministic ground dressing: broad readable clusters with intentional
+ * breathing room. The mutually exclusive masks leave open grass between planting groups.
  */
 export function getNexusIsoGrassGroundDetail(
   cellX:number,
@@ -397,13 +397,13 @@ export function getNexusIsoGrassGroundDetail(
   const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
   const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
   const roll=patchSeed%100;
-  // Increase connected ground-cover coverage without turning the meadow into
-  // per-tile noise. Patch centers and edges remain deterministic per 8×8 block.
-  if(roll<15&&dx+dy<=2)return 'wildflower-bed';
-  if(roll>=15&&roll<33&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
-  if(roll>=33&&roll<55&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  // Keep botanical clusters legible at gameplay zoom. Reserve most macro-cells
+  // as open meadow, then use a lower independent tuft rate for subtle texture.
+  if(roll<9&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=9&&roll<21&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=21&&roll<35&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
   const tuftSeed=hashCell(cellX+509,cellY+701);
-  if((tuftSeed&7)===0)return 'meadow-tuft';
+  if((tuftSeed&15)===0)return 'meadow-tuft';
   return undefined;
 }
 
