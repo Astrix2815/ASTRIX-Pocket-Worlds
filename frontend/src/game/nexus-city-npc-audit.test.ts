@@ -18,7 +18,10 @@ describe('Nexus City resident integration', () => {
     expect(new Set(WORLD_CHARACTERS.map((character) => character.id))).toEqual(new Set(NEXUS_CITY_RESIDENT_IDS));
     expect(getNpcCharacterId({ type: 'npc' })).toBe('npc_mira');
     expect(getNpcCharacterId({ type: 'tree' })).toBeNull();
-    const manifest = JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json', import.meta.url), 'utf8')) as { confirmedMappings: Array<{ id: string; sourceFile: string }>; supplementalMagnificMappings: Array<{ id: string; sourceFile: string }> };
+    const manifest = JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json', import.meta.url), 'utf8')) as { confirmedMappings: Array<{ id: string; sourceFile: string }>; supplementalMagnificMappings: Array<{ id: string; sourceFile: string }>; nativeFallbackIds:string[] };
+    expect(manifest.confirmedMappings).toHaveLength(64);
+    expect(manifest.supplementalMagnificMappings).toHaveLength(0);
+    expect(manifest.nativeFallbackIds).toEqual(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS);
     const pending = new Set([...NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS, ...NPC_CHARACTER_ART_MAPPING_REVIEW_IDS, ...NPC_CHARACTER_ART_RETIRED_LEGACY_IDS]);
     for (const resident of residents) {
       const id = getNpcCharacterId(resident)!;
