@@ -1284,7 +1284,14 @@ export function shareNpcHangout(
   language: NpcChatLanguage = 'en',
   townDate = '1970-01-01'
 ): { save: NpcChatSave; response: string; rapport: number; repeated: boolean } {
+  if (!isValidNpcChatSave(save)) throw new Error('NPC chat save is invalid.');
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  if (!['picnic', 'stargazing', 'photo', 'stroll', 'tea-date', 'dance'].includes(kind)) {
+    throw new RangeError('NPC hangout kind is unsupported.');
+  }
+  if (!['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'].includes(language)) {
+    throw new RangeError('NPC hangout language is unsupported.');
+  }
   const previous = getNpcChatMemory(save, friendId);
   if (!isCanonicalNpcTownDate(townDate)) {
     throw new Error('Town date must use the canonical YYYY-MM-DD format.');
