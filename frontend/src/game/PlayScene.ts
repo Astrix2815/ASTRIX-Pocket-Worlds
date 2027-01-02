@@ -1253,60 +1253,11 @@ export class PlayScene extends Phaser.Scene {
       let result: EstateActionResult | NexusCityEconomyResult;
 
       if (isOnlineAccountConfigured()) {
-        // Online purchases must be decided by Neon, never by browser-held coins.
+        // Online purchases are decided by Neon. Back up the local document
+        // once before any cloud mutation so a quota/network failure cannot
+        // silently destroy the pre-transaction local snapshot.
         const cloudClient = getPlayerSaveCloudClient();
-        const remote = await cloudClient.get<PlayerSaveDocument>();
-        let expectedVersion = remote.version;
-
-        if (remote.save === null) {
-          // Offline XP is local-only. A new cloud account starts with clean,
-          // server-owned skill progression rather than importing unverifiable XP.
-          const initialCloudSave = {
-            ...localSave,
-            worldSystems: {
-              ...localSave.worldSystems,
-              skillProgress: createDefaultNexusSkillProgress()
-            }
-          };
-          const created = await cloudClient.put(0, initialCloudSave);
-          expectedVersion = created.version;
-          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-          expectedVersion = initializedClock.version;
-        } else {
-          // parsePlayerSave migrates supported v2-v7 documents to the current Player Save v8 shape.
-          const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
-          const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
-          const localEconomy = JSON.stringify({
-            estate: serializeEstateState(localSave.estate),
-            inventory: serializeInventoryState(localSave.inventory),
-            farm: serializeFarmState(localSave.farm)
-          });
-          const cloudEconomy = JSON.stringify({
-            estate: serializeEstateState(cloudSave.estate),
-            inventory: serializeInventoryState(cloudSave.inventory),
-            farm: serializeFarmState(cloudSave.farm)
-          });
-          if (localEconomy !== cloudEconomy) {
-            throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
-          }
-          const localForCloudSync = {
-            ...localSave,
-            worldClock: cloudSave.worldClock,
-            worldSystems: {
-              ...localSave.worldSystems,
-              skillProgress: cloudSave.worldSystems.skillProgress
-            }
-          };
-          if (rawCloudVersion !== 8 || serializePlayerSave(cloudSave) !== serializePlayerSave(localForCloudSync)) {
-            const synchronized = await cloudClient.put(remote.version, localForCloudSync);
-            expectedVersion = synchronized.version;
-          }
-          if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
-              cloudSave.worldClock.paused) {
-            const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-            expectedVersion = initializedClock.version;
-          }
-        }
+        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
 
         let action: PlayerEstateCloudAction;
         if (detail.action === 'buy-plot' && detail.plotId) {
@@ -1326,40 +1277,71 @@ export class PlayScene extends Phaser.Scene {
           throw new Error('Choose a valid town service action.');
         }
 
-        // Keep a recovery copy before the one-time economy transaction.
-        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
-        const committed = await retryPlayerSaveVersionConflicts(async (attempt) => {
-          let actionVersion = expectedVersion;
-          if (attempt > 0) {
-            // A conflict means the previous action was not committed. Re-read
-            // the latest cloud document but never push stale local social data
-            // back over progress from the other device.
-            const latest = await cloudClient.get<PlayerSaveDocument>();
-            if (!latest.save || latest.version < 1) {
-              throw new Error('The cloud Player Save changed while processing this action. Sync the account and retry.');
-            }
-            const latestRawSchemaVersion = (latest.save as { schemaVersion?: unknown }).schemaVersion;
-            const latestSave = parsePlayerSave(JSON.stringify(latest.save));
-            const latestEconomy = JSON.stringify({
-              estate: serializeEstateState(latestSave.estate),
-              inventory: serializeInventoryState(latestSave.inventory),
-              farm: serializeFarmState(latestSave.farm)
+        const localEconomy = JSON.stringify({
+          estate: serializeEstateState(localSave.estate),
+          inventory: serializeInventoryState(localSave.inventory),
+          farm: serializeFarmState(localSave.farm)
+        });
+
+        // Retry the entire preparation + final transaction sequence. Every
+        // attempt starts with a fresh cloud snapshot, so a concurrent clock,
+        // migration or gameplay save cannot leave the final action using a
+        // stale version. Only VERSION_CONFLICT is retried by this helper.
+        const committed = await retryPlayerSaveVersionConflicts(async () => {
+          const remote = await cloudClient.get<PlayerSaveDocument>();
+          let expectedVersion = remote.version;
+
+          if (remote.save === null) {
+            // A new account may be initialized from this device's current save.
+            // A competing device that creates the save first wins the CAS; the
+            // retry then validates its economy and never uploads this snapshot.
+            const initialCloudSave = {
+              ...localSave,
+              worldSystems: {
+                ...localSave.worldSystems,
+                skillProgress: createDefaultNexusSkillProgress()
+              }
+            };
+            const created = await cloudClient.put(0, initialCloudSave);
+            expectedVersion = created.version;
+          } else {
+            const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+            const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
+            const cloudEconomy = JSON.stringify({
+              estate: serializeEstateState(cloudSave.estate),
+              inventory: serializeInventoryState(cloudSave.inventory),
+              farm: serializeFarmState(cloudSave.farm)
             });
-            if (latestEconomy !== JSON.stringify({
-              estate: serializeEstateState(localSave.estate),
-              inventory: serializeInventoryState(localSave.inventory),
-              farm: serializeFarmState(localSave.farm)
-            })) {
-              throw new Error('Another device changed your coins, land or inventory. Sync the Player Save before retrying this estate action.');
+            if (cloudEconomy !== localEconomy) {
+              throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
             }
-            if (latestRawSchemaVersion !== 8 || latestSave.worldClock.paused ||
-                latestSave.worldClock.schemaVersion !== 2 || latestSave.worldClock.serverSyncAt === null) {
-              throw new Error('The latest account save needs synchronization before this estate action can continue.');
+
+            // Migrate the cloud document itself. Do not upload this device's
+            // local social/creator sections over a newer save from another tab.
+            if (rawCloudVersion !== 8) {
+              const migrated = await cloudClient.put(remote.version, cloudSave);
+              expectedVersion = migrated.version;
             }
-            actionVersion = latest.version;
           }
+
+          // A WorldClock resume is a separate versioned write. Keep it inside
+          // this transaction callback so a conflict restarts from a fresh read.
+          const prepared = await cloudClient.get<PlayerSaveDocument>();
+          if (!prepared.save || prepared.version < 1) {
+            throw new Error('The account Player Save could not be initialized. Refresh cloud sync and retry.');
+          }
+          let actionVersion = prepared.version;
+          const preparedSave = parsePlayerSave(JSON.stringify(prepared.save));
+          if (preparedSave.worldClock.schemaVersion !== 2 ||
+              preparedSave.worldClock.serverSyncAt === null ||
+              preparedSave.worldClock.paused) {
+            const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(actionVersion, 'resume');
+            actionVersion = initializedClock.version;
+          }
+
           return cloudClient.performEstateAction<PlayerSaveDocument>(actionVersion, action);
         });
+
         onlineTransactionCommitted = true;
         const nextSave = parsePlayerSave(JSON.stringify(committed.save));
         writePlayerSave(window.localStorage, nextSave);
@@ -1371,8 +1353,7 @@ export class PlayScene extends Phaser.Scene {
           inventory: nextSave.inventory,
           farm: nextSave.farm,
           message: committed.message
-        };
-      } else {
+        }; else {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
