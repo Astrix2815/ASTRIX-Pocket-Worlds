@@ -256,6 +256,20 @@ describe('Nexus City walkable building interiors',()=>{
     }
   });
 
+  it('exposes the townhouse entry console, staircase and reading nook as separate interactions',()=>{
+    const layout=getNexusInteriorLayout('estate-house-townhouse-lot-northwest')!;
+    expect(layout.kind).toBe('townhouse');
+    expect(getNexusInteriorAction({x:128,y:128},layout)).toMatchObject({
+      kind:'interact',id:'entry-console',label:'Entry console'
+    });
+    expect(getNexusInteriorAction({x:80,y:144},layout)).toMatchObject({
+      kind:'interact',id:'staircase',label:'Upper-floor staircase'
+    });
+    expect(getNexusInteriorAction({x:160,y:128},layout)).toMatchObject({
+      kind:'interact',id:'reading-nook',label:'Reading nook'
+    });
+  });
+
   it('blocks furniture cells and only moves the player to an open grid cell',()=>{
     const layout=getNexusInteriorLayout('city-building-market-workshop-05')!;
     expect(isNexusInteriorWalkable({x:64,y:112},layout)).toBe(false);
