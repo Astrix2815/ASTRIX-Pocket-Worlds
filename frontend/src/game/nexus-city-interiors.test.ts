@@ -2,6 +2,8 @@ import {describe,expect,it} from 'vitest';
 import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 import { NEXUS_CITY_INTERIOR_ART_SPECS, normalizeNexusInteriorColor, snapNexusInteriorRect } from './nexus-city-interior-art';
 import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
+import { ESTATE_PLOTS, HOUSE_STYLES } from './estate';
+import { getNexusCityInteriorTextureKey } from './nexus-building-sprites';
 import {
   getNexusInteriorAction,
   getNexusInteriorLayout,
@@ -43,6 +45,55 @@ function reachable(
   return false;
 }
 
+
+describe('Player-built estate home interiors',()=>{
+  it('resolves every buildable house style on all four plots to a walkable, art-backed interior',()=>{
+    const titles:Record<string,string>={
+      cottage:'Meadow Cottage',
+      townhouse:'Meadow Rowhouse',
+      observatory:'Astral Dome Observatory',
+      'forest-cabin':'Pinecrest A-Frame',
+      'garden-house':'Sunroom Garden House'
+    };
+    const generatedIds:string[]=[];
+    for(const plot of ESTATE_PLOTS){
+      for(const style of HOUSE_STYLES){
+        const buildingId='estate-house-'+style+'-'+plot.id;
+        generatedIds.push(buildingId);
+        const layout=getNexusInteriorLayout(buildingId);
+        const templateIds:Record<string,string>={
+          cottage:'city-building-cottage-01',
+          townhouse:'city-building-townhouse-03',
+          observatory:'city-building-observatory-09',
+          'forest-cabin':'city-building-forest-cabin-17',
+          'garden-house':'city-building-garden-house-19'
+        };
+        const templateId=templateIds[style]!;
+        const template=getNexusInteriorLayout(templateId)!;
+        expect(layout,buildingId+' layout').toBeDefined();
+        expect(layout).toMatchObject({
+          buildingId,title:titles[style],kind:template.kind,spawn:template.spawn,exit:template.exit
+        });
+        expect(getNexusCityInteriorTextureKey(buildingId),buildingId+' room art').toBe(
+          getNexusCityInteriorTextureKey(templateId)
+        );
+        expect(reachable(buildingId,layout!.exit),buildingId+' exit').toBe(true);
+        for(const interaction of layout!.interactions){
+          expect(
+            reachable(buildingId,interaction.position) ||
+            DIRECTIONS.some(direction=>{
+              const adjacent=moveNexusInteriorPosition(interaction.position,direction,layout!);
+              return key(adjacent)!==key(interaction.position)&&reachable(buildingId,adjacent);
+            }),
+            buildingId+' interaction '+interaction.id
+          ).toBe(true);
+        }
+      }
+    }
+    expect(generatedIds).toHaveLength(20);
+    expect(new Set(generatedIds).size).toBe(20);
+  });
+});
 
 describe('Nexus City unified interior pixel-art contract',()=>{
   it('quantizes every room material to the shared 32-colour ASTRIX palette',()=>{
