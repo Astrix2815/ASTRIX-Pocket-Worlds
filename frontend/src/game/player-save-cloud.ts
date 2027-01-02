@@ -1,4 +1,5 @@
 import { getFriendQuest } from "./friend-adventures";
+import { isWorldCharacterId } from "./world-characters";
 
 export interface CloudPlayerSaveSnapshot<TSave = unknown> {
   save: TSave | null;
