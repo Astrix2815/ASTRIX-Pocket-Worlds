@@ -187,6 +187,26 @@ export const NEXUS_CITY_FESTIVAL_SERVICES:readonly NexusCityFestivalService[]=Ob
   {id:'snowglow',activityId:'snow-sculpture',buildingId:'city-building-forest-cabin-17',interactionId:'hearth',startHour:17,endHour:22,drops:resourceDrops({itemId:'leaf',amount:1},{itemId:'seed',amount:1})}
 ]);
 
+/** Localized, distinct names for the twelve festival activities shown in the live interior service panel. */
+const NEXUS_CITY_FESTIVAL_ACTIVITY_TITLES: Readonly<Record<string, Readonly<Record<AppLanguage,string>>>> = Object.freeze({
+  'seed-swap': {en:'Seed exchange',vi:'Đổi hạt giống',ja:'種の交換','zh-CN':'种子交换',hi:'बीज विनिमय',ko:'씨앗 교환'},
+  'flower-weaving': {en:'Flower-weaving circle',vi:'Vòng đan hoa',ja:'花編みの輪','zh-CN':'编花聚会',hi:'फूल बुनाई मंडली',ko:'꽃 엮기 모임'},
+  'pollinator-trail': {en:'Pollinator garden trail',vi:'Lối dạo vườn thụ phấn',ja:'花粉を運ぶ庭の小道','zh-CN':'传粉花园小径',hi:'परागण उद्यान पथ',ko:'꽃가루 정원 산책길'},
+  'constellation-sketch': {en:'Constellation sketch',vi:'Phác họa chòm sao',ja:'星座スケッチ','zh-CN':'星座速写',hi:'तारामंडल चित्रण',ko:'별자리 스케치'},
+  'wish-lantern': {en:'Wish-lantern orbit',vi:'Vòng đèn ước nguyện',ja:'願い灯りのオリジナル','zh-CN':'许愿灯轨道',hi:'इच्छा-दीप परिक्रमा',ko:'소원 등불 궤도'},
+  'meteor-watch': {en:'Meteor-watch gathering',vi:'Buổi ngắm mưa sao băng',ja:'流星観察会','zh-CN':'流星观测会',hi:'उल्का-दर्शन सभा',ko:'유성 관측 모임'},
+  'market-tasting': {en:'Harvest market tasting',vi:'Thử món chợ mùa gặt',ja:'収穫市の試食','zh-CN':'丰收市集品尝会',hi:'फसल बाज़ार स्वाद सभा',ko:'수확 장터 시식회'},
+  'recipe-exchange': {en:'Recipe exchange',vi:'Trao đổi công thức',ja:'レシピ交換','zh-CN':'食谱交换',hi:'रेसिपी आदान-प्रदान',ko:'레시피 교환'},
+  'pumpkin-weigh-in': {en:'Pumpkin weigh-in',vi:'Cân bí ngô hội chợ',ja:'かぼちゃの重量コンテスト','zh-CN':'南瓜称重赛',hi:'कद्दू तौल प्रतियोगिता',ko:'호박 무게 재기'},
+  'lantern-craft': {en:'Starlight lantern craft',vi:'Làm đèn lồng ánh sao',ja:'星明かりのランタン作り','zh-CN':'星光灯笼制作',hi:'तारों वाली लालटेन बनाना',ko:'별빛 등불 만들기'},
+  'warm-drink-share': {en:'Warm-drink sharing',vi:'Chia sẻ đồ uống ấm',ja:'温かい飲み物を分け合う','zh-CN':'分享暖饮',hi:'गरम पेय साझा करना',ko:'따뜻한 음료 나누기'},
+  'snow-sculpture': {en:'Snow-sculpture garden',vi:'Vườn điêu khắc tuyết',ja:'雪像ガーデン','zh-CN':'雪雕花园',hi:'बर्फ़ मूर्ति उद्यान',ko:'눈 조각 정원'}
+});
+export function getNexusCityFestivalActivityTitle(activityId:string,language:AppLanguage):string{
+  return NEXUS_CITY_FESTIVAL_ACTIVITY_TITLES[activityId]?.[language] ??
+    NEXUS_CITY_FESTIVAL_ACTIVITY_TITLES[activityId]?.en ?? 'Festival activity';
+}
+
 export const NEXUS_CITY_ORDERS:readonly CityOrder[]=Object.freeze([
   {
     id:'bakery-morning-batch',
@@ -281,6 +301,7 @@ function festivalDailyKey(festivalId:NexusCityFestivalId,buildingId:string,inter
 
 function activeFestivalForStation(buildingId:string,interactionId:string,now:Date):{
   festivalId:NexusCityFestivalId;
+  activityId:string;
   name:string;
   drops:readonly ResourceDrop[];
 }|undefined{
@@ -292,7 +313,7 @@ function activeFestivalForStation(buildingId:string,interactionId:string,now:Dat
   const local=new Date(now.getTime()+NEXUS_CITY_UTC_OFFSET_MINUTES*60_000);
   const hour=local.getUTCHours()+local.getUTCMinutes()/60;
   if(hour<service.startHour||hour>=service.endHour)return undefined;
-  return {festivalId:service.id,name:festival.name,drops:service.drops};
+  return {festivalId:service.id,activityId:service.activityId,name:festival.name,drops:service.drops};
 }
 
 function isMarketBuyStation(buildingId:string,interactionId:string):boolean{
@@ -459,12 +480,12 @@ export function getNexusCityEconomyOffers(
     ).join(' · ');
     offers.push({
       id:'festival-'+activeFestival.festivalId,
-      label:translateNexusCityCopy('Celebrate {festival} · claim seasonal gift',language,{
-        festival:translateNexusCityCopy(activeFestival.name,language)
-      }),
+      label:getNexusCityFestivalActivityTitle(activeFestival.activityId,language),
       description:already
         ? translateNexusCityCopy('Today’s festival gift has already been claimed.',language)
-        : translateNexusCityCopy('Festival gift · {items}',language,{items:summary}),
+        : translateNexusCityCopy('Festival activity · {festival} gift · {items}',language,{
+            festival:translateNexusCityCopy(activeFestival.name,language),items:summary
+          }),
       enabled:!already&&canAddDrops(inventory,activeFestival.drops),
       action:{action:'city-festival',buildingId,interactionId,festivalId:activeFestival.festivalId}
     });
