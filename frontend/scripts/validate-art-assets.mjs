@@ -177,33 +177,57 @@ if (sourceManifest) {
 if (npcSourceManifest) {
   const primary=Array.isArray(npcSourceManifest.confirmedMappings)?npcSourceManifest.confirmedMappings:[];
   const supplemental=Array.isArray(npcSourceManifest.supplementalMagnificMappings)?npcSourceManifest.supplementalMagnificMappings:[];
-  const residents=[...primary,...supplemental];
-  if(npcSourceManifest.sourceCount!==80||residents.length!==80){
-    fail('NPC source manifest must resolve exactly 80 canonical residents across primary and supplemental mappings.');
+  const nativeFallback=Array.isArray(npcSourceManifest.nativeFallbackIds)?npcSourceManifest.nativeFallbackIds:[];
+  const sourceResidents=[...primary,...supplemental];
+  const allResidents=[...sourceResidents,...nativeFallback];
+  if(npcSourceManifest.sourceCount!==64||primary.length!==64||supplemental.length!==0||nativeFallback.length!==16){
+    fail('NPC production manifest must define 64 retained source rigs and 16 native identity fallbacks.');
   }
-  if(!unique(residents.map(item=>item.id)))fail('NPC source manifest contains duplicate canonical resident IDs.');
-  if(!unique(residents.map(item=>item.name)))fail('NPC source manifest contains duplicate resident names.');
-  for(const resident of residents){
+  if(allResidents.length!==80||!unique(allResidents)){
+    fail('NPC production manifest must resolve exactly 80 unique canonical resident IDs across source rigs and native fallbacks.');
+  }
+  if(!unique(sourceResidents.map(item=>item.name)))fail('NPC retained source manifest contains duplicate resident names.');
+  for(const resident of sourceResidents){
     if(!/^npc_[a-z0-9_]+$/.test(resident.id||''))fail('NPC source manifest contains an invalid stable resident ID.');
     if(resident.bodyArchetype!==undefined&&!['standard','petite','tall'].includes(resident.bodyArchetype))fail('NPC '+resident.id+' has an unsupported body archetype.');
     const sourcePath=path.resolve(frontendRoot,'..','images',resident.sourceFile||'');
     try{await stat(sourcePath);}catch{fail('NPC '+resident.id+' source sheet is missing: '+String(resident.sourceFile));}
   }
+  const fineVoxelSource = await readFile(path.join(frontendRoot,'src/game/fine-voxel-character.ts'),'utf8').catch(()=> '');
+  const nativeRedrawStart=fineVoxelSource.indexOf('export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS');
+  const nativeRedrawEnd=fineVoxelSource.indexOf(']);',nativeRedrawStart);
+  const nativeRedrawBlock=nativeRedrawStart>=0&&nativeRedrawEnd>nativeRedrawStart
+    ? fineVoxelSource.slice(nativeRedrawStart,nativeRedrawEnd)
+    : '';
+  if(!nativeRedrawBlock)fail('Could not locate the native pixel-art resident renderer identity registry.');
+  for(const id of nativeFallback){
+    if(!/^npc_[a-z0-9_]+$/.test(id)||!nativeRedrawBlock.includes("'"+id+"'")){
+      fail('NPC '+id+' is marked as a native fallback but has no hand-authored native identity renderer entry.');
+    }
+  }
   const blocked=primary.filter(item=>item.status==='provisional-runtime-blocked'||item.runtimePreviewEligible===false);
   if(blocked.length)warn(blocked.length+' NPC source mappings remain blocked from preview pending exact-head frame/identity review: '+blocked.map(item=>item.id).join(', '));
   const pendingOwner=primary.filter(item=>item.visualQa?.ownerSignOff==='pending').length;
   if(pendingOwner)warn(pendingOwner+' NPC source mappings have source-to-roster QA recorded but still await owner visual sign-off.');
+  warn(nativeFallback.length+' residents intentionally use native pixel identity redraws instead of the retired low-quality source sheets.');
 }
-
 if (npcReport) {
   const characters = npcReport.characters;
   if (npcReport.schemaVersion !== 8 || npcReport.rigSize !== 128 || npcReport.frameCount !== 26 || npcReport.paletteColorCount !== 32) {
     fail('NPC build report does not match the 128px / 26-frame / 32-colour production contract.');
   }
-  if (!Array.isArray(characters) || characters.length !== 80) {
-    fail('NPC build report must contain exactly 80 generated character rigs.');
+  if (!Array.isArray(characters) || characters.length !== 64) {
+    fail('NPC build report must contain exactly 64 retained source character rigs.');
   } else {
     if (!unique(characters.map((character) => character.id))) fail('NPC generated character IDs must be unique.');
+    const fallbackIds=Array.isArray(npcReport.nativeFallbackCharacterIds)?npcReport.nativeFallbackCharacterIds:[];
+    const manifestFallbackIds=Array.isArray(npcSourceManifest?.nativeFallbackIds)?npcSourceManifest.nativeFallbackIds:[];
+    const runtimeIds=[...characters.map(character=>character.id),...fallbackIds];
+    if(npcReport.runtimeResidentCount!==80||fallbackIds.length!==16||
+       JSON.stringify(fallbackIds)!==JSON.stringify(manifestFallbackIds)||
+       runtimeIds.length!==80||!unique(runtimeIds)){
+      fail('NPC build report must account for 64 source rigs plus the same 16 unique native fallbacks in the 80-resident roster.');
+    }
     for (const character of characters) {
       if (!isSafeAssetId(character.id)) {
         fail('NPC ID must be a safe lowercase slug: ' + String(character.id));
@@ -226,6 +250,8 @@ if (npcReport) {
     const authoredActions = characters.reduce((total, character) => total + (character.actionsFound || 0), 0);
     console.log('NPC_ART_SUMMARY ' + JSON.stringify({
       characters: characters.length,
+      runtimeResidents: npcReport.runtimeResidentCount,
+      nativeFallbacks: npcReport.nativeFallbackCharacterIds.length,
       authoredExpressions,
       authoredActions,
       charactersWithFallbacks: incomplete.length
