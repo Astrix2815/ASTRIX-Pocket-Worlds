@@ -222,6 +222,61 @@ test("server daily claims reject full inventory without recording a claim marker
   assert.equal(save.inventory.harvestedNodes.some((item) => item.startsWith("nexus-daily-reward:")), false);
 });
 
+test("daily reward endpoint authenticates, checks the save version and returns only server-granted materials", async () => {
+  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
+  save.worldSystems.activityProgress = {
+    schemaVersion: 1,
+    townDate: "2026-12-27",
+    missions: [{
+      id: "daily-2026-12-27-greet-resident",
+      activityId: "greet-resident",
+      goal: 1,
+      progress: 1,
+      completedActionIds: ["greet-action-001"],
+      countedTargetIds: [],
+      completed: true
+    }]
+  };
+  const database = fakeDatabase([
+    [{ document: save, version: 7 }],
+    [{ version: 8, updated_at: "2026-12-27T14:00:02.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(
+    request("POST", {
+      expectedVersion: 7,
+      progressKind: "daily-board",
+      missionId: "daily-2026-12-27-greet-resident"
+    }, "signed-token", "/api/player-save/daily-reward"),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql, now: () => new Date("2026-12-27T14:00:02.000Z") }
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.version, 8);
+  assert.deepEqual(body.reward, { itemId: "petal", amount: 1 });
+  assert.equal(body.save.inventory.items.petal, 1);
+  assert.equal(database.statements.length, 2);
+  assert.match(database.statements[1].text, /WHERE owner_id = \? AND version = \?/);
+});
+
+test("daily reward endpoint rejects missing sessions and malformed claim bodies", async () => {
+  const unauthenticated = await handlePlayerSaveApi(
+    request("POST", { expectedVersion: 7, progressKind: "daily-board", missionId: "daily-2026-12-27-greet-resident" }, null, "/api/player-save/daily-reward"),
+    env,
+    { createSql: () => { throw new Error("Database must not be opened without a session."); } }
+  );
+  assert.equal(unauthenticated.status, 401);
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(
+    request("POST", { expectedVersion: 7, progressKind: "other", missionId: "arbitrary" }, "signed-token", "/api/player-save/daily-reward"),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+  assert.equal(invalid.status, 400);
+  assert.equal(database.statements.length, 0);
+});
+
 test("v8 Museum layouts allow canonical Curio pedestal placements only", () => {
   const valid = playerSave(8);
   valid.worldSystems.museumGalleryLayouts = [{
