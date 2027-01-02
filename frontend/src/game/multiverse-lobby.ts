@@ -440,7 +440,10 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   // Seven primary avenues/spokes form the legible town circulation. The
   // remaining authored connector splines are soft grass footpaths in the
   // renderer; painting all fifteen as sand made the overview read as a grid.
-  for(const route of NEXUS_CITY_SAND_ROUTES.slice(0,7))paintSplinePath(world,route,1,'sand');
+  for(const routeIndex of [0,1,3]){
+    const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
+    if(route)paintSplinePath(world,route,1,'sand');
+  }
 
   // Compact civic courts: the plaza, market forecourt and observatory terrace.
   paintEllipse(world, 60, 60, 3.8, 3.1, 'stone');
