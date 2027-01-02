@@ -60,8 +60,8 @@ export interface NexusDailyActivityBoard {
   title: string;
   subtitle: string;
   activities: NexusDailyActivity[];
-  /** Suggestions are not reward claims. Rewards require a server-authoritative clock and claim endpoint. */
-  rewardClaimsEnabled: false;
+  /** Only rotating suggestions backed by server-recorded actions can be claimed. */
+  rewardClaimsEnabled: true;
 }
 
 interface ActivityTemplate {
