@@ -1,6 +1,6 @@
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import type { WorldDocument } from '../core/world';
-import { getNexusCityDistrict, type NexusCityDistrictId } from './nexus-city-block-plan';
+import { getNexusCityDistrict } from './nexus-city-block-plan';
 import type { LobbyCityFixture } from './multiverse-lobby';
 import { getNexusDistrictArtProfile, NEXUS_CITY_DISTRICT_IDS } from './nexus-city-art-direction';
 
@@ -138,7 +138,7 @@ export function getNexusCityLandscapeFixtures(
   }
   // Apply the same safety net to public groves: one small grove per district
   // is guaranteed without placing trees on roads, water, plots or doorsteps.
-  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+  for(const district of NEXUS_CITY_DISTRICT_IDS){
     if(result.some(item=>item.type==='tree'&&getNexusCityDistrict(item.x,item.y)===district))continue;
     let groveIndex=0;
     for(let y=4;y<world.height-4&&groveIndex<1;y++)for(let x=4;x<world.width-4&&groveIndex<1;x++){
