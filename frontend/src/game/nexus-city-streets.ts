@@ -40,7 +40,7 @@ export function applyNexusCityStreetPlan(
     if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = surface;
   };
 
-  // Keep the two cross-town avenues to their authored one-cell carriageway.
+  // Keep the two cross-town avenues and Market Street to their one-cell carriageways.
   // Their 2.5D edge treatment supplies visual width; widening the collision
   // surface into adjacent cells erased the planted frontage strips and made
   // entire blocks read as empty paved plazas.
@@ -66,6 +66,11 @@ export function applyNexusCityStreetPlan(
     const dx=x1-x0,dy=y1-y0;
     const [sidewalkDx,sidewalkDy]=Math.abs(dx)>=Math.abs(dy)?[0,1] as const:[1,0] as const;
     const steps = Math.max(Math.abs(dx), Math.abs(dy));
+    // Long surfaced sections recreate the old block-grid even when the
+    // primary splines are narrowed. Keep only short stone hardstands and
+    // compact gravel links; the main avenues are painted separately above.
+    if(section.surface==='stone'&&steps>10)continue;
+    if(section.surface==='sand'&&steps>14)continue;
     for (let step = 0; step <= steps; step++) {
       const x = x0 + Math.sign(dx) * step;
       const y = y0 + Math.sign(dy) * step;
