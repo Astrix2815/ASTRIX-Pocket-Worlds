@@ -8,7 +8,7 @@ import {
   type AvatarDirection
 } from '../core/world-avatar';
 import type { PlacedDecoration, WorldDocument } from '../core/world';
-import { isWorldCharacterId, type WorldCharacterId } from './world-characters';
+import { isWorldCharacterId, WORLD_CHARACTERS, type WorldCharacterId } from './world-characters';
 import { canTraverseNexusIsoSlope, getWorldTerrainElevationLevel } from './nexus-city-projection';
 
 const DIRECTIONS: readonly AvatarDirection[] = ['up', 'right', 'down', 'left'];
@@ -20,8 +20,17 @@ const DIRECTION_DELTAS: Readonly<Record<AvatarDirection, AvatarPosition>> = {
 };
 /** Decoration IDs identify world instances, while schedules and relationships use character IDs. */
 export function getNpcCharacterId(npc: Pick<PlacedDecoration, 'type' | 'id'>): WorldCharacterId | null {
-  if (npc.type === 'npc') return isWorldCharacterId(npc.id) ? npc.id : 'npc_mira';
-  return isWorldCharacterId(npc.type) ? npc.type : null;
+  if (npc.type !== 'npc') return isWorldCharacterId(npc.type) ? npc.type : null;
+  if (isWorldCharacterId(npc.id)) return npc.id;
+
+  // Legacy generic decorations sometimes wrap the canonical character ID in
+  // an instance key (for example "resident_npc_fern_01"). Resolve only a
+  // uniquely delimited canonical ID; ambiguous or unknown IDs keep the legacy
+  // Mira fallback rather than assigning the wrong resident's schedule/memory.
+  const matches = WORLD_CHARACTERS.filter(({ id }) =>
+    new RegExp(`(^|[^a-z0-9])${id}($|[^a-z0-9])`, 'i').test(npc.id)
+  );
+  return matches.length === 1 ? matches[0]!.id : 'npc_mira';
 }
 
 export const NPC_WANDER_RADIUS = 3;
