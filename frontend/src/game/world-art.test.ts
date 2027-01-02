@@ -45,16 +45,16 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
-    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.78);
-    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBeGreaterThanOrEqual(0.75);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.64);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBeGreaterThanOrEqual(0.62);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds.left).toBeCloseTo(725.44,8);
-    expect(bounds.top).toBeCloseTo(313.28,8);
-    expect(bounds.right).toBeCloseTo(1274.56,8);
-    expect(bounds.bottom).toBeCloseTo(874.88,8);
+    expect(bounds.left).toBeCloseTo(774.72,8);
+    expect(bounds.top).toBeCloseTo(400.64,8);
+    expect(bounds.right).toBeCloseTo(1225.28,8);
+    expect(bounds.bottom).toBeCloseTo(861.44,8);
     expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
     expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
   });
@@ -65,12 +65,12 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     // A larger caller value cannot expand the landmark beyond its source-art bounds.
     expect(getWorldTreeHeroRenderBounds(1000,800,2))
       .toEqual({left:648,top:176,right:1352,bottom:896});
-    // Invalid scales fall back to the same 0.78× bounds used by the renderer.
+    // Invalid scales fall back to the same 0.64× bounds used by the renderer.
     const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
-    expect(fallback.left).toBeCloseTo(725.44,8);
-    expect(fallback.top).toBeCloseTo(313.28,8);
-    expect(fallback.right).toBeCloseTo(1274.56,8);
-    expect(fallback.bottom).toBeCloseTo(874.88,8);
+    expect(fallback.left).toBeCloseTo(774.72,8);
+    expect(fallback.top).toBeCloseTo(400.64,8);
+    expect(fallback.right).toBeCloseTo(1225.28,8);
+    expect(fallback.bottom).toBeCloseTo(861.44,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
