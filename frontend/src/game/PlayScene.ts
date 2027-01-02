@@ -1289,8 +1289,6 @@ export class PlayScene extends Phaser.Scene {
         // stale version. Only VERSION_CONFLICT is retried by this helper.
         const committed = await retryPlayerSaveVersionConflicts(async () => {
           const remote = await cloudClient.get<PlayerSaveDocument>();
-          let expectedVersion = remote.version;
-
           if (remote.save === null) {
             // A new account may be initialized from this device's current save.
             // A competing device that creates the save first wins the CAS; the
@@ -1302,8 +1300,7 @@ export class PlayScene extends Phaser.Scene {
                 skillProgress: createDefaultNexusSkillProgress()
               }
             };
-            const created = await cloudClient.put(0, initialCloudSave);
-            expectedVersion = created.version;
+            await cloudClient.put(0, initialCloudSave);
           } else {
             const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
             const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
@@ -1319,8 +1316,7 @@ export class PlayScene extends Phaser.Scene {
             // Migrate the cloud document itself. Do not upload this device's
             // local social/creator sections over a newer save from another tab.
             if (rawCloudVersion !== 8) {
-              const migrated = await cloudClient.put(remote.version, cloudSave);
-              expectedVersion = migrated.version;
+              await cloudClient.put(remote.version, cloudSave);
             }
           }
 
