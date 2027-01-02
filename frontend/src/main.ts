@@ -1268,10 +1268,15 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
         previousChatBond,
         friendAdventureState.friendship[currentFriendId] ?? 0
       );
-      const chatGain = Math.max(0, nextMemory.rapport - previousChatBond);
-      const unifiedBond = Math.min(20, previousBond + chatGain);
+      // Free-form chat and local AI remain private to this browser. Online
+      // rapport is changed only by the authenticated gift/reply/hangout action.
+      const unifiedBond = isOnlineAccountConfigured()
+        ? previousBond
+        : Math.min(20, previousBond + Math.max(0, nextMemory.rapport - previousChatBond));
       nextChat = withNpcChatMemory(next, currentFriendId, { ...nextMemory, rapport: unifiedBond });
-      nextFriendship = syncFriendshipBond(friendAdventureState, currentFriendId, unifiedBond).state;
+      if (!isOnlineAccountConfigured()) {
+        nextFriendship = syncFriendshipBond(friendAdventureState, currentFriendId, unifiedBond).state;
+      }
     }
     updatePlayerSave(window.localStorage, {
       npcChat: nextChat,
