@@ -2867,6 +2867,13 @@ test('Worldseed Garden plants into Player Save v8 and survives a reload', async 
   await openGarden();
   const dialog = page.locator('#play-worldseed-dialog');
   await expect(dialog).toBeVisible();
+  const gardenCloudSync = page.locator('#play-worldseed-cloud-sync');
+  await expect(gardenCloudSync).toBeVisible();
+  await expect(gardenCloudSync).toBeDisabled();
+  await expect(gardenCloudSync).toHaveText('Sync Garden to cloud');
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(gardenCloudSync).toHaveText('Đồng bộ Vườn lên cloud');
+  await page.locator('#app-language-select').selectOption('en');
   const firstPlot = page.locator('#play-worldseed-plots .worldseed-plot-card').first();
   await firstPlot.getByRole('button', { name: 'Plant seed' }).click();
   await expect(page.locator('#play-worldseed-status')).toContainText('Seed planted');
