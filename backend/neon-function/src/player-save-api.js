@@ -1286,12 +1286,12 @@ function getRetainedNexusDailyLedgerMarkers(inventory, now) {
   const cutoff = new Date(Date.parse(cityDayKey(now) + "T00:00:00.000Z") - 30 * 86_400_000)
     .toISOString().slice(0, 10);
   const recent = inventory.harvestedNodes.filter((item) => {
-    const match = item.match(/^nexus-daily-(?:action|reward):(\d{4}-\d{2}-\d{2}):/);
+    const match = item.match(/^nexus-(?:daily-(?:action|reward)|social-hangout):(\d{4}-\d{2}-\d{2}):/);
     return match && match[1] >= cutoff;
   });
-  // Claims have higher priority than progress details: no burst of new actions
-  // can evict a one-time reward marker during its 30-day idempotency window.
-  const rewards = [...new Set(recent.filter((item) => item.startsWith("nexus-daily-reward:")))]
+  // One-time reward and rapport markers outrank progress details.
+  const rewards = [...new Set(recent.filter((item) =>
+    item.startsWith("nexus-daily-reward:") || item.startsWith("nexus-social-hangout:")))]
     .slice(-MAX_PLAYER_SAVE_HARVESTS);
   const actionCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - rewards.length);
   const actions = [...new Set(recent.filter((item) => item.startsWith("nexus-daily-action:")))];
@@ -1305,6 +1305,7 @@ function appendNexusDailyLedgerMarker(inventory, marker, now) {
   const ordinary = inventory.harvestedNodes.filter((item) =>
     !item.startsWith("nexus-daily-action:") &&
     !item.startsWith("nexus-daily-reward:") &&
+    !item.startsWith("nexus-social-hangout:") &&
     item !== marker
   );
   const ordinaryCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - retainedMarkers.length);
@@ -1487,14 +1488,16 @@ function removeCityInventoryItem(items, itemId, amount) {
 }
 
 function appendCityDailyKey(inventory, key) {
-  if (key.startsWith("nexus-daily-action:") || key.startsWith("nexus-daily-reward:")) {
+  if (key.startsWith("nexus-daily-action:") || key.startsWith("nexus-daily-reward:") || key.startsWith("nexus-social-hangout:")) {
     appendNexusDailyLedgerMarker(inventory, key, new Date());
     return;
   }
   const protectedMarkers = getRetainedNexusDailyLedgerMarkers(inventory, new Date())
     .slice(-(MAX_PLAYER_SAVE_HARVESTS - 1));
   const ordinary = inventory.harvestedNodes.filter((item) =>
-    !item.startsWith("nexus-daily-action:") && !item.startsWith("nexus-daily-reward:") && item !== key);
+    !item.startsWith("nexus-daily-action:") &&
+    !item.startsWith("nexus-daily-reward:") &&
+    !item.startsWith("nexus-social-hangout:") && item !== key);
   const capacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - protectedMarkers.length - 1);
   inventory.harvestedNodes = [
     ...(capacity > 0 ? ordinary.slice(-capacity) : []),
