@@ -16,6 +16,73 @@ export interface NexusDailyRewardClaimResult {
  */
 let nexusDailyRewardQueue: Promise<void> = Promise.resolve();
 
+export interface NexusDailyActivityActionResult {
+  townDate: string;
+  progress: number;
+  goal: number;
+  alreadyRecorded: boolean;
+}
+
+/**
+ * Send one gameplay action to the versioned Neon endpoint. The server stamps
+ * its own UTC+7 date and stores a deduplicated action marker in protected save data.
+ */
+export async function syncNexusDailyActivityAction(
+  progressKind: PlayerDailyRewardProgressKind,
+  activityId: string,
+  actionId: string,
+  townDate: string,
+  targetId?: string
+): Promise<NexusDailyActivityActionResult> {
+  if (!isOnlineAccountConfigured()) throw new Error('Sign in and configure cloud Player Save to sync daily activity.');
+  const localSave = readPlayerSave(window.localStorage);
+  if (localSave.worldClock.paused || localSave.worldClock.serverSyncAt === null ||
+      getWorldClockTownDate(localSave.worldClock) !== townDate) {
+    throw new Error('Resume and sync the account town clock before recording daily activity.');
+  }
+  const cloud = getPlayerSaveCloudClient();
+  const snapshot = await cloud.get<PlayerSaveDocument>();
+  if (!snapshot.save || snapshot.version < 1) {
+    throw new Error('Create or upload your Player Save in the account panel before recording online daily activity.');
+  }
+  const remoteSave = parsePlayerSave(JSON.stringify(snapshot.save));
+  if (remoteSave.worldClock.paused || remoteSave.worldClock.serverSyncAt === null ||
+      getWorldClockTownDate(remoteSave.worldClock) !== townDate) {
+    throw new Error('The account town date has changed. Sync the town clock and retry this action.');
+  }
+  const result = await cloud.performDailyActivityAction(
+    snapshot.version, progressKind, activityId, actionId, townDate, targetId
+  );
+  const authoritative = parsePlayerSave(JSON.stringify(result.save));
+  // Keep only the server-owned clock heartbeat from the response; unrelated
+  // local edits remain untouched and will be synced by their normal workflows.
+  const currentLocal = readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage, {
+    worldClock: authoritative.worldClock
+  });
+  return {
+    townDate: result.townDate,
+    progress: result.progress,
+    goal: result.goal,
+    alreadyRecorded: result.alreadyRecorded
+  };
+}
+
+/** Serialize both action writes and reward claims across the Daily Board and Daily Life widgets. */
+export function enqueueNexusDailyActivityAction(
+  progressKind: PlayerDailyRewardProgressKind,
+  activityId: string,
+  actionId: string,
+  townDate: string,
+  targetId?: string
+): Promise<NexusDailyActivityActionResult> {
+  const action = nexusDailyRewardQueue.then(() =>
+    syncNexusDailyActivityAction(progressKind, activityId, actionId, townDate, targetId)
+  );
+  nexusDailyRewardQueue = action.then(() => undefined, () => undefined);
+  return action;
+}
+
 /** Serialize account writes shared by Daily Board and Daily Life widgets. */
 export function enqueueNexusDailyRewardClaim(
   progressKind: PlayerDailyRewardProgressKind,
