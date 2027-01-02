@@ -125,7 +125,7 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
+  it('loads only the requested, retained NPC files and rejects a retired legacy sheet', () => {
     const requested = ['npc_mira', 'npc_pip', 'npc_berry', 'npc_unknown'];
     expect(getNpcCharacterArtSources(requested)).toEqual([
       {
@@ -141,18 +141,11 @@ describe('NPC character-sheet runtime art', () => {
         file: '/images/npc-character-sprites/npc_pip-production.webp',
         bodyArchetype: 'standard',
         prebuiltRig: true
-      },
-      {
-        id: 'npc_berry',
-        key: 'npc-art-source-npc_berry',
-        file: '/images/npc-character-sprites/npc_berry-production.webp',
-        bodyArchetype: 'standard',
-        prebuiltRig: true
       }
     ]);
     expect(getNpcCharacterArtTextureKey('npc_mira')).toBe('npc-art-npc_mira');
     expect(getNpcCharacterArtTextureKey('npc_comet')).toBe('npc-art-npc_comet');
-    expect(getNpcCharacterArtTextureKey('npc_berry')).toBe('npc-art-npc_berry');
+    expect(getNpcCharacterArtTextureKey('npc_berry')).toBeUndefined();
     expect(getNpcCharacterArtSheet('npc_unknown')).toBeUndefined();
   });
 
@@ -169,13 +162,16 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('compiles all sixteen legacy review sheets into the same clean runtime sprite rig', () => {
+  it('keeps all sixteen retired legacy sheets out of every runtime art loader', () => {
     const ids = ['npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
+    expect(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS).toEqual(ids);
     for (const id of ids) {
-      const sheet = getNpcCharacterArtSheet(id);
-      expect(sheet?.prebuiltRig).toBe(true);
-      expect(sheet?.file).toBe(id.replace('npc_', 'npc_') + '-production.webp');
-      expect(getNpcCharacterArtSources([id])[0]?.file).toBe('/images/npc-character-sprites/' + id + '-production.webp');
+      const sheet = NPC_CHARACTER_ART_SHEETS.find((item) => item.id === id);
+      expect(sheet?.runtimePreviewEligible).toBe(false);
+      expect(sheet?.reviewNote).toContain('retired from runtime');
+      expect(getNpcCharacterArtSheet(id)).toBeUndefined();
+      expect(getNpcCharacterArtTextureKey(id)).toBeUndefined();
+      expect(getNpcCharacterArtSources([id])).toHaveLength(0);
     }
   });
 
@@ -234,17 +230,13 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
     expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(11);
     expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(11);
-    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(9);
+    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(5);
     const expectedFaces:Record<string,Partial<Record<NpcCharacterEmotion,number>>> = {
       npc_mira:{happy:6,excited:7},
       npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
       npc_mochi:{happy:6,excited:7},
-      npc_fern:{happy:7},
-      npc_bram:{neutral:6},
       npc_biscuit:{sleepy:6,happy:7,sad:10},
-      npc_pebble:{neutral:6,surprised:8},
-      npc_berry:{happy:6,excited:9},
-      npc_clover:{neutral:6}
+      npc_pebble:{neutral:6,surprised:8}
     };
     for(const [id,frames] of Object.entries(expectedFaces)){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
@@ -263,7 +255,7 @@ describe('NPC character-sheet runtime art', () => {
     const unreviewed=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
       !Object.hasOwn(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES,sheet.id)
     );
-    expect(unreviewed).toHaveLength(71);
+    expect(unreviewed).toHaveLength(75);
     for(const sheet of unreviewed){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
         expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,emotion)).toBeUndefined();
