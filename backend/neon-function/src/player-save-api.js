@@ -790,7 +790,7 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 }
 
 const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
-const FRIEND_QUEST_DEFINITIONS = Object.freeze({
+export const FRIEND_QUEST_DEFINITIONS = Object.freeze({
   npc_mira: { questId: "quest-npc_mira", target: "tree", goal: 2, reward: 5 },
   npc_pip: { questId: "quest-npc_pip", target: "flower", goal: 3, reward: 6 },
   npc_mochi: { questId: "quest-npc_mochi", target: "friend", goal: 2, reward: 7 },
