@@ -428,14 +428,14 @@ describe('Nexus City soft-isometric projection', () => {
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(1_400);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(1_650);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(650);
-    expect(counts.get('fern-patch')??0).toBeLessThan(750);
-    expect(counts.get('moss-patch')??0).toBeGreaterThan(950);
-    expect(counts.get('moss-patch')??0).toBeLessThan(1_100);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(450);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(550);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(780);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(900);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(620);
+    expect(counts.get('fern-patch')??0).toBeLessThan(700);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(350);
+    expect(counts.get('moss-patch')??0).toBeLessThan(420);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(290);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(335);
     const adjacentPatchCells={fern:0,moss:0,flowers:0};
     for(let y=0;y<120;y++)for(let x=0;x<119;x++){
       const current=getNexusIsoGrassGroundDetail(x,y);
@@ -446,8 +446,8 @@ describe('Nexus City soft-isometric projection', () => {
       }
     }
     expect(adjacentPatchCells.fern).toBeGreaterThan(200);
-    expect(adjacentPatchCells.moss).toBeGreaterThan(250);
-    expect(adjacentPatchCells.flowers).toBeGreaterThan(80);
+    expect(adjacentPatchCells.moss).toBeGreaterThan(260);
+    expect(adjacentPatchCells.flowers).toBeGreaterThan(150);
     expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));
