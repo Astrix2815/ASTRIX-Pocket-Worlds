@@ -126,6 +126,7 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
   memoriesRoot.replaceChildren(makeNode('strong','creator-list-heading',copy.photos));
   const syncCopy=CREATOR_CLOUD_SYNC_COPY[getSavedAppLanguage()];
   const cloudSaveButton=makeNode('button','button button-quiet',cloudSaveSyncBusy?syncCopy.syncing:syncCopy.action);
+  cloudSaveButton.id='creator-cloud-sync-save';
   cloudSaveButton.type='button';
   cloudSaveButton.disabled=!isOnlineAccountConfigured()||cloudSaveSyncBusy;
   cloudSaveButton.addEventListener('click',async()=>{
@@ -146,8 +147,7 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
       showStatus(syncCopy.failed+' '+(error instanceof Error?error.message:'Unknown error'),true);
     }finally{
       cloudSaveSyncBusy=false;
-      cloudSaveButton.disabled=!isOnlineAccountConfigured();
-      cloudSaveButton.textContent=CREATOR_CLOUD_SYNC_COPY[getSavedAppLanguage()].action;
+      if(version===galleryRenderVersion)void renderPhotoGallery(COPY[getSavedAppLanguage()]);
     }
   });
   const cloudBrowse=makeNode('button','button button-quiet',cloudLibraryLoading?copy.cloudLoading:copy.cloudBrowse);
