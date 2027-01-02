@@ -103,7 +103,7 @@ function renderSession():void{
  if(sessionObjectives){sessionObjectives.replaceChildren();if(s)s.objectives.forEach((o,i)=>{
   const row=document.createElement('div');row.className='play-coop-objective';
   const label=document.createElement('span');label.textContent=copy.objective(i+1)+' · '+copy.progress(o.contributions,o.required);
-  const button=document.createElement('button');button.type='button';button.className='button button-quiet';button.textContent=o.selfContributed?copy.checked:copy.check;
+  const button=document.createElement('button');button.type='button';button.className='button button-quiet play-coop-check-objective';button.textContent=o.selfContributed?copy.checked:copy.check;
   button.disabled=s.state!=='active'||!s.selfJoined||o.complete||o.selfContributed;
   button.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-objective',{detail:{objectiveId:o.id}})));
   row.append(label);
