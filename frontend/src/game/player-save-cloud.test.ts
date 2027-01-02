@@ -33,6 +33,38 @@ describe("PlayerSaveCloudClient", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("claims a completed daily reward through the versioned account endpoint", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/daily-reward");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 12,
+        progressKind: "daily-board",
+        missionId: "daily-2027-01-02-greet-resident"
+      });
+      return response({
+        ok: true,
+        save,
+        version: 13,
+        updatedAt: "2027-01-02T03:00:00.000Z",
+        townDate: "2027-01-02",
+        reward: { itemId: "petal", amount: 1 },
+        message: "Daily activity reward claimed."
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    await expect(client.performDailyRewardClaim(12, "daily-board", "daily-2027-01-02-greet-resident"))
+      .resolves.toMatchObject({ version: 13, townDate: "2027-01-02", reward: { itemId: "petal", amount: 1 } });
+  });
+
+  it("rejects invalid daily reward identities before making a request", async () => {
+    const fetcher = vi.fn(async () => response({}));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    await expect(client.performDailyRewardClaim(12, "daily-board", "daily-2027-01-02-birthday-npc_mira")).rejects.toThrow();
+    await expect(client.performDailyRewardClaim(12, "world-life", "daily-2027-01-02-unknown")).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("reads an empty cloud account without inventing a local save", async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe("https://cloud.example/api/v1/player-save");
