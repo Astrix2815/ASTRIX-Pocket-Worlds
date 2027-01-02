@@ -12,7 +12,8 @@ import {
   NEXUS_CITY_CRAFT_RECIPES,
   NEXUS_CITY_CRAFT_STATION,
   NEXUS_CITY_CRAFT_GOODS,
-  NEXUS_CITY_FESTIVAL_SERVICES
+  NEXUS_CITY_FESTIVAL_SERVICES,
+  getNexusCityFestivalActivityTitle
 } from './nexus-city-economy';
 import { getNexusInteriorLayout } from './nexus-city-interiors';
 
@@ -196,6 +197,20 @@ describe('Nexus City daily interior economy',()=>{
         expect(layout?.interactions.some(item=>item.id===service.interactionId),service.activityId).toBe(true);
       }
     }
+  });
+
+  it('provides twelve distinct localized names for the seasonal festival activities',()=>{
+    expect(NEXUS_CITY_FESTIVAL_SERVICES).toHaveLength(12);
+    const titles=new Set<string>();
+    for(const service of NEXUS_CITY_FESTIVAL_SERVICES){
+      for(const language of APP_LANGUAGES){
+        const title=getNexusCityFestivalActivityTitle(service.activityId,language);
+        expect(title.length,service.activityId+':'+language).toBeGreaterThan(2);
+        expect(title,service.activityId+':'+language).not.toBe('Festival activity');
+      }
+      titles.add(getNexusCityFestivalActivityTitle(service.activityId,'en'));
+    }
+    expect(titles.size).toBe(12);
   });
 
   it('grants each festival station once per event day without blocking the other activities',()=>{
