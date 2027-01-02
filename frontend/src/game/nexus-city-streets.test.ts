@@ -97,9 +97,11 @@ describe('unified Nexus City streets', () => {
     };
     expect(counts('garden').grass).toBeGreaterThan(10);
     expect(counts('clearing').grass).toBeGreaterThan(10);
-    expect(counts('square').stone).toBeGreaterThan(100);
-    // Market courts must keep real planted pockets between the promenade,
-    // trading aisle and vendor pads rather than becoming paved rectangles.
+    expect(counts('square').stone).toBeGreaterThan(25);
+    expect(counts('square').grass).toBeGreaterThan(100);
+    expect(counts('square').sand).toBeGreaterThan(10);
+    // Market courts keep planted pockets between the promenade, trading aisle
+    // and vendor pads instead of turning into solid paved rectangles.
     expect(counts('market').grass).toBeGreaterThan(20);
     expect(counts('market').stone).toBeGreaterThan(100);
   });
