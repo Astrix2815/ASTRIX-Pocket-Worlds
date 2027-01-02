@@ -14,6 +14,7 @@ import {
   type NexusCreatorStudioState
 } from './nexus-creator-studio';
 import { getPlayerAssetsClient, isOnlineAccountConfigured } from './auth-client';
+import type { PlayerCloudAsset } from './player-assets';
 import type { WorldClockState } from '../core/world-clock';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
@@ -26,13 +27,15 @@ const COPY: Readonly<Record<AppLanguage, {
   photos:string; clips:string; looks:string; privateNote:string; empty:string;
   saved:string; error:string; placeholder:string; recordClip:string; recording:string; clipSaved:string;
   cloudBackup:string; cloudUploading:string; cloudBackedUp:(id:string)=>string; cloudBackupMissing:string;
+  cloudBrowse:string; cloudLoading:string; cloudImport:string; cloudImported:string; cloudAlreadyImported:string;
+  cloudImportedCaption:string; cloudAlbumTitle:string; cloudEmpty:string;
 }>> = {
-  en:{title:'Creator Studio',location:'Current scene',shotTitle:'Memory title',caption:'Caption / moment',saveMemory:'Capture & save photo',recordClip:'Record 8-second clip',recording:'Recording an 8-second silent clip…',clipSaved:'Your private video clip was saved on this device.',clipTitle:'Short-clip storyboard',makeClip:'Create storyboard',lookbookTitle:'Fashion lookbook',makeLookbook:'Create lookbook',photos:'Memory notes',clips:'Storyboards',looks:'Lookbooks',privateNote:'Photos and silent clips stay in this device’s IndexedDB; captions and storyboard metadata are in Player Save v8. You can manually back up a photo to your private cloud image library; WebM videos remain local. Nothing uploads automatically.',empty:'Nothing created yet.',saved:'Saved in your private Creator Studio.',error:'Could not save this creator record.',placeholder:'Describe the moment…',cloudBackup:'Back up photo privately',cloudUploading:'Uploading photo…',cloudBackedUp:id=>'Private cloud copy saved · '+id,cloudBackupMissing:'The local photo file is not available on this device.'},
-  vi:{title:'Xưởng sáng tạo',location:'Khung cảnh hiện tại',shotTitle:'Tên kỷ niệm',caption:'Chú thích / khoảnh khắc',saveMemory:'Chụp và lưu ảnh',recordClip:'Quay clip 8 giây',recording:'Đang quay clip không âm thanh trong 8 giây…',clipSaved:'Clip riêng tư đã được lưu trên thiết bị này.',clipTitle:'Kịch bản clip ngắn',makeClip:'Tạo storyboard',lookbookTitle:'Lookbook thời trang',makeLookbook:'Tạo lookbook',photos:'Ghi chú khoảnh khắc',clips:'Storyboard',looks:'Lookbook',privateNote:'Ảnh và clip không âm thanh vẫn lưu trong IndexedDB trên thiết bị này; chú thích và storyboard lưu trong Player Save v8. Bạn có thể chủ động sao lưu ảnh vào thư viện ảnh cloud riêng tư của tài khoản; video WebM vẫn lưu cục bộ. Không có nội dung nào tự động tải lên.',empty:'Chưa có nội dung.',saved:'Đã lưu vào Creator Studio riêng tư.',error:'Không thể lưu nội dung sáng tạo này.',placeholder:'Mô tả khoảnh khắc…',cloudBackup:'Sao lưu ảnh lên cloud riêng tư',cloudUploading:'Đang tải ảnh lên…',cloudBackedUp:id=>'Đã sao lưu vào cloud riêng tư · '+id,cloudBackupMissing:'Không tìm thấy file ảnh cục bộ trên thiết bị này.'},
-  ja:{title:'クリエイタースタジオ',location:'現在のシーン',shotTitle:'思い出のタイトル',caption:'キャプション / 瞬間',saveMemory:'写真を撮影して保存',recordClip:'8秒の動画を録画',recording:'音声なしの動画を8秒間録画しています…',clipSaved:'プライベート動画をこの端末に保存しました。',clipTitle:'ショート動画ストーリーボード',makeClip:'絵コンテを作成',lookbookTitle:'ファッションルックブック',makeLookbook:'ルックブックを作成',photos:'思い出メモ',clips:'絵コンテ',looks:'ルックブック',privateNote:'写真と無音クリップはこの端末のIndexedDBに保存され、キャプションと絵コンテ情報はPlayer Save v8に保存されます。写真は操作して自分専用のクラウド画像ライブラリにバックアップできます。WebM動画はローカルに残り、自動アップロードはされません。',empty:'まだ作成されていません。',saved:'プライベートスタジオに保存しました。',error:'保存できませんでした。',placeholder:'この瞬間を説明…',cloudBackup:'写真を非公開クラウドに保存',cloudUploading:'写真をアップロード中…',cloudBackedUp:id=>'非公開クラウドに保存済み · '+id,cloudBackupMissing:'この端末にローカル写真ファイルがありません。'},
+  en:{title:'Creator Studio',location:'Current scene',shotTitle:'Memory title',caption:'Caption / moment',saveMemory:'Capture & save photo',recordClip:'Record 8-second clip',recording:'Recording an 8-second silent clip…',clipSaved:'Your private video clip was saved on this device.',clipTitle:'Short-clip storyboard',makeClip:'Create storyboard',lookbookTitle:'Fashion lookbook',makeLookbook:'Create lookbook',photos:'Memory notes',clips:'Storyboards',looks:'Lookbooks',privateNote:'Photos and silent clips stay in this device’s IndexedDB; captions and storyboard metadata are in Player Save v8. You can manually back up a photo to your private cloud image library; WebM videos remain local. Nothing uploads automatically.',empty:'Nothing created yet.',saved:'Saved in your private Creator Studio.',error:'Could not save this creator record.',placeholder:'Describe the moment…',cloudBackup:'Back up photo privately',cloudUploading:'Uploading photo…',cloudBackedUp:id=>'Private cloud copy saved · '+id,cloudBackupMissing:'The local photo file is not available on this device.',cloudBrowse:'Open private cloud library',cloudLoading:'Loading your private photos…',cloudImport:'Import to Studio',cloudImported:'Cloud photo imported into Creator Studio.',cloudAlreadyImported:'Already in this Studio',cloudImportedCaption:'Imported from your private cloud photo library',cloudAlbumTitle:'Cloud photo memories',cloudEmpty:'No ready cloud photos were found.'},
+  vi:{title:'Xưởng sáng tạo',location:'Khung cảnh hiện tại',shotTitle:'Tên kỷ niệm',caption:'Chú thích / khoảnh khắc',saveMemory:'Chụp và lưu ảnh',recordClip:'Quay clip 8 giây',recording:'Đang quay clip không âm thanh trong 8 giây…',clipSaved:'Clip riêng tư đã được lưu trên thiết bị này.',clipTitle:'Kịch bản clip ngắn',makeClip:'Tạo storyboard',lookbookTitle:'Lookbook thời trang',makeLookbook:'Tạo lookbook',photos:'Ghi chú khoảnh khắc',clips:'Storyboard',looks:'Lookbook',privateNote:'Ảnh và clip không âm thanh vẫn lưu trong IndexedDB trên thiết bị này; chú thích và storyboard lưu trong Player Save v8. Bạn có thể chủ động sao lưu ảnh vào thư viện ảnh cloud riêng tư của tài khoản; video WebM vẫn lưu cục bộ. Không có nội dung nào tự động tải lên.',empty:'Chưa có nội dung.',saved:'Đã lưu vào Creator Studio riêng tư.',error:'Không thể lưu nội dung sáng tạo này.',placeholder:'Mô tả khoảnh khắc…',cloudBackup:'Sao lưu ảnh lên cloud riêng tư',cloudUploading:'Đang tải ảnh lên…',cloudBackedUp:id=>'Đã sao lưu vào cloud riêng tư · '+id,cloudBackupMissing:'Không tìm thấy file ảnh cục bộ trên thiết bị này.',cloudBrowse:'Mở thư viện ảnh cloud riêng tư',cloudLoading:'Đang tải ảnh riêng tư…',cloudImport:'Nhập vào Studio',cloudImported:'Đã nhập ảnh cloud vào Creator Studio.',cloudAlreadyImported:'Ảnh đã có trong Studio',cloudImportedCaption:'Đã nhập từ thư viện ảnh cloud riêng tư',cloudAlbumTitle:'Kỷ niệm từ cloud',cloudEmpty:'Không tìm thấy ảnh cloud sẵn sàng.'},
+  ja:{title:'クリエイタースタジオ',location:'現在のシーン',shotTitle:'思い出のタイトル',caption:'キャプション / 瞬間',saveMemory:'写真を撮影して保存',recordClip:'8秒の動画を録画',recording:'音声なしの動画を8秒間録画しています…',clipSaved:'プライベート動画をこの端末に保存しました。',clipTitle:'ショート動画ストーリーボード',makeClip:'絵コンテを作成',lookbookTitle:'ファッションルックブック',makeLookbook:'ルックブックを作成',photos:'思い出メモ',clips:'絵コンテ',looks:'ルックブック',privateNote:'写真と無音クリップはこの端末のIndexedDBに保存され、キャプションと絵コンテ情報はPlayer Save v8に保存されます。写真は操作して自分専用のクラウド画像ライブラリにバックアップできます。WebM動画はローカルに残り、自動アップロードはされません。',empty:'まだ作成されていません。',saved:'プライベートスタジオに保存しました。',error:'保存できませんでした。',placeholder:'この瞬間を説明…',cloudBackup:'写真を非公開クラウドに保存',cloudUploading:'写真をアップロード中…',cloudBackedUp:id=>'非公開クラウドに保存済み · '+id,cloudBackupMissing:'この端末にローカル写真ファイルがありません。',cloudBrowse:'非公開クラウドライブラリを開く',cloudLoading:'写真を読み込み中…',cloudImport:'スタジオに取り込む',cloudImported:'クラウド写真をCreator Studioに取り込みました。',cloudAlreadyImported:'このスタジオに取り込み済み',cloudImportedCaption:'非公開クラウド写真ライブラリから取り込みました',cloudAlbumTitle:'クラウドの思い出',cloudEmpty:'利用可能なクラウド写真はありません。'},
   'zh-CN':{title:'创作者工作室',location:'当前场景',shotTitle:'回忆标题',caption:'说明 / 瞬间',saveMemory:'拍摄并保存照片',recordClip:'录制8秒短片',recording:'正在录制8秒无声短片…',clipSaved:'私人短片已保存在此设备上。',clipTitle:'短片分镜',makeClip:'创建分镜',lookbookTitle:'时尚造型册',makeLookbook:'创建造型册',photos:'回忆记录',clips:'分镜',looks:'造型册',privateNote:'照片和无声短片保存在本设备的IndexedDB中，说明文字和分镜信息保存在Player Save v8中。你可以手动将照片备份到个人私有云图片库；WebM视频仍保存在本地。不会自动上传任何内容。',empty:'还没有创作内容。',saved:'已保存到私人创作者工作室。',error:'无法保存此创作记录。',placeholder:'描述这个瞬间…',cloudBackup:'备份照片到私人云端',cloudUploading:'正在上传照片…',cloudBackedUp:id=>'已保存私人云端副本 · '+id,cloudBackupMissing:'此设备上找不到本地照片文件。'},
-  hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'फ़ोटो लें और सहेजें',recordClip:'8 सेकंड की क्लिप रिकॉर्ड करें',recording:'8 सेकंड की मूक क्लिप रिकॉर्ड हो रही है…',clipSaved:'आपकी निजी वीडियो क्लिप इस डिवाइस पर सहेजी गई।',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'फ़ोटो और मूक क्लिप इस डिवाइस के IndexedDB में रहती हैं; कैप्शन और स्टोरीबोर्ड जानकारी Player Save v8 में रहती है। आप फ़ोटो को अपनी निजी क्लाउड इमेज लाइब्रेरी में हाथ से बैकअप कर सकते हैं; WebM वीडियो स्थानीय रहते हैं। कुछ भी अपने-आप अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…',cloudBackup:'निजी क्लाउड में फ़ोटो बैकअप करें',cloudUploading:'फ़ोटो अपलोड हो रही है…',cloudBackedUp:id=>'निजी क्लाउड कॉपी सहेजी गई · '+id,cloudBackupMissing:'इस डिवाइस पर स्थानीय फ़ोटो फ़ाइल उपलब्ध नहीं है।'},
-  ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'사진 촬영 및 저장',recordClip:'8초 클립 녹화',recording:'8초 무음 클립을 녹화하는 중…',clipSaved:'비공개 영상 클립을 이 기기에 저장했습니다.',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'사진과 무음 클립은 이 기기의 IndexedDB에 저장되고 캡션과 스토리보드 정보는 Player Save v8에 저장됩니다. 사진은 계정의 비공개 클라우드 이미지 라이브러리에 직접 백업할 수 있으며 WebM 영상은 로컬에 남습니다. 자동 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…',cloudBackup:'사진을 비공개 클라우드에 백업',cloudUploading:'사진 업로드 중…',cloudBackedUp:id=>'비공개 클라우드 사본 저장됨 · '+id,cloudBackupMissing:'이 기기에서 로컬 사진 파일을 찾을 수 없습니다.'}
+  hi:{title:'क्रिएटर स्टूडियो',location:'वर्तमान दृश्य',shotTitle:'याद का शीर्षक',caption:'कैप्शन / पल',saveMemory:'फ़ोटो लें और सहेजें',recordClip:'8 सेकंड की क्लिप रिकॉर्ड करें',recording:'8 सेकंड की मूक क्लिप रिकॉर्ड हो रही है…',clipSaved:'आपकी निजी वीडियो क्लिप इस डिवाइस पर सहेजी गई।',clipTitle:'शॉर्ट-क्लिप स्टोरीबोर्ड',makeClip:'स्टोरीबोर्ड बनाएँ',lookbookTitle:'फ़ैशन लुकबुक',makeLookbook:'लुकबुक बनाएँ',photos:'याद नोट',clips:'स्टोरीबोर्ड',looks:'लुकबुक',privateNote:'फ़ोटो और मूक क्लिप इस डिवाइस के IndexedDB में रहती हैं; कैप्शन और स्टोरीबोर्ड जानकारी Player Save v8 में रहती है। आप फ़ोटो को अपनी निजी क्लाउड इमेज लाइब्रेरी में हाथ से बैकअप कर सकते हैं; WebM वीडियो स्थानीय रहते हैं। कुछ भी अपने-आप अपलोड नहीं होता।',empty:'अभी कुछ नहीं बनाया गया।',saved:'निजी Creator Studio में सहेजा गया।',error:'रिकॉर्ड सहेजा नहीं जा सका।',placeholder:'इस पल का वर्णन करें…',cloudBackup:'निजी क्लाउड में फ़ोटो बैकअप करें',cloudUploading:'फ़ोटो अपलोड हो रही है…',cloudBackedUp:id=>'निजी क्लाउड कॉपी सहेजी गई · '+id,cloudBackupMissing:'इस डिवाइस पर स्थानीय फ़ोटो फ़ाइल उपलब्ध नहीं है।',cloudBrowse:'निजी क्लाउड लाइब्रेरी खोलें',cloudLoading:'निजी फ़ोटो लोड हो रही हैं…',cloudImport:'स्टूडियो में आयात करें',cloudImported:'क्लाउड फ़ोटो Creator Studio में आयात हुई।',cloudAlreadyImported:'इस स्टूडियो में पहले से मौजूद',cloudImportedCaption:'निजी क्लाउड फ़ोटो लाइब्रेरी से आयातित',cloudAlbumTitle:'क्लाउड की यादें',cloudEmpty:'कोई तैयार क्लाउड फ़ोटो नहीं मिली।'},
+  ko:{title:'크리에이터 스튜디오',location:'현재 장면',shotTitle:'추억 제목',caption:'캡션 / 순간',saveMemory:'사진 촬영 및 저장',recordClip:'8초 클립 녹화',recording:'8초 무음 클립을 녹화하는 중…',clipSaved:'비공개 영상 클립을 이 기기에 저장했습니다.',clipTitle:'숏클립 스토리보드',makeClip:'스토리보드 만들기',lookbookTitle:'패션 룩북',makeLookbook:'룩북 만들기',photos:'추억 메모',clips:'스토리보드',looks:'룩북',privateNote:'사진과 무음 클립은 이 기기의 IndexedDB에 저장되고 캡션과 스토리보드 정보는 Player Save v8에 저장됩니다. 사진은 계정의 비공개 클라우드 이미지 라이브러리에 직접 백업할 수 있으며 WebM 영상은 로컬에 남습니다. 자동 업로드는 없습니다.',empty:'아직 만든 항목이 없습니다.',saved:'비공개 크리에이터 스튜디오에 저장했습니다.',error:'기록을 저장하지 못했습니다.',placeholder:'이 순간을 설명하세요…',cloudBackup:'사진을 비공개 클라우드에 백업',cloudUploading:'사진 업로드 중…',cloudBackedUp:id=>'비공개 클라우드 사본 저장됨 · '+id,cloudBackupMissing:'이 기기에서 로컬 사진 파일을 찾을 수 없습니다.',cloudBrowse:'비공개 클라우드 라이브러리 열기',cloudLoading:'비공개 사진 불러오는 중…',cloudImport:'스튜디오로 가져오기',cloudImported:'클라우드 사진을 Creator Studio로 가져왔습니다.',cloudAlreadyImported:'이미 이 스튜디오에 있음',cloudImportedCaption:'비공개 클라우드 사진 라이브러리에서 가져옴',cloudAlbumTitle:'클라우드 추억',cloudEmpty:'가져올 수 있는 클라우드 사진이 없습니다.'}
 };
 function newId(prefix:string):string{return prefix+'-'+crypto.randomUUID().replaceAll('-','').slice(0,18);}
 function emptyState():NexusCreatorStudioState{return createNexusCreatorStudio();}
@@ -84,6 +87,8 @@ const clipObjectUrls=new Set<string>();
 let clipRenderVersion=0;
 const clipsRoot=document.querySelector<HTMLElement>('#creator-storyboards');
 const lookbooksRoot=document.querySelector<HTMLElement>('#creator-lookbooks');
+let cloudAssets:PlayerCloudAsset[]|null=null;
+let cloudLibraryLoading=false;
 let state=emptyState();
 let worldId='astrix-multiverse-lobby';
 let sceneId='city-building-artisan-guild-12';
@@ -105,6 +110,53 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
   mediaObjectUrls.clear();
   if(!memoriesRoot)return;
   memoriesRoot.replaceChildren(makeNode('strong','creator-list-heading',copy.photos));
+  const cloudBrowse=makeNode('button','button button-quiet',cloudLibraryLoading?copy.cloudLoading:copy.cloudBrowse);
+  cloudBrowse.type='button';cloudBrowse.disabled=!isOnlineAccountConfigured()||cloudLibraryLoading;
+  cloudBrowse.addEventListener('click',async()=>{
+    cloudLibraryLoading=true;cloudBrowse.disabled=true;cloudBrowse.textContent=copy.cloudLoading;
+    try{
+      cloudAssets=(await getPlayerAssetsClient().list()).filter(asset=>asset.status==='ready');
+      showStatus(cloudAssets.length?copy.cloudBrowse:copy.cloudEmpty);
+    }catch(error){showStatus(error instanceof Error?error.message:copy.error,true);}
+    finally{
+      cloudLibraryLoading=false;
+      if(version===galleryRenderVersion)void renderPhotoGallery(COPY[getSavedAppLanguage()]);
+    }
+  });
+  memoriesRoot.append(cloudBrowse);
+  if(cloudAssets){
+    if(!cloudAssets.length)memoriesRoot.append(makeNode('small','creator-list-empty',copy.cloudEmpty));
+    for(const asset of [...cloudAssets].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,40)){
+      const row=document.createElement('article');row.className='creator-cloud-photo-row';
+      const meta=makeNode('small','creator-photo-meta',asset.width+' × '+asset.height+' · '+Math.ceil(asset.byteSize/1024)+' KB · '+new Date(asset.createdAt).toLocaleString());
+      const photoId='cloud-'+asset.id.replaceAll('-','');
+      const alreadyImported=state.photos.some(photo=>photo.id===photoId);
+      const importButton=makeNode('button','button button-quiet',alreadyImported?copy.cloudAlreadyImported:copy.cloudImport);
+      importButton.type='button';importButton.disabled=alreadyImported;
+      importButton.addEventListener('click',async()=>{
+        if(state.photos.some(photo=>photo.id===photoId)){importButton.disabled=true;importButton.textContent=copy.cloudAlreadyImported;return;}
+        importButton.disabled=true;importButton.textContent=copy.cloudLoading;let stored=false;
+        try{
+          const blob=await getPlayerAssetsClient().download(asset.id);
+          await saveNexusCreatorMediaBlob(photoId,blob);stored=true;
+          const capturedAt=Number.isFinite(Date.parse(asset.createdAt))?new Date(asset.createdAt).toISOString():new Date().toISOString();
+          const withPhoto=addNexusPhoto(state,{
+            id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',
+            caption:copy.cloudImportedCaption,visibility:'private'
+          });
+          const next=createNexusPhotoAlbum(withPhoto,{
+            id:newId('album'),title:copy.cloudAlbumTitle,assetIds:[photoId],createdAt:new Date().toISOString(),visibility:'private'
+          });
+          persist(next,copy.cloudImported);
+        }catch(error){
+          if(stored)await deleteNexusCreatorMediaBlob(photoId).catch(()=>{});
+          importButton.disabled=false;importButton.textContent=copy.cloudImport;
+          showStatus(error instanceof Error?error.message:copy.error,true);
+        }
+      });
+      row.append(meta,importButton);memoriesRoot.append(row);
+    }
+  }
   if(!state.photos.length)memoriesRoot.append(makeNode('small','creator-list-empty',copy.empty));
   for(const photo of [...state.photos].reverse().slice(0,24)){
     const row=document.createElement('article');row.className='creator-photo-card';row.dataset.photoId=photo.id;
