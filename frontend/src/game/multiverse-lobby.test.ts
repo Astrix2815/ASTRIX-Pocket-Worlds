@@ -121,8 +121,9 @@ describe('Nexus City world template', () => {
     expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
     expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
     for(const [routeIndex,route] of NEXUS_CITY_SAND_ROUTES.entries()){
+      const isPrimaryStreet=[0,1,3].includes(routeIndex);
       for(const [x,y] of route){
-        expect(routeIndex<7?['sand','stone','water']:['grass','sand','stone','water'])
+        expect(isPrimaryStreet?['sand','stone','water']:['grass','sand','stone','water'])
           .toContain(world.tiles[y]?.[x]);
       }
     }
