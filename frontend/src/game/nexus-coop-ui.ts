@@ -1,4 +1,4 @@
-import { NEXUS_COOP_ACTIVITIES, type NexusCoopActivityId } from './nexus-coop-activities';
+import { getNexusCoopActivityForTownEvent, NEXUS_COOP_ACTIVITIES, type NexusCoopActivityId } from './nexus-coop-activities';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 
 const TEXT:Readonly<Record<AppLanguage,{
@@ -149,7 +149,15 @@ copyButton?.addEventListener('click',async()=>{
 document.querySelector<HTMLButtonElement>('#play-coop-open')?.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-open')));
 closeButton?.addEventListener('click',()=>dialog?.close());
 dialog?.addEventListener('click',(event)=>{if(event.target===dialog)dialog.close();});
-window.addEventListener('astrix:coop-open',()=>{
+window.addEventListener('astrix:coop-open',(event)=>{
+ const detail=(event as CustomEvent<{eventId?:unknown}>).detail;
+ if(typeof detail?.eventId==='string'){
+  const mapped=getNexusCoopActivityForTownEvent(detail.eventId);
+  if(mapped&&activitySelect){
+   selectedActivity=mapped;
+   activitySelect.value=mapped;
+  }
+ }
  if(dialog&&!dialog.open)dialog.showModal();
  activeInvite=null;
  if(invitePreview)invitePreview.textContent='';
