@@ -10,7 +10,7 @@ import { getSavedAppLanguage, type AppLanguage } from './language';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { grantCompletedWorldLifeRewards } from './nexus-world-life-rewards';
 import { isOnlineAccountConfigured } from './auth-client';
-import { enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
+import { enqueueNexusDailyActivityAction, enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
 
 const STORAGE_KEY = 'astrix:nexus-world-activity-progress:v1';
 const MISSIONS: readonly NexusActivityMissionDefinition[] = Object.freeze([
@@ -135,6 +135,12 @@ function record(activityId: NexusActivityMissionDefinition['activityId'], target
     const newlyCompleted = next.missions.filter((mission) =>
       mission.completed && !current.missions.some((old) => old.id === mission.id && old.completed)
     );
+    // Action writes enter the shared queue before any newly completed reward claims.
+    void enqueueNexusDailyActivityAction('world-life', activityId, actionId, date, targetId).catch((error) => {
+      const copy = COPY[getSavedAppLanguage()];
+      rewardStatus = copy.rewardFailed + ' ' + (error instanceof Error ? error.message : 'Sync your account save and retry.');
+      render();
+    });
     state = next;
     try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* The v8 save is canonical. */ }
     render();
