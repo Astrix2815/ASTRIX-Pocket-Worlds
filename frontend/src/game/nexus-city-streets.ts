@@ -2,7 +2,7 @@ import { getNexusBuildingDoorstepCandidates } from './nexus-building-access';
 import { isNexusHomesteadLot, NEXUS_CITY_COURTS, NEXUS_STREET_SECTIONS } from './nexus-city-block-plan';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import type { WorldDocument } from '../core/world';
-import { NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
+
 
 export interface CityStreetBuilding {
   id: string;
