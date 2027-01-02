@@ -142,15 +142,24 @@ describe('co-op objective action matching', () => {
     objectives: [
       {
         id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
-        station: { x: 65, y: 64, radius: 1, actionType: 'move' as const }
+        station: {
+          x: 56, y: 76, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-planter-west', objectType: 'planter'
+        }
       },
       {
         id: 'water-plots', contributions: 0, required: 2, complete: false, selfContributed: false,
-        station: { x: 65, y: 65, radius: 0, actionType: 'emote' as const, emote: 'wave' as const }
+        station: {
+          x: 72, y: 78, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-planter-east', objectType: 'planter'
+        }
       },
       {
         id: 'collect-seeds', contributions: 0, required: 2, complete: false, selfContributed: false,
-        station: { x: 68, y: 68, radius: 1, actionType: 'emote' as const, emote: 'heart' as const }
+        station: {
+          x: 56, y: 56, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-flower-bed-west', objectType: 'flower-bed'
+        }
       },
       {
         id: 'already-done', contributions: 2, required: 2, complete: true, selfContributed: true,
@@ -159,33 +168,52 @@ describe('co-op objective action matching', () => {
     ]
   };
 
-  it('matches movement only at a required, unfinished station within its server radius', () => {
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'move' }, { x: 65, y: 63 }))
-      .toEqual(['prepare-soil']);
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'move' }, { x: 67, y: 64 }))
-      .toEqual([]);
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'move' }, { x: 65.5, y: 64 }))
-      .toEqual([]);
-  });
-
-  it('matches only the exact required emote and ignores completed objectives', () => {
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'emote', emote: 'wave' }, { x: 65, y: 65 }))
-      .toEqual(['water-plots']);
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'emote', emote: 'heart' }, { x: 65, y: 65 }))
-      .toEqual([]);
-    expect(getLobbyCoopObjectiveIdsForAction(activeSession, { type: 'emote', emote: 'heart' }, { x: 68, y: 68 }))
-      .toEqual(['collect-seeds']);
-  });
-
-  it('does not auto-contribute before the session and player are active and ready', () => {
+  it('matches only the exact required world object at its server-authored station', () => {
     expect(getLobbyCoopObjectiveIdsForAction(
-      { ...activeSession, state: 'waiting' }, { type: 'move' }, { x: 65, y: 64 }
+      activeSession, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual(['prepare-soil']);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      activeSession, { type: 'object', objectId: 'heartroot-planter-east' }, { x: 56, y: 76 }
     )).toEqual([]);
     expect(getLobbyCoopObjectiveIdsForAction(
-      { ...activeSession, selfReady: false }, { type: 'move' }, { x: 65, y: 64 }
+      activeSession, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 58, y: 76 }
     )).toEqual([]);
     expect(getLobbyCoopObjectiveIdsForAction(
-      { ...activeSession, selfJoined: false }, { type: 'move' }, { x: 65, y: 64 }
+      activeSession, { type: 'object', objectId: 'heartroot-flower-bed-west' }, { x: 56, y: 56 }
+    )).toEqual(['collect-seeds']);
+  });
+
+  it('retains movement and emote matching for activities that do not yet have real task objects', () => {
+    const legacySession = {
+      ...activeSession,
+      objectives: [
+        {
+          id: 'legacy-move', contributions: 0, required: 2, complete: false, selfContributed: false,
+          station: { x: 65, y: 64, radius: 1, actionType: 'move' as const }
+        },
+        {
+          id: 'legacy-emote', contributions: 0, required: 2, complete: false, selfContributed: false,
+          station: { x: 68, y: 68, radius: 1, actionType: 'emote' as const, emote: 'heart' as const }
+        }
+      ]
+    };
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'move' }, { x: 65, y: 63 }))
+      .toEqual(['legacy-move']);
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'emote', emote: 'wave' }, { x: 68, y: 68 }))
+      .toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'emote', emote: 'heart' }, { x: 68, y: 68 }))
+      .toEqual(['legacy-emote']);
+  });
+
+  it('does not contribute before the session and player are active, joined and ready', () => {
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, state: 'waiting' }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, selfReady: false }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, selfJoined: false }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
     )).toEqual([]);
   });
 });
