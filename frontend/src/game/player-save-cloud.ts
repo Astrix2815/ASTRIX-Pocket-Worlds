@@ -90,6 +90,31 @@ export class PlayerSaveCloudApiError extends Error {
   }
 }
 
+/**
+ * Retry only optimistic-concurrency conflicts. The operation must fetch a fresh
+ * snapshot inside its callback on every attempt; network/auth/validation/date
+ * failures are never replayed because their outcome may not be safe to repeat.
+ */
+export async function retryPlayerSaveVersionConflicts<T>(
+  operation: (attempt: number) => Promise<T>,
+  maxAttempts = 3
+): Promise<T> {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5) {
+    throw new RangeError("Player Save conflict retries must be between one and five attempts.");
+  }
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      return await operation(attempt);
+    } catch (error) {
+      const retryable = error instanceof PlayerSaveCloudApiError &&
+        error.status === 409 && error.code === "VERSION_CONFLICT";
+      if (!retryable || attempt + 1 >= maxAttempts) throw error;
+    }
+  }
+  throw new Error("Player Save conflict retry ended unexpectedly.");
+}
+
 export type PlayerSaveCloudFetch = (
   input: RequestInfo | URL,
   init?: RequestInit
