@@ -339,23 +339,35 @@ test('every secondary business template prevents entry after closing', async ({ 
   expect(new Set(testedTemplates).size).toBe(SECONDARY_AFTER_HOURS_BUILDINGS.length);
 });
 
-test('a saved player-built cottage renders, opens and returns to its exact doorway', async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
+test('all saved player-built house styles render, open and return to their exact doorways', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
   expect(['desktop-chromium', 'mobile-chromium']).toContain(testInfo.project.name);
-  const plot = ESTATE_PLOTS.find(item => item.id === 'lot-northwest')!;
-  const buildingId = 'estate-house-cottage-' + plot.id;
-  const template = getNexusBuildingBlueprint('city-building-cottage-01')!;
-  const door = getNexusBuildingDoorstepCandidates(
-    { id: buildingId, x: plot.x, y: plot.y }, template.footprint
-  )[0]!;
+  const cases = [
+    { plot: ESTATE_PLOTS.find(item => item.id === 'lot-northwest')!, style: 'cottage' as const, templateId: 'city-building-cottage-01', kind: 'cottage' },
+    { plot: ESTATE_PLOTS.find(item => item.id === 'lot-northeast')!, style: 'townhouse' as const, templateId: 'city-building-townhouse-03', kind: 'cottage' },
+    { plot: ESTATE_PLOTS.find(item => item.id === 'lot-southwest')!, style: 'observatory' as const, templateId: 'city-building-observatory-09', kind: 'observatory' },
+    { plot: ESTATE_PLOTS.find(item => item.id === 'lot-southeast')!, style: 'forest-cabin' as const, templateId: 'city-building-forest-cabin-17', kind: 'forest-cabin' }
+  ].map(entry => {
+    const buildingId = 'estate-house-' + entry.style + '-' + entry.plot.id;
+    const template = getNexusBuildingBlueprint(entry.templateId);
+    expect(template, entry.templateId + ' authored template').toBeDefined();
+    const door = getNexusBuildingDoorstepCandidates(
+      { id: buildingId, x: entry.plot.x, y: entry.plot.y }, template!.footprint
+    )[0]!;
+    return { ...entry, buildingId, door };
+  });
   const save = createDefaultPlayerSave(new Date('2026-12-31T03:30:00Z'));
   save.estate = {
     schemaVersion: 1,
-    coins: 1_950,
-    ownedPlots: [plot.id],
-    buildings: [{ plotId: plot.id, style: 'cottage', builtAt: '2026-12-31T03:00:00.000Z' }]
+    coins: 0,
+    ownedPlots: cases.map(entry => entry.plot.id),
+    buildings: cases.map(entry => ({
+      plotId: entry.plot.id,
+      style: entry.style,
+      builtAt: '2026-12-31T03:00:00.000Z'
+    }))
   };
-  save.profile = withPlayerPosition(save.profile, 'astrix-multiverse-lobby', door);
+  save.profile = withPlayerPosition(save.profile, 'astrix-multiverse-lobby', cases[0]!.door);
   const serialized = serializePlayerSave(save);
   await page.addInitScript(({ key, value }) => {
     window.localStorage.setItem(key, value);
@@ -363,20 +375,55 @@ test('a saved player-built cottage renders, opens and returns to its exact doorw
   await page.clock.setFixedTime(new Date('2026-12-31T03:30:00Z'));
   await page.goto('/?preview=city');
   await expect(page.locator('#play-position')).toBeVisible();
-  await expect.poll(() => readNexusCityPlayerPosition(page)).toEqual(door);
 
-  const opened = await page.evaluate(() => {
-    window.dispatchEvent(new CustomEvent('astrix:play-interact'));
-    return {
-      interior: document.documentElement.dataset.nexusInterior ?? null,
-      kind: document.documentElement.dataset.nexusInteriorLayoutKind ?? null
-    };
-  });
-  expect(opened.interior, buildingId + ' interior').toBe(buildingId);
-  expect(opened.kind, buildingId + ' room kind').toBe('cottage');
-  await closeNexusCityInteriorWithEscape(page);
-  await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
-  expect(await readNexusCityPlayerPosition(page), buildingId + ' return doorstep').toEqual(door);
+  let position = cases[0]!.door;
+  for (const entry of cases) {
+    const temporarilyBlocked = new Set<number>();
+    for (let attempt = 0; attempt < maxDynamicBlockers &&
+        (position.x !== entry.door.x || position.y !== entry.door.y); attempt += 1) {
+      const path = route(position, entry.door, temporarilyBlocked);
+      const result = await page.evaluate(steps => {
+        const read = (): AvatarPosition => {
+          const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(document.querySelector('#play-position')?.textContent ?? '');
+          if (!match) throw new Error('Nexus Preview did not publish a player position.');
+          return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
+        };
+        const deltas: Record<AvatarDirection, { x: number; y: number }> = {
+          up: { x: 0, y: -1 }, right: { x: 1, y: 0 },
+          down: { x: 0, y: 1 }, left: { x: -1, y: 0 }
+        };
+        for (const direction of steps) {
+          const before = read();
+          const delta = deltas[direction];
+          const attempted = { x: before.x + delta.x, y: before.y + delta.y };
+          window.dispatchEvent(new CustomEvent('astrix:play-move', { detail: direction }));
+          const after = read();
+          if (after.x === before.x && after.y === before.y) return { position: after, blocked: attempted };
+        }
+        return { position: read(), blocked: null };
+      }, path);
+      position = result.position;
+      if (result.blocked) {
+        temporarilyBlocked.add(result.blocked.y * grid.width + result.blocked.x);
+        await page.waitForTimeout(120);
+      }
+    }
+    expect(position, entry.buildingId + ' reachable doorstep').toEqual(entry.door);
+
+    const opened = await page.evaluate(() => {
+      window.dispatchEvent(new CustomEvent('astrix:play-interact'));
+      return {
+        interior: document.documentElement.dataset.nexusInterior ?? null,
+        kind: document.documentElement.dataset.nexusInteriorLayoutKind ?? null
+      };
+    });
+    expect(opened.interior, entry.buildingId + ' interior').toBe(entry.buildingId);
+    expect(opened.kind, entry.buildingId + ' room kind').toBe(entry.kind);
+    await closeNexusCityInteriorWithEscape(page);
+    await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+    expect(await readNexusCityPlayerPosition(page), entry.buildingId + ' return doorway').toEqual(entry.door);
+    position = entry.door;
+  }
 });
 
 
