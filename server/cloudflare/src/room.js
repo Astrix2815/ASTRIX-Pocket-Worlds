@@ -36,9 +36,23 @@ const COOP_OBJECTIVES = Object.freeze({
 });
 export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
   "festival-parade": Object.freeze({ "route-markers": { type: "move" }, "float-ready": { type: "emote", emote: "dance" }, "crowd-cheer": { type: "emote", emote: "cheer" } }),
-  "garden-tending": Object.freeze({ "prepare-soil": { type: "move" }, "water-plots": { type: "emote", emote: "heart" }, "collect-seeds": { type: "emote", emote: "wave" } }),
-  "photo-expedition": Object.freeze({ "landmark-shot": { type: "move" }, "wildlife-shot": { type: "move" }, "group-photo": { type: "emote", emote: "heart" } }),
-  "scavenger-relay": Object.freeze({ "find-first-clue": { type: "move" }, "find-second-clue": { type: "move" }, "return-relic": { type: "emote", emote: "wave" } }),
+  // These objectives require interacting with a real, stable Nexus City fixture.
+  // The server validates the fixture ID and its authored map coordinate.
+  "garden-tending": Object.freeze({
+    "prepare-soil": { type: "object", objectId: "heartroot-planter-west", objectType: "planter" },
+    "water-plots": { type: "object", objectId: "heartroot-planter-east", objectType: "planter" },
+    "collect-seeds": { type: "object", objectId: "heartroot-flower-bed-west", objectType: "flower-bed" }
+  }),
+  "photo-expedition": Object.freeze({
+    "landmark-shot": { type: "object", objectId: "nexus-world-tree", objectType: "world-tree" },
+    "wildlife-shot": { type: "object", objectId: "world-tree-songbird", objectType: "songbird" },
+    "group-photo": { type: "object", objectId: "world-tree-bird-nest", objectType: "bird-nest" }
+  }),
+  "scavenger-relay": Object.freeze({
+    "find-first-clue": { type: "object", objectId: "heartroot-wish-sign", objectType: "sign" },
+    "find-second-clue": { type: "object", objectId: "meadow-east-stone-garden", objectType: "rock" },
+    "return-relic": { type: "object", objectId: "heartroot-garden-rock", objectType: "mossy-stone" }
+  }),
   "arcade-party": Object.freeze({ "choose-arcade-game": { type: "move" }, "complete-round": { type: "emote", emote: "dance" }, "share-result": { type: "emote", emote: "cheer" } }),
   "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } }),
   "open-mic": Object.freeze({ "choose-song": { type: "move" }, "perform-set": { type: "emote", emote: "dance" }, "cheer-performer": { type: "emote", emote: "cheer" } }),
@@ -57,19 +71,19 @@ export const COOP_OBJECTIVE_STATIONS = Object.freeze({
     "crowd-cheer": Object.freeze({ x: 69, y: 64, radius: 1 })
   }),
   "garden-tending": Object.freeze({
-    "prepare-soil": Object.freeze({ x: 61, y: 66, radius: 1 }),
-    "water-plots": Object.freeze({ x: 65, y: 69, radius: 1 }),
-    "collect-seeds": Object.freeze({ x: 69, y: 66, radius: 1 })
+    "prepare-soil": Object.freeze({ x: 56, y: 76, radius: 1, actionType: "object", objectId: "heartroot-planter-west", objectType: "planter" }),
+    "water-plots": Object.freeze({ x: 72, y: 78, radius: 1, actionType: "object", objectId: "heartroot-planter-east", objectType: "planter" }),
+    "collect-seeds": Object.freeze({ x: 56, y: 56, radius: 1, actionType: "object", objectId: "heartroot-flower-bed-west", objectType: "flower-bed" })
   }),
   "photo-expedition": Object.freeze({
-    "landmark-shot": Object.freeze({ x: 61, y: 61, radius: 1 }),
-    "wildlife-shot": Object.freeze({ x: 69, y: 61, radius: 1 }),
-    "group-photo": Object.freeze({ x: 65, y: 69, radius: 1 })
+    "landmark-shot": Object.freeze({ x: 68, y: 68, radius: 1, actionType: "object", objectId: "nexus-world-tree", objectType: "world-tree" }),
+    "wildlife-shot": Object.freeze({ x: 68, y: 56, radius: 1, actionType: "object", objectId: "world-tree-songbird", objectType: "songbird" }),
+    "group-photo": Object.freeze({ x: 74, y: 60, radius: 1, actionType: "object", objectId: "world-tree-bird-nest", objectType: "bird-nest" })
   }),
   "scavenger-relay": Object.freeze({
-    "find-first-clue": Object.freeze({ x: 60, y: 65, radius: 1 }),
-    "find-second-clue": Object.freeze({ x: 70, y: 65, radius: 1 }),
-    "return-relic": Object.freeze({ x: 65, y: 70, radius: 1 })
+    "find-first-clue": Object.freeze({ x: 68, y: 78, radius: 1, actionType: "object", objectId: "heartroot-wish-sign", objectType: "sign" }),
+    "find-second-clue": Object.freeze({ x: 36, y: 30, radius: 1, actionType: "object", objectId: "meadow-east-stone-garden", objectType: "rock" }),
+    "return-relic": Object.freeze({ x: 52, y: 76, radius: 1, actionType: "object", objectId: "heartroot-garden-rock", objectType: "mossy-stone" })
   }),
   "arcade-party": Object.freeze({
     "choose-arcade-game": Object.freeze({ x: 61, y: 62, radius: 1 }),
@@ -790,7 +804,11 @@ export class PocketWorldRoom {
             station: station && requirement ? {
               x: station.x, y: station.y, radius: station.radius,
               actionType: requirement.type,
-              emote: requirement.type === "emote" ? requirement.emote : null
+              ...(requirement.type === "emote" ? { emote: requirement.emote } : {}),
+              ...(requirement.type === "object" ? {
+                objectId: requirement.objectId,
+                objectType: requirement.objectType
+              } : {})
             } : null
           };
         })
@@ -1028,12 +1046,16 @@ export class PocketWorldRoom {
                 !Number.isFinite(participant.readyAt) || action.at <= participant.readyAt ||
                 action.at <= lastObjectiveActionAt || action.type !== requirement.type ||
                 actionDistance > station.radius ||
-                (requirement.type === "emote" && action.emote !== requirement.emote)) {
+                (requirement.type === "emote" && action.emote !== requirement.emote) ||
+                (requirement.type === "object" &&
+                  (action.objectId !== requirement.objectId || action.objectType !== requirement.objectType))) {
               return {
                 error: "COOP_ACTION_REQUIRED",
-                message: requirement.type === "emote"
-                  ? "Perform the required emote at the marked station after becoming ready."
-                  : "Walk into the marked station after becoming ready before checking in."
+                message: requirement.type === "object"
+                  ? "Interact with the exact marked town object after becoming ready."
+                  : requirement.type === "emote"
+                    ? "Perform the required emote at the marked station after becoming ready."
+                    : "Walk into the marked station after becoming ready before checking in."
               };
             }
             participant.lastObjectiveActionAt = action.at;
@@ -1183,6 +1205,38 @@ export class PocketWorldRoom {
       return;
     }
 
+    if (message.type === "coop-interact") {
+      const session = await this.state.storage.get(COOP_SESSION_KEY);
+      const participant = session?.participants?.find((item) => item.accountId === meta.publicAccountId);
+      if (!session || session.state !== "active" || !participant?.ready) {
+        sendJson(socket, { type: "error", code: "COOP_NOT_ACTIVE", message: "Join and ready for an active co-op activity before interacting with its objective." });
+        return;
+      }
+      const requirements = COOP_OBJECTIVE_ACTIONS[session.activityId] ?? {};
+      const match = Object.values(requirements).find((item) =>
+        item.type === "object" && item.objectId === message.objectId
+      );
+      const station = match && Object.values(COOP_OBJECTIVE_STATIONS[session.activityId] ?? {})
+        .find((item) => item.objectId === match.objectId);
+      if (!match || !station || typeof message.objectId !== "string") {
+        sendJson(socket, { type: "error", code: "INVALID_COOP_OBJECT", message: "That object is not an objective in this co-op activity." });
+        return;
+      }
+      const distance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+      if (distance > station.radius) {
+        sendJson(socket, { type: "error", code: "COOP_OBJECT_REQUIRED", message: "Move next to the exact objective object and interact with it." });
+        return;
+      }
+      updateAttachment(socket, {
+        ...meta,
+        lastCoopAction: {
+          type: "object", objectId: match.objectId, objectType: match.objectType,
+          x: meta.x, y: meta.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
+      });
+      return;
+    }
     if (message.type === "emote") {
       const allowed = ["wave", "heart", "dance", "cheer"];
       if (!allowed.includes(message.emote)) return;
