@@ -2232,6 +2232,15 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
     if (adventure.completedQuestIds.includes(definition.questId)) {
       return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_COMPLETED", message: "You have already completed this resident's request." };
     }
+    if (adventure.activeQuest?.questId === definition.questId && adventure.activeQuest?.friendId === friendId) {
+      alreadyApplied = true;
+      message = "This resident request is already active.";
+      return {
+        ok: true, alreadyApplied: true, document: next, message,
+        progress: adventure.activeQuest.progress, goal: definition.goal,
+        rewardSeeds: 0, bondGain: 0
+      };
+    }
     if (adventure.activeQuest !== null) {
       return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_ACTIVE", message: "Finish or abandon your current request before starting another." };
     }
@@ -2283,6 +2292,13 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
       return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_REQUEST", message: "Turning in a request does not accept progress fields." };
     }
     const active = adventure.activeQuest;
+    if (!active && adventure.completedQuestIds.includes(definition.questId)) {
+      return {
+        ok: true, alreadyApplied: true, document: next,
+        message: "This resident request has already been turned in.",
+        progress: definition.goal, goal: definition.goal, rewardSeeds: 0, bondGain: 0
+      };
+    }
     if (!active || active.friendId !== friendId || active.questId !== definition.questId) {
       return { ok: false, status: 409, code: "FRIEND_QUEST_NOT_ACTIVE", message: "This resident does not own your active request." };
     }
