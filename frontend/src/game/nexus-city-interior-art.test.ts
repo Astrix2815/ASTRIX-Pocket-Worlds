@@ -77,6 +77,7 @@ describe('Nexus City bespoke pixel-art interiors',()=>{
       'reading-desk':'reading-desk','rope-rack':'rope-rack','seed-box':'seed-box',
       'entry-console':'entry-console','staircase':'staircase','reading-nook':'reading-nook',
       'arcade-cabinet':'arcade-cabinet','arcade-scoreboard':'arcade-scoreboard','ticket-counter':'ticket-counter',
+      'arcade-cabinet':'arcade-cabinet','arcade-scoreboard':'arcade-scoreboard','ticket-counter':'ticket-counter',
       'seedling':'seedling-bed','shelf':'supply-shelf','star-chart':'star-chart',
       'sunroom':'sunroom-window','table':'home-tea-table','telescope':'telescope',
       'tide-chart':'tide-chart','watering':'watering-can','workbench':'workbench'
