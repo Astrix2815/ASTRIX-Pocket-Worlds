@@ -205,10 +205,11 @@ export function mergeNexusActivityProgress(
         mission.targetId !== other.targetId || mission.eventId !== other.eventId) {
       throw new TypeError('Daily activity progress mission definitions do not match.');
     }
-    const completedActionIds = [...new Set([...mission.completedActionIds, ...other.completedActionIds])].slice(0, mission.goal);
     const countedTargetIds = [...new Set([...mission.countedTargetIds, ...other.countedTargetIds])].slice(0, mission.goal);
-    const progress = Math.min(mission.goal,
-      mission.distinctTargets ? countedTargetIds.length : completedActionIds.length);
+    const completedActionIds = mission.distinctTargets
+      ? countedTargetIds.map((targetId) => 'target:' + targetId)
+      : [...new Set([...mission.completedActionIds, ...other.completedActionIds])].slice(0, mission.goal);
+    const progress = Math.min(mission.goal, completedActionIds.length);
     return {
       ...mission,
       completedActionIds,
