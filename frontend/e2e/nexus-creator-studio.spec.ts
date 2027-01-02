@@ -15,6 +15,13 @@ test('Creator Studio captures real screenshots and manages photo privacy and alb
   });
   const dialog=page.locator('#play-creator-dialog');
   await expect(dialog).toBeVisible();
+  const creatorCloudSync=page.locator('#creator-cloud-sync-save');
+  await expect(creatorCloudSync).toBeVisible();
+  await expect(creatorCloudSync).toBeDisabled();
+  await expect(creatorCloudSync).toHaveText('Sync Studio metadata to cloud');
+  await page.locator('#app-language-select').selectOption('vi');
+  await expect(creatorCloudSync).toHaveText('Đồng bộ dữ liệu Studio lên cloud');
+  await page.locator('#app-language-select').selectOption('en');
   await page.locator('#creator-memory-title').fill('Market morning');
   await page.locator('#creator-memory-caption').fill('A real screenshot from Nexus City.');
   await page.locator('#creator-save-memory').click();
