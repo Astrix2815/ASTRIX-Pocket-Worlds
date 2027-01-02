@@ -39,6 +39,21 @@ export function createNexusCoopSession(activityId: NexusCoopActivityId, roomId: 
     startedAt, state: 'active'
   };
 }
+/** Map recurring town gatherings to a playable shared activity without guessing from translated titles. */
+export function getNexusCoopActivityForTownEvent(eventId: string): NexusCoopActivityId | null {
+  const mapping: Readonly<Record<string, NexusCoopActivityId>> = {
+    'midweek-market': 'scavenger-relay',
+    'gardeners-circle': 'garden-tending',
+    'riverside-open-mic': 'festival-parade',
+    'stargazing-circle': 'photo-expedition',
+    'city-photo-walk': 'photo-expedition',
+    'arcade-social-night': 'arcade-party',
+    'community-cleanup': 'community-cleanup',
+    'companion-book-club': 'photo-expedition'
+  };
+  return mapping[eventId] ?? null;
+}
+
 export function isNexusCoopLobbyCompatible(participantCount: number): boolean {
   return Number.isInteger(participantCount) && participantCount >= 2 && participantCount <= CENTRAL_LOBBY_MAX_PLAYERS;
 }
