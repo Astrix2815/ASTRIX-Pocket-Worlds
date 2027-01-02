@@ -139,7 +139,8 @@ describe('Nexus City world template', () => {
   it('keeps display-trimmed courtyard and plaza cells in the original world map and walkability grid',()=>{
     const world=createMultiverseLobbyWorld();
     expect(world.tiles[100]?.[23]).toBe('sand');
-    expect(world.tiles[20]?.[105]).toBe('stone');
+    expect(world.tiles[20]?.[105]).toBe('grass');
+    expect(isAvatarCellWalkable(world,{x:105,y:20})).toBe(true);
     expect(world.tiles[63]?.[64]).toBe('grass');
     expect(isAvatarCellWalkable(world,{x:23,y:100})).toBe(true);
   });
