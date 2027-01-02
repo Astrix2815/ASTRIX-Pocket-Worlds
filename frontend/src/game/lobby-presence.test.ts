@@ -584,7 +584,10 @@ describe('public Central Lobby presence', () => {
       selfJoined: true,
       selfReady: false,
       participants: [{ playerId: 'local-player', displayName: 'Mira', ready: false }],
-      objectives: [{ id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false }]
+      objectives: [{
+        id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: { x: 61, y: 66, radius: 1, actionType: 'move' }
+      }]
     };
     socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
     expect(client.coopSession).toMatchObject({
@@ -595,7 +598,21 @@ describe('public Central Lobby presence', () => {
       selfJoined: true
     });
     expect(onCoopSession).toHaveBeenLastCalledWith(client.coopSession);
+    expect(client.coopSession?.objectives[0]?.station).toEqual({
+      x: 61, y: 66, radius: 1, actionType: 'move'
+    });
 
+    const invalidStationSession = {
+      ...session,
+      objectives: [{
+        id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: { x: 120, y: 66, radius: 1, actionType: 'move' }
+      }]
+    };
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session: invalidStationSession }) });
+    expect(client.coopSession).toBeNull();
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
     client.joinCoopSession();
     expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-join', sessionId: 'coop-session-01' });
     client.setCoopReady(true);
