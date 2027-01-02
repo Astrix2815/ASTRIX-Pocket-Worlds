@@ -120,13 +120,13 @@ describe('Nexus native reference-guided pixel character designs', () => {
     for(const id of ids){
       expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must not duplicate a dedicated identity panel').not.toContain(id);
       const character=getWorldCharacter(id);
-      const render=(value:ReturnType<typeof getWorldCharacter>)=>{
+      const render=(value:Parameters<typeof drawFineVoxelCharacter>[3])=>{
         const pixels:Array<[number,number,number,number,number]>=[];
+        let currentColour=0;
         const graphics={
           fillStyle:(colour:number)=>{currentColour=colour;},
           fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([currentColour,x,y,width,height])
         } as unknown as import('phaser').GameObjects.Graphics;
-        let currentColour=0;
         drawFineVoxelCharacter(graphics,0,120,value,0,'down',{emotion:'neutral'});
         return pixels;
       };
