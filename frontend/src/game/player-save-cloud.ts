@@ -36,7 +36,8 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
 export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
 export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
-  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' };
+  | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' }
+  | { type: 'group-hangout'; residentIds: string[]; kind: 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance'; language: 'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko' };
 
 export type PlayerDailyRewardProgressKind = 'daily-board' | 'world-life';
 export interface CloudPlayerDailyRewardResult<TSave = unknown> extends CloudPlayerEstateResult<TSave> {
@@ -182,15 +183,19 @@ export class PlayerSaveCloudClient {
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
       throw new RangeError("Player save version is invalid for a resident interaction.");
     }
-    if (!action || typeof action !== "object" ||
-        (action.type === "gift"
-          ? !["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId)
-          : action.type === "reply"
-            ? !["listen", "cheer", "joke"].includes(action.replyId)
-            : true) ||
-        !isWorldCharacterId(action.residentId)) {
-      throw new RangeError("Online resident action is invalid.");
-    }
+    const validAction = action?.type === "group-hangout"
+      ? Array.isArray(action.residentIds) && action.residentIds.length >= 2 && action.residentIds.length <= 5 &&
+        action.residentIds.every((id) => isWorldCharacterId(id)) &&
+        new Set(action.residentIds).size === action.residentIds.length &&
+        ["picnic", "stargazing", "photo", "stroll", "tea-date", "dance"].includes(action.kind) &&
+        ["en", "vi", "ja", "zh-CN", "hi", "ko"].includes(action.language)
+      : action?.type === "gift"
+        ? ["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId) &&
+          isWorldCharacterId(action.residentId)
+        : action?.type === "reply"
+          ? ["listen", "cheer", "joke"].includes(action.replyId) && isWorldCharacterId(action.residentId)
+          : false;
+    if (!validAction) throw new RangeError("Online resident action is invalid.");
     const payload = await this.request<CloudPlayerEstateResult<TSave> & { townDate: string; bondGain: number }>(
       "POST",
       { expectedVersion, action },
