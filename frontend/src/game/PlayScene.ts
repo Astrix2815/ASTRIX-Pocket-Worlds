@@ -1147,6 +1147,49 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private async persistOnlineResidentReply(
+    residentId: string,
+    replyId: 'listen' | 'cheer' | 'joke'
+  ): Promise<void> {
+    const cloud = getPlayerSaveCloudClient();
+    const remote = await cloud.get<PlayerSaveDocument>();
+    if (!remote.save || remote.version < 1) {
+      throw new Error('Create or upload your Player Save before saving online resident replies.');
+    }
+    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+    let expectedVersion = remote.version;
+    if (rawVersion !== 8) {
+      const upgraded = await cloud.put(expectedVersion, remoteSave);
+      expectedVersion = upgraded.version;
+    }
+    if (remoteSave.worldClock.paused) {
+      throw new Error('Resume the shared town clock before sending a resident reply.');
+    }
+    if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
+      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+      expectedVersion = synchronized.version;
+    }
+    const result = await cloud.performSocialAction(expectedVersion, {
+      type: 'reply',
+      residentId,
+      replyId
+    });
+    const authoritative = parsePlayerSave(JSON.stringify(result.save));
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: authoritative.friendAdventure,
+      npcChat: authoritative.npcChat,
+      worldClock: authoritative.worldClock
+    });
+    this.worldClock = authoritative.worldClock;
+    this.updateWorldAtmosphere();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: this.npcLanguage === 'vi'
+        ? 'Đã đồng bộ phản hồi và bond với cư dân lên tài khoản.'
+        : result.message
+    });
+  }
+
   private onEstateAction = (event: Event): void => {
     const detail = (event as CustomEvent<PlayerEstateCloudAction>).detail;
     if (!detail || typeof detail.action !== 'string') return;
@@ -2086,9 +2129,31 @@ export class PlayScene extends Phaser.Scene {
         this.npcLanguage,
         this.world.id === 'astrix-multiverse-lobby' ? this.getSimulationDate() : undefined
       );
-      const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, turn.memory);
-      const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, turn.memory.rapport);
-      updatePlayerSave(window.localStorage, { npcChat: nextChat, friendAdventure: friendship.state });
+      const onlineReplyId = action === 'joke' ? 'joke'
+        : action === 'story' ? 'listen'
+          : action === 'compliment' ? 'cheer' : null;
+      const acceptedBond = isOnlineAccountConfigured()
+        ? startingBond
+        : turn.memory.rapport;
+      const persistedMemory = { ...turn.memory, rapport: acceptedBond };
+      const nextChat = withNpcChatMemory(currentSave.npcChat, characterId, persistedMemory);
+      if (isOnlineAccountConfigured()) {
+        // Keep dialogue local for responsiveness, but only the versioned social
+        // endpoint can award rapport for a supported reply.
+        updatePlayerSave(window.localStorage, { npcChat: nextChat });
+        if (onlineReplyId) {
+          void this.persistOnlineResidentReply(characterId, onlineReplyId).catch((error) => {
+            dispatchWindowEvent('astrix:play-interaction', {
+              message: this.npcLanguage === 'vi'
+                ? 'Chưa đồng bộ được bond với cư dân: ' + (error instanceof Error ? error.message : 'Hãy đồng bộ Player Save rồi thử lại.')
+                : 'The resident reply was not synced to your account: ' + (error instanceof Error ? error.message : 'Sync your Player Save and retry.')
+            });
+          });
+        }
+      } else {
+        const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, turn.memory.rapport);
+        updatePlayerSave(window.localStorage, { npcChat: nextChat, friendAdventure: friendship.state });
+      }
       if (action === 'wave' || action === 'high-five' || action === 'hug') {
         this.recordDailyActivityAction(['greet-resident'], characterId);
       } else if (action === 'compliment' || action === 'joke') {
@@ -2096,9 +2161,9 @@ export class PlayScene extends Phaser.Scene {
       } else if (action === 'dance') {
         this.recordDailyActivityAction(['dance'], characterId);
       }
-      const relationshipEmotion = getNpcCharacterRapportEmotion(turn.memory.rapport);
+      const relationshipEmotion = getNpcCharacterRapportEmotion(acceptedBond);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
-      message = turn.reply + ' · ' + getNpcRapportLabel(turn.memory.rapport, this.npcLanguage);
+      message = turn.reply + ' · ' + getNpcRapportLabel(acceptedBond, this.npcLanguage);
     }
 
     dispatchWindowEvent('astrix:play-interaction', {
