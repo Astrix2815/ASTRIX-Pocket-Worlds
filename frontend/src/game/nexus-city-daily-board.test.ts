@@ -15,7 +15,7 @@ describe('Nexus City daily activity suggestions', () => {
     expect(first.activities).toHaveLength(3);
     expect(first.activities.map((item) => item.category).sort()).toEqual(['cozy', 'explore', 'social']);
     expect(new Set(first.activities.map((item) => item.id)).size).toBe(3);
-    expect(first.rewardClaimsEnabled).toBe(false);
+    expect(first.rewardClaimsEnabled).toBe(true);
   });
 
   it('rotates suggestions across consecutive simulated town days', () => {
@@ -178,6 +178,6 @@ describe('Nexus City daily activity suggestions', () => {
       expect(activity).not.toHaveProperty('seeds');
       expect(activity).not.toHaveProperty('friendship');
     }
-    expect(board.rewardClaimsEnabled).toBe(false);
+    expect(board.rewardClaimsEnabled).toBe(true);
   });
 });
