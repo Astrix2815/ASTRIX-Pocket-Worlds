@@ -97,9 +97,9 @@ import {
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-// Native voxel actors are authored at 28px tall; reviewed source rigs use a
+// Native voxel actors are authored at 28px tall; design-reference rigs use a
 // 102px visible body (116px foot pivot minus the 14px transparent top margin).
-// Both are normalized to the shared 110px Nexus City actor-height contract.
+// Both native code-rendered forms share the 88px Nexus City actor-height contract.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorLifeBubbleGapPx;
