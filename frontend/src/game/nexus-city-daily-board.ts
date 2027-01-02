@@ -326,8 +326,8 @@ function buildFestivalActivity(townDate: string, language: AppLanguage, festival
 
 /**
  * Build three optional suggestions from the simulated UTC+7 town date.
- * The output deliberately contains no rewards or completion state; online
- * claims must wait for a server-authoritative WorldClock transaction.
+ * The output contains no client-authored rewards. The three rotating
+ * suggestions are claimable through the versioned server reward endpoint.
  */
 export function getNexusCityDailyActivityBoard(
   clock: WorldClockState,
@@ -354,7 +354,7 @@ export function getNexusCityDailyActivityBoard(
     title: copy.title,
     subtitle: copy.subtitle,
     activities,
-    rewardClaimsEnabled: false
+    rewardClaimsEnabled: true
   };
 }
 
