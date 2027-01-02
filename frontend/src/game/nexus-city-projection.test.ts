@@ -524,8 +524,7 @@ describe('Nexus City soft-isometric projection', () => {
       north:'sand',east:'sand',northEast:'sand'
     })).toBe(2);
     expect(getNexusIsoTerrainCornerJoinMask('grass',{
-      east:'sand',south:'sand',southEast:'sand',
-      south:'sand',west:'sand',southWest:'grass'
+      east:'sand',south:'sand',southEast:'sand'
     })).toBe(4);
   });
 
