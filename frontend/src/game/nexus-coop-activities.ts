@@ -51,7 +51,11 @@ export function getNexusCoopActivityForTownEvent(eventId: string): NexusCoopActi
     'city-photo-walk': 'photo-expedition',
     'arcade-social-night': 'arcade-party',
     'community-cleanup': 'community-cleanup',
-    'companion-book-club': 'book-club'
+    'companion-book-club': 'book-club',
+    bloomlight: 'garden-tending',
+    starfall: 'photo-expedition',
+    harvest: 'scavenger-relay',
+    snowglow: 'festival-parade'
   };
   return mapping[eventId] ?? null;
 }
