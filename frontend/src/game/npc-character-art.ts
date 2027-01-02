@@ -7,7 +7,8 @@ export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
 export interface NpcCharacterArtSheet {
   id: string;
   name: string;
-  file: string;
+  /** Retired native-redraw residents have no source sheet or runtime texture. */
+  file?: string;
   bodyArchetype: NpcCharacterBodyArchetype;
   runtimePreviewEligible: boolean;
   prebuiltRig?: boolean;
@@ -122,22 +123,22 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_rusty',name:'Rusty',file:'npc_rusty-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_poppy',name:'Poppy',file:'npc_poppy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sprinkles',name:'Sprinkles',file:'npc_sprinkles-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_fern',name:'Fern',file:'npc_fern-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_bram',name:'Bram',file:'npc_bram-production.webp',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_nori',name:'Nori',file:'npc_nori-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_tofu',name:'Tofu',file:'npc_tofu-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_kiko',name:'Kiko',file:'npc_kiko-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_puddle',name:'Puddle',file:'npc_puddle-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_wisp',name:'Wisp',file:'npc_wisp-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_sunny',name:'Sunny',file:'npc_sunny-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_biscuit',name:'Biscuit',file:'npc_biscuit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_pebble',name:'Pebble',file:'npc_pebble-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_berry',name:'Berry',file:'npc_berry-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_clover',name:'Clover',file:'npc_clover-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_miso',name:'Miso',file:'npc_miso-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_button',name:'Button',file:'npc_button-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_sprout',name:'Sprout',file:'npc_sprout-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
-  { id:'npc_bubbles',name:'Bubbles',file:'npc_bubbles-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_fern',name:'Fern',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_bram',name:'Bram',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_nori',name:'Nori',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_tofu',name:'Tofu',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_kiko',name:'Kiko',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_puddle',name:'Puddle',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_wisp',name:'Wisp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_sunny',name:'Sunny',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_biscuit',name:'Biscuit',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_pebble',name:'Pebble',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_berry',name:'Berry',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_clover',name:'Clover',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_miso',name:'Miso',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_button',name:'Button',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_sprout',name:'Sprout',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_bubbles',name:'Bubbles',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
   { id:'npc_kiwi',name:'Kiwi',file:'npc_kiwi-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_snowdrop',name:'Snowdrop',file:'npc_snowdrop-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_taffy',name:'Taffy',file:'npc_taffy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -206,7 +207,7 @@ export function getNpcCharacterArtMappingReview(id: string): string | undefined 
 
 export function getNpcCharacterArtSheet(id: string): NpcCharacterArtSheet | undefined {
   const sheet = sheetsById.get(id);
-  return sheet && sheet.runtimePreviewEligible ? sheet : undefined;
+  return sheet && sheet.runtimePreviewEligible && Boolean(sheet.file) ? sheet : undefined;
 }
 
 export function getNpcCharacterArtTextureKey(id: string): string | undefined {
@@ -216,11 +217,11 @@ export function getNpcCharacterArtTextureKey(id: string): string | undefined {
 export function getNpcCharacterArtSources(ids: readonly string[]): readonly NpcCharacterArtSource[] {
   const wanted = new Set(ids);
   return NPC_CHARACTER_ART_SHEETS
-    .filter((sheet) => sheet.runtimePreviewEligible && wanted.has(sheet.id))
+    .filter((sheet) => sheet.runtimePreviewEligible && Boolean(sheet.file) && wanted.has(sheet.id))
     .map((sheet) => ({
       id: sheet.id,
       key: 'npc-art-source-' + sheet.id,
-      file: sheet.prebuiltRig ? '/images/npc-character-sprites/' + sheet.file : '/images/npc-character-sheets/' + sheet.file,
+      file: sheet.prebuiltRig ? '/images/npc-character-sprites/' + sheet.file! : '/images/npc-character-sheets/' + sheet.file!,
       bodyArchetype: sheet.bodyArchetype,
       prebuiltRig: Boolean(sheet.prebuiltRig)
     }));
