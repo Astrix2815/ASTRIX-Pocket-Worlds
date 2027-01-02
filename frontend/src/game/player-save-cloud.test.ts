@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PlayerSaveCloudApiError, PlayerSaveCloudClient } from "./player-save-cloud";
+import { PlayerSaveCloudApiError, PlayerSaveCloudClient, retryPlayerSaveVersionConflicts } from "./player-save-cloud";
 
 const save = {
   schemaVersion: 3,
@@ -530,6 +530,41 @@ describe("PlayerSaveCloudClient", () => {
     await expect(client.performSocialAction(2, {
       type: "reply", residentId: "npc_mira", replyId: "listen"
     })).resolves.toMatchObject({ version: 3, townDate: "2026-12-30", bondGain: 1 });
+  });
+
+
+  it("retries only version conflicts and succeeds after fetching a fresh snapshot", async () => {
+    const conflict = new PlayerSaveCloudApiError("Version changed.", 409, "VERSION_CONFLICT", 8);
+    const operation = vi.fn()
+      .mockRejectedValueOnce(conflict)
+      .mockRejectedValueOnce(conflict)
+      .mockResolvedValueOnce({ version: 9 });
+    await expect(retryPlayerSaveVersionConflicts(operation)).resolves.toEqual({ version: 9 });
+    expect(operation).toHaveBeenCalledTimes(3);
+    expect(operation.mock.calls.map(([attempt]) => attempt)).toEqual([0, 1, 2]);
+  });
+
+  it("does not retry authentication, network, date, or validation failures", async () => {
+    const failures = [
+      new PlayerSaveCloudApiError("Sign in.", 401, "AUTH_REQUIRED"),
+      new PlayerSaveCloudApiError("Offline.", 0, "NETWORK_ERROR"),
+      new PlayerSaveCloudApiError("Town day changed.", 409, "TOWN_DATE_CONFLICT"),
+      new PlayerSaveCloudApiError("Bad response.", 502, "INVALID_RESPONSE")
+    ];
+    for (const failure of failures) {
+      const operation = vi.fn().mockRejectedValue(failure);
+      await expect(retryPlayerSaveVersionConflicts(operation)).rejects.toBe(failure);
+      expect(operation).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("stops after the configured retry budget and validates the retry limit", async () => {
+    const conflict = new PlayerSaveCloudApiError("Version changed.", 409, "VERSION_CONFLICT", 12);
+    const operation = vi.fn().mockRejectedValue(conflict);
+    await expect(retryPlayerSaveVersionConflicts(operation, 2)).rejects.toBe(conflict);
+    expect(operation).toHaveBeenCalledTimes(2);
+    await expect(retryPlayerSaveVersionConflicts(operation, 0)).rejects.toThrow(/between one and five/);
+    expect(operation).toHaveBeenCalledTimes(2);
   });
 
 });
