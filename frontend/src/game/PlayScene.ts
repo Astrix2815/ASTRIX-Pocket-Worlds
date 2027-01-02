@@ -895,10 +895,6 @@ export class PlayScene extends Phaser.Scene {
       (cell.y + 0.5) * TILE_SIZE
     ));
     if (points.length) {
-      graphic.beginPath().moveTo(
-        (this.position.x + 0.5) * TILE_SIZE,
-        (this.position.y + 0.5) * TILE_SIZE
-      );
       const start = this.getWorldRenderPoint(
         (this.position.x + 0.5) * TILE_SIZE,
         (this.position.y + 0.5) * TILE_SIZE
