@@ -361,6 +361,34 @@ describe("PlayerSaveCloudClient", () => {
     expect(result.save).toEqual(saveWithSocial);
   });
 
+  it("sends a typed online one-to-one hangout and validates the authoritative bond", async () => {
+    const saveWithMemory = {
+      schemaVersion: 8,
+      friendAdventure: { friendship: { npc_mira: 2 } },
+      npcChat: {
+        conversations: {
+          npc_mira: { rapport: 2, dailyHangouts: { townDate: "2026-12-30", kinds: ["tea-date"] } }
+        }
+      }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/social");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 5,
+        action: { type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi" }
+      });
+      return response({
+        ok: true, save: saveWithMemory, version: 6,
+        updatedAt: "2026-12-30T02:00:01.000Z", message: "Resident hangout memory saved.",
+        townDate: "2026-12-30", bondGain: 2
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.performSocialAction(5, {
+      type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi"
+    })).resolves.toMatchObject({ version: 6, bondGain: 2, save: saveWithMemory });
+  });
+
   it("sends an online group hangout for distinct residents and validates the account result", async () => {
     const saveWithGroupMemories = {
       schemaVersion: 8,
