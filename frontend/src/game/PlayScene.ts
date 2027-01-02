@@ -3270,7 +3270,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcShadowGraphics.set(decoration.id,shadowGraphic);
       }
 
-      if (textureKey && this.textures.exists(textureKey)) {
+      if (!this.pendingNexusCityAssets && textureKey && this.textures.exists(textureKey)) {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
@@ -3317,7 +3317,7 @@ export class PlayScene extends Phaser.Scene {
       const currentEmotion=this.npcEmotionStates.get(decoration.id) ?? 'neutral';
       const authoredEmotionFrame=getNpcCharacterAuthoredEmotionFrameIndex(characterId,currentEmotion);
       let emotionImage=this.npcEmotionImages.get(decoration.id);
-      if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
+      if(!this.pendingNexusCityAssets&&textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
         if(!emotionImage||!emotionImage.scene){
           emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
