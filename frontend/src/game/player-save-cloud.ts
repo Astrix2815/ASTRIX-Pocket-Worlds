@@ -1,4 +1,4 @@
-import { isWorldCharacterId } from "./world-characters";
+import { getFriendQuest } from "./friend-adventures";
 
 export interface CloudPlayerSaveSnapshot<TSave = unknown> {
   save: TSave | null;
@@ -202,10 +202,10 @@ export class PlayerSaveCloudClient {
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
       throw new RangeError("Player save version is invalid for a Friend Adventure quest action.");
     }
-    const validFriendId = typeof action?.friendId === 'string' && /^npc_[a-z0-9_-]{2,64}$/i.test(action.friendId);
+    const quest = typeof action?.friendId === 'string' ? getFriendQuest(action.friendId) : undefined;
+    const validFriendId = Boolean(quest);
     const validOperation = action?.operation === 'start' || action?.operation === 'turn-in' ||
-      (action?.operation === 'progress' &&
-        ['tree','flower','house','walk','friend','hangout'].includes(action.action) &&
+      (action?.operation === 'progress' && Boolean(quest) && action.action === quest?.target &&
         typeof action.actionId === 'string' &&
         /^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,127}$/.test(action.actionId) &&
         (action.targetId === undefined ||
