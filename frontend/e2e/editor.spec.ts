@@ -2011,7 +2011,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(dailyBoardPanel).toBeVisible();
   await expect.poll(() => dailyBoardCards.count()).toBeGreaterThanOrEqual(3);
   await expect(dailyBoardDate).toHaveText('2026-12-21');
-  await expect(page.locator('#play-daily-board-note')).toContainText('manual cloud sync');
+  await expect(page.locator('#play-daily-board-note')).toContainText('signed-in accounts sync completed rotating missions');
   const townClockLabel = page.locator('#play-world-clock-label');
   const townSleepButton = page.locator('#play-world-clock-sleep');
   await expect(page.locator('#play-world-clock-tools')).toBeVisible();
@@ -2028,7 +2028,7 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
   await expect(townClockLabel).toContainText('Giờ trong thị trấn');
   await expect(townSleepButton).toHaveText('Ngủ đến sáng');
   await expect(dailyBoardToggleLabel).toHaveText('📋 Hoạt động hôm nay');
-  await expect(page.locator('#play-daily-board-note')).toContainText('đồng bộ cloud thủ công');
+  await expect(page.locator('#play-daily-board-note')).toContainText('tài khoản đã đăng nhập sẽ đồng bộ nhiệm vụ hoàn thành');
   await townSleepButton.click();
   await expect(townClockLabel).toContainText('2026-12-22 · 06:00');
   await expect(dailyBoardDate).toHaveText('2026-12-22');
