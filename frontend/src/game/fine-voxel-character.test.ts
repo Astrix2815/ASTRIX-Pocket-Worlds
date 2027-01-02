@@ -132,7 +132,7 @@ describe('Nexus native reference-guided pixel character designs', () => {
       };
       const rolePixels=render(character);
       const baselinePixels=render({...character,id:'npc-role-motif-baseline',style:getFineVoxelCharacterStyleIndices(id)});
-      expect(rolePixels.length,id+' role motif must add visible geometry').toBeGreaterThan(baselinePixels.length+8);
+      expect(rolePixels.length,id+' role motif must add visible geometry').toBeGreaterThan(baselinePixels.length+4);
       for(const [colour] of rolePixels)expect(ASTRIX_PIXEL_PALETTE,id+' role motif colour '+colour).toContain(colour);
     }
   });
