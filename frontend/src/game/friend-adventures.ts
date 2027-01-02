@@ -386,13 +386,28 @@ export function parseFriendAdventureState(serialized: string): FriendAdventureSt
     return migrated;
   }
 
-  if (!isValidFriendAdventureState(parsed)) throw new Error('Friend progress is invalid or unsupported.');
+  // Older v4 clients recorded synthetic walk-action IDs even though the
+  // canonical walk quest contract stores progress only. Recover that exact
+  // legacy shape without discarding the player's already-earned progress.
+  const activeQuestDefinition = parsed.activeQuest
+    ? questById.get(parsed.activeQuest.questId)
+    : undefined;
+  const legacyWalkIds = parsed.activeQuest?.visitedTargetIds;
+  const hasLegacyWalkProgress = activeQuestDefinition?.target === 'walk' &&
+    Array.isArray(legacyWalkIds) &&
+    legacyWalkIds.length === parsed.activeQuest?.progress &&
+    legacyWalkIds.every((id, index) => id === 'walk-action:step-' + (index + 1));
+  const normalized = hasLegacyWalkProgress && parsed.activeQuest
+    ? { ...parsed, activeQuest: { ...parsed.activeQuest, visitedTargetIds: [] } }
+    : parsed;
+
+  if (!isValidFriendAdventureState(normalized)) throw new Error('Friend progress is invalid or unsupported.');
   return {
-    ...parsed,
-    activeQuest: parsed.activeQuest
-      ? { ...parsed.activeQuest, visitedTargetIds: [...parsed.activeQuest.visitedTargetIds] }
+    ...normalized,
+    activeQuest: normalized.activeQuest
+      ? { ...normalized.activeQuest, visitedTargetIds: [...normalized.activeQuest.visitedTargetIds] }
       : null,
-    completedQuestIds: [...parsed.completedQuestIds],
+    completedQuestIds: [...normalized.completedQuestIds],
     friendship: { ...parsed.friendship },
     repliesUsed: Object.fromEntries(Object.entries(parsed.repliesUsed).map(([id, replies]) => [id, [...replies]])),
     dailyInteractions: {
@@ -466,12 +481,7 @@ export function recordQuestProgress(
   if (!active || !quest || quest.target !== action || active.progress >= quest.goal) {
     return { state, changed: false, readyToTurnIn: Boolean(active && quest && active.progress >= quest.goal), message: '' };
   }
-  if (action === 'walk') {
-    const walkActionId = 'walk-action:step-' + (active.progress + 1);
-    if (active.visitedTargetIds.includes(walkActionId)) {
-      return { state, changed: false, readyToTurnIn: false, message: '' };
-    }
-  } else {
+  if (action !== 'walk') {
     if (!isSafeQuestTargetId(targetId)) {
       return { state, changed: false, readyToTurnIn: false, message: '' };
     }
@@ -484,8 +494,11 @@ export function recordQuestProgress(
     }
   }
   const progress = Math.min(quest.goal, active.progress + 1);
+  // Walk quests count completed movement events; they do not have a
+  // target identity to persist. Keeping synthetic IDs here made the v4
+  // state fail its own validator and could break local save restoration.
   const visitedTargetIds = action === 'walk'
-    ? [...active.visitedTargetIds, 'walk-action:step-' + (active.progress + 1)]
+    ? []
     : [...active.visitedTargetIds, targetId as string];
   const next = { ...state, activeQuest: { ...active, progress, visitedTargetIds } };
   const readyToTurnIn = progress >= quest.goal;
