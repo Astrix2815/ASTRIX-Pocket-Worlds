@@ -37,7 +37,8 @@ export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
 export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
   | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' }
-  | { type: 'group-hangout'; residentIds: string[]; kind: 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance'; language: 'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko' };
+  | { type: 'group-hangout'; residentIds: string[]; kind: 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance'; language: 'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko' }
+  | { type: 'hangout'; residentId: string; kind: 'picnic' | 'stargazing' | 'photo' | 'stroll' | 'tea-date' | 'dance'; language: 'en' | 'vi' | 'ja' | 'zh-CN' | 'hi' | 'ko' };
 
 export type PlayerDailyRewardProgressKind = 'daily-board' | 'world-life';
 export interface CloudPlayerDailyRewardResult<TSave = unknown> extends CloudPlayerEstateResult<TSave> {
@@ -189,7 +190,11 @@ export class PlayerSaveCloudClient {
         new Set(action.residentIds).size === action.residentIds.length &&
         ["picnic", "stargazing", "photo", "stroll", "tea-date", "dance"].includes(action.kind) &&
         ["en", "vi", "ja", "zh-CN", "hi", "ko"].includes(action.language)
-      : action?.type === "gift"
+      : action?.type === "hangout"
+        ? isWorldCharacterId(action.residentId) &&
+          ["picnic", "stargazing", "photo", "stroll", "tea-date", "dance"].includes(action.kind) &&
+          ["en", "vi", "ja", "zh-CN", "hi", "ko"].includes(action.language)
+        : action?.type === "gift"
         ? ["pressed-flower", "berry-tart", "polished-stone", "star-charm", "clockwork-toy", "warm-tea", "sea-shell", "soft-plush"].includes(action.giftId) &&
           isWorldCharacterId(action.residentId)
         : action?.type === "reply"
