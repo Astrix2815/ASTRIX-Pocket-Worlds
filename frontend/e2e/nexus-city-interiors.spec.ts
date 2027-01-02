@@ -181,7 +181,7 @@ for (const [label, instant, buildings] of [
         buildingId: building.id, title: building.title
       });
       expect(frontageLayout?.kind, building.id + ' has a purpose-specific room').toMatch(
-        /^(shop|workshop|bakery|cottage|greenhouse|inn|guild|observatory|clocktower|archive|gallery|boathouse|forest-cabin|herbalist-cabin|garden-house)$/
+        /^(shop|workshop|bakery|cottage|townhouse|greenhouse|inn|guild|observatory|clocktower|archive|gallery|boathouse|forest-cabin|herbalist-cabin|garden-house)$/
       );
       expect(frontageLayout?.interactions, building.id + ' has named room fixtures').toHaveLength(3);
       expect(new Set(frontageLayout?.interactions.map(item => item.id)).size, building.id + ' fixture IDs are unique').toBe(3);
@@ -345,7 +345,7 @@ test('every saved player-built house style renders, opens and returns to its exa
   const plot = ESTATE_PLOTS.find(item => item.id === 'lot-northwest')!;
   const templates = {
     cottage: { templateId: 'city-building-cottage-01', kind: 'cottage' },
-    townhouse: { templateId: 'city-building-townhouse-03', kind: 'cottage' },
+    townhouse: { templateId: 'city-building-townhouse-03', kind: 'townhouse' },
     observatory: { templateId: 'city-building-observatory-09', kind: 'observatory' },
     'forest-cabin': { templateId: 'city-building-forest-cabin-17', kind: 'forest-cabin' },
     'garden-house': { templateId: 'city-building-garden-house-19', kind: 'garden-house' }
