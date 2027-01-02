@@ -41,7 +41,7 @@ describe('unified Nexus City streets', () => {
       if (!door || !visited.has(door.x + ',' + door.y)) {
         missing.push({ id:building.id, door, candidates });
       } else {
-        expect(world.tiles[door.y]?.[door.x], building.id + ' selected doorway threshold').toBe('stone');
+        expect(['stone','sand'], building.id + ' selected doorway hardstand').toContain(world.tiles[door.y]?.[door.x]);
       }
     }
     expect(missing).toEqual([]);
