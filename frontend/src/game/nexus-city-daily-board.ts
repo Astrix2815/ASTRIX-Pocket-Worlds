@@ -4,7 +4,13 @@ import {
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
-import { getNexusCityBirthdaysOnDate, getNexusCityFestival } from './nexus-city-life';
+import {
+  getNexusCityBirthdaysOnDate,
+  getNexusCityFestival,
+  getNexusCityResidentPositions,
+  NEXUS_CITY_DISTRICTS,
+  type NexusDistrictId
+} from './nexus-city-life';
 import { getWorldCharacter } from './world-characters';
 import { NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
 
@@ -27,6 +33,12 @@ export type NexusDailyActivityId =
   | 'workshop-production'
   | 'celebrate-birthday'
   | 'attend-festival';
+
+export interface NexusDailyActivityWaypoint {
+  x: number;
+  y: number;
+  districtId: NexusDistrictId;
+}
 
 export interface NexusDailyActivity {
   id: string;
@@ -344,4 +356,45 @@ export function getNexusCityDailyActivityBoard(
     activities,
     rewardClaimsEnabled: false
   };
+}
+
+/** Resolve a daily suggestion to a real, district-owned city waypoint. */
+export function getNexusDailyActivityWaypoint(
+  activity: NexusDailyActivity,
+  clock: WorldClockState
+): NexusDailyActivityWaypoint | null {
+  if (activity.targetNpcId) {
+    const resident = getNexusCityResidentPositions().find((item) => item.id === activity.targetNpcId);
+    if (resident) return { x: resident.x, y: resident.y, districtId: resident.district };
+  }
+
+  if (activity.activityId === 'attend-festival') {
+    const festival = getNexusCityFestival(getWorldClockDate(clock));
+    if (festival) {
+      const district = NEXUS_CITY_DISTRICTS.find((item) => item.id === festival.district);
+      if (district) return { ...district.socialPoint, districtId: district.id };
+    }
+  }
+
+  const destination: Partial<Record<NexusDailyActivityId, NexusDistrictId>> = {
+    'greet-resident': 'central-atrium',
+    'share-hangout': 'central-atrium',
+    'kind-reply': 'central-atrium',
+    'visit-districts': 'whispering-woods',
+    stroll: 'riverside-district',
+    'visit-homes': 'meadow-homes',
+    'gather-materials': 'whispering-woods',
+    picnic: 'riverside-district',
+    'tea-date': 'market-street',
+    stargazing: 'observatory-hill',
+    photo: 'riverside-district',
+    'browse-shops': 'market-street',
+    dance: 'central-atrium',
+    'tend-garden': 'meadow-homes',
+    'workshop-production': 'market-street',
+    'celebrate-birthday': 'central-atrium'
+  };
+  const districtId = destination[activity.activityId] ?? 'central-atrium';
+  const district = NEXUS_CITY_DISTRICTS.find((item) => item.id === districtId);
+  return district ? { ...district.socialPoint, districtId } : null;
 }
