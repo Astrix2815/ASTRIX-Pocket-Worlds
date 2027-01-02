@@ -2086,6 +2086,101 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
   assert.equal((await duplicate.json()).code, "FRIEND_GIFT_ALREADY_GIVEN");
 });
 
+test("server group hangouts save bounded memories and grant rapport only once per resident and activity", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const firstDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const first = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip", "npc_fern"],
+      kind: "picnic",
+      language: "vi"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: firstDatabase.createSql, now: () => at
+  });
+  const firstPayload = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstPayload.bondGain, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_pip, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_fern, 2);
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 2);
+  assert.deepEqual(firstPayload.save.npcChat.conversations.npc_mira.dailyHangouts, {
+    townDate: "2026-12-30", kinds: ["picnic"]
+  });
+  assert.ok(firstPayload.save.inventory.harvestedNodes.includes(
+    "nexus-social-hangout:2026-12-30:picnic:npc_mira"
+  ));
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+
+  const duplicateDatabase = fakeDatabase([
+    [{ document: firstPayload.save, version: 2 }],
+    [{ version: 3, updated_at: at.toISOString() }]
+  ]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip", "npc_fern"],
+      kind: "picnic",
+      language: "vi"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => at
+  });
+  const duplicatePayload = await duplicate.json();
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicatePayload.bondGain, 0);
+  assert.equal(duplicatePayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(duplicatePayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+  assert.deepEqual(duplicatePayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic"]);
+
+  const secondKindDatabase = fakeDatabase([
+    [{ document: duplicatePayload.save, version: 3 }],
+    [{ version: 4, updated_at: at.toISOString() }]
+  ]);
+  const secondKind = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 3,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip"],
+      kind: "stargazing",
+      language: "en"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: secondKindDatabase.createSql, now: () => at
+  });
+  const secondPayload = await secondKind.json();
+  assert.equal(secondKind.status, 200);
+  assert.equal(secondPayload.save.friendAdventure.friendship.npc_mira, 4);
+  assert.deepEqual(secondPayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic", "stargazing"]);
+});
+
+test("server social endpoint rejects forged and malformed group hangouts before SQL", async () => {
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_mira"],
+      kind: "picnic",
+      language: "vi",
+      seeds: 999999
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: database.createSql
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).code, "INVALID_SOCIAL_REQUEST");
+  assert.equal(database.statements.length, 0);
+});
+
 test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {
   const at = new Date("2026-12-30T02:00:00.000Z");
   const save = starterPlayerSave(at.toISOString());
