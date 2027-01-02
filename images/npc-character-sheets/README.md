@@ -1,6 +1,6 @@
 # NPC Character Sheets — Production Source Library
 
-This folder is the preserved source library for the canonical 80 ASTRIX residents. The runtime keeps the existing resident IDs, dialogue, schedules, home/work anchors and save data; source-image availability is not treated as proof that every likeness or every animation frame is owner-approved.
+This folder is a preserved design-reference and QA source library for the canonical 80 ASTRIX residents. Source images and compiled 26-frame rigs are not used by Nexus City Play Mode; every visible city resident is rendered by the native Phaser code renderer. The runtime keeps existing resident IDs, dialogue, schedules, home/work anchors and save data. Use these images only to study identity, costume, silhouette and role props when improving the code-drawn profiles.
 
 ## Source inventory
 
