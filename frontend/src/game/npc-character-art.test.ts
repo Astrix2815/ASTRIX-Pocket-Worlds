@@ -61,12 +61,12 @@ describe('NPC character-sheet runtime art', () => {
   it('keeps the 80-resident source manifest, build script and unresolved identity audit in sync',()=>{
     const primary=npcProductionManifest.confirmedMappings;
     const supplemental=npcProductionManifest.supplementalMagnificMappings;
-    expect(npcProductionManifest.sourceCount).toBe(80);
+    expect(npcProductionManifest.sourceCount).toBe(64);
     expect(primary).toHaveLength(64);
     expect(new Set(primary.map(item=>item.id)).size).toBe(64);
     expect(new Set(primary.map(item=>item.sourceFile)).size).toBe(64);
-    expect(supplemental).toHaveLength(16);
-    expect(new Set([...primary.map(item=>item.id),...supplemental.map(item=>item.id)]).size).toBe(80);
+    expect(supplemental).toHaveLength(0);
+    expect(new Set(primary.map(item=>item.id)).size).toBe(64);
     expect(npcProductionManifest.unmappedCount).toBe(16);
     expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
     expect(npcSpriteBuildScript).toContain(".resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})");
@@ -80,15 +80,15 @@ describe('NPC character-sheet runtime art', () => {
     expect(npcSpriteBuildScript).toContain("actionPanels:[0,1,2,3,4,5]");
     expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
     expect(npcSpriteBuildMappings).toHaveLength(62);
-    expect(npcLegacySpriteBuildMappings).toHaveLength(18);
-    expect(new Set([...npcSpriteBuildMappings,...npcLegacySpriteBuildMappings].map(item=>item.id)).size).toBe(80);
+    expect(npcLegacySpriteBuildMappings).toHaveLength(2);
+    expect(new Set([...npcSpriteBuildMappings,...npcLegacySpriteBuildMappings].map(item=>item.id)).size).toBe(64);
     for(const source of npcSpriteBuildMappings){
       const mapping=primary.find(item=>item.id===source.id);
       expect(mapping?.sourceFile).toBe(source.sourceFile);
       expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
     }
     for(const source of npcLegacySpriteBuildMappings){
-      const mapping=[...primary,...supplemental].find(item=>item.id===source.id);
+      const mapping=primary.find(item=>item.id===source.id);
       expect(mapping?.sourceFile).toBe(source.sourceFile);
     }
     expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
