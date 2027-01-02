@@ -434,9 +434,9 @@ describe("PlayerSaveCloudClient", () => {
     })).rejects.toThrow();
     await expect(client.performFriendQuestAction(10, {
       operation: "progress", friendId: "npc_mira", action: "tree",
-      actionId: "quest-action-001", targetId: "arbitrary-world:tree-01"
-    })).resolves.toBeDefined();
-    expect(fetcher).toHaveBeenCalledTimes(1);
+      actionId: "quest-action-001", targetId: "not a valid target!"
+    })).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("sends an online group hangout for distinct residents and validates the account result", async () => {
