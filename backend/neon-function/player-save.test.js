@@ -2290,6 +2290,60 @@ test("server Friend Adventure rejects wrong quest targets and forged quest giver
   assert.equal(wrongFriend.code, "FRIEND_QUEST_NOT_ACTIVE");
 });
 
+test("server Friend Adventure validates each quest target family against the assigned resident", () => {
+  const cases = [
+    {
+      friendId: "npc_pip",
+      action: "flower",
+      targetId: "astrix-multiverse-lobby:flower-bed-meadow-01"
+    },
+    {
+      friendId: "npc_fern",
+      action: "house",
+      targetId: "astrix-multiverse-lobby:city-building-cottage-01"
+    },
+    {
+      friendId: "npc_mochi",
+      action: "friend",
+      targetId: "npc_pip"
+    },
+    {
+      friendId: "npc_aster",
+      action: "hangout",
+      targetId: "npc_velvet"
+    }
+  ];
+  for (const item of cases) {
+    const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+    const started = applyPlayerFriendQuestAction(save, "start", item.friendId);
+    assert.equal(started.ok, true, item.friendId + " should offer a quest");
+    const progress = applyPlayerFriendQuestAction(
+      started.document,
+      "progress",
+      item.friendId,
+      "quest-action-" + item.friendId,
+      item.action,
+      item.targetId
+    );
+    assert.equal(progress.ok, true, item.friendId + " should accept its canonical target");
+    assert.equal(progress.progress, 1);
+  }
+});
+
+test("server Friend Adventure rejects an object from the wrong target category", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_pip");
+  const wrongCategory = applyPlayerFriendQuestAction(
+    started.document,
+    "progress",
+    "npc_pip",
+    "quest-action-wrong-category",
+    "flower",
+    "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(wrongCategory.code, "INVALID_FRIEND_QUEST_PROGRESS");
+});
+
 test("server walk quest actions deduplicate action IDs and keep progress server-owned", () => {
   const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
   const started = applyPlayerFriendQuestAction(save, "start", "npc_biscuit");
