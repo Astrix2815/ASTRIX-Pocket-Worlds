@@ -74,14 +74,17 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('enables only exact or review-cleared NPC source rigs in Nexus City',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(35);
-    expect(new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS).size).toBe(35);
+  it('retires every legacy supplemental NPC board from runtime and keeps only exact or individually reviewed source rigs',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
+    expect(new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS).size).toBe(24);
     expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([
       ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-      ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id)),
       ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
     ]);
+    for(const id of NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS){
+      expect(NEXUS_PLAYABLE_SOURCE_ART_IDS,id+' legacy supplemental sheet must not render in the city').not.toContain(id);
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must use the native identity redraw instead').toContain(id);
+    }
     for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
       expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,id+' must not be under art review').not.toContain(id);
       if(NEXUS_RUNTIME_MAPPED_SOURCE_IDS.includes(id))expect(NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS,id+' must pass visual source review').toContain(id);
