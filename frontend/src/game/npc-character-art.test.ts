@@ -107,8 +107,8 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(eligible.length);
   });
 
-  it('restricts Nexus City source-rig loading to the 35 preview-cleared prebuilt identities',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(35);
+  it('restricts Nexus City source-rig loading to the 24 retained prebuilt identities',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
     for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
       const sheet=getNpcCharacterArtSheet(id);
       expect(sheet?.id).toBe(id);
