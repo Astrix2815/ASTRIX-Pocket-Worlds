@@ -540,6 +540,9 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .npc-chat-message-npc { justify-self:start; background:rgba(58,74,57,.62); }
 .npc-chat-message strong { color:#e6edda; font-size:9px; }
 .npc-chat-message p { margin:0; color:#f2f3e9; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+.npc-chat-resident-memories { display:grid; gap:5px; margin:8px 0 0; padding:8px 9px; border:1px solid rgba(139,184,204,.2); border-radius:9px; background:rgba(10,22,35,.55); }
+.npc-chat-resident-memories strong { color:#b9d6db; font-size:9px; letter-spacing:.05em; text-transform:uppercase; }
+.npc-chat-resident-memories p { margin:0; color:#aab9cb; font-size:9px; line-height:1.4; }
 .play-npc-chat-prompts { display:flex; flex-wrap:wrap; gap:5px; }
 .play-npc-chat-prompts button { min-height:27px; padding:4px 7px; border:1px solid rgba(185,211,170,.25); border-radius:999px; color:#dbe7d1; background:#2a3c2d; font:inherit; font-size:9px; cursor:pointer; }
 .play-npc-chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
