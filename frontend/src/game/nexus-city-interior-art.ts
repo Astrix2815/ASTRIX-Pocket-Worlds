@@ -71,7 +71,16 @@ const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=
   'bed':'bed','hearth':'hearth','boat':'boat','oven':'oven','orrery':'orrery','telescope':'telescope'
 });
 export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
-  return SPECIAL_PROP_FAMILIES[interactionId.toLowerCase()];
+  const normalized=interactionId.toLowerCase();
+  const exact=SPECIAL_PROP_FAMILIES[normalized];
+  if(exact)return exact;
+  // Secondary street-frontage fixtures retain their stable building prefix
+  // (for example market-shopfront-row-09-arcade-cabinet). Resolve the
+  // authored fixture suffix so they receive the same bespoke prop art.
+  for(const [suffix,family] of Object.entries(SPECIAL_PROP_FAMILIES)){
+    if(normalized.endsWith('-'+suffix))return family;
+  }
+  return undefined;
 }
 
 const BY_ID=new Map(NEXUS_CITY_INTERIOR_ART_SPECS.map(spec=>[spec.buildingId,spec]));
