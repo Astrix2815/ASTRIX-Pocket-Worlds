@@ -8,7 +8,7 @@ import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
 import { isOnlineAccountConfigured } from './auth-client';
-import { enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
+import { enqueueNexusDailyActivityAction, enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
 
 
 interface DailyBoardUiCopy {
@@ -368,6 +368,29 @@ window.addEventListener('astrix:daily-activity-action', (event) => {
   }
 
   if (next !== currentProgress) {
+    if (isOnlineAccountConfigured()) {
+      const serverTrackedActivities = new Set([
+        'greet-resident','share-hangout','kind-reply','visit-districts','stroll','visit-homes',
+        'gather-materials','picnic','tea-date','stargazing','browse-shops','dance',
+        'tend-garden','workshop-production'
+      ]);
+      const targetActivities = new Set(['greet-resident','visit-districts','visit-homes','browse-shops']);
+      for (const activityId of activityIds) {
+        if (!serverTrackedActivities.has(activityId)) continue;
+        const verifiedTarget = targetActivities.has(activityId) ? targetId : undefined;
+        void enqueueNexusDailyActivityAction(
+          'daily-board',
+          activityId,
+          detail.actionId + ':' + activityId,
+          townDate,
+          verifiedTarget
+        ).catch((error) => {
+          const copy = UI_COPY[getSavedAppLanguage()];
+          if (note) note.textContent = copy.rewardFailed + ' ' +
+            (error instanceof Error ? error.message : 'Sync your account save and try again.');
+        });
+      }
+    }
     try {
       saveProgress(next, currentProgress);
       currentProgress = next;
