@@ -384,7 +384,7 @@ test('all saved player-built house styles render, open and return to their exact
       const path = route(position, entry.door, temporarilyBlocked);
       const result = await page.evaluate(steps => {
         const read = (): AvatarPosition => {
-          const match = /Position\\s+(\\d+),\\s*(\\d+)/i.exec(document.querySelector('#play-position')?.textContent ?? '');
+          const match = /Position\s+(\d+),\s*(\d+)/i.exec(document.querySelector('#play-position')?.textContent ?? '');
           if (!match) throw new Error('Nexus Preview did not publish a player position.');
           return { x: Number(match[1]) - 1, y: Number(match[2]) - 1 };
         };
