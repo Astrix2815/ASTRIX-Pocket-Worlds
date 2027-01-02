@@ -1282,13 +1282,24 @@ function addCityInventoryItem(items, itemId, amount) {
   return true;
 }
 
-function appendNexusDailyLedgerMarker(inventory, marker, now) {
+function getRetainedNexusDailyLedgerMarkers(inventory, now) {
   const cutoff = new Date(Date.parse(cityDayKey(now) + "T00:00:00.000Z") - 30 * 86_400_000)
     .toISOString().slice(0, 10);
-  const protectedMarkers = inventory.harvestedNodes.filter((item) => {
+  const recent = inventory.harvestedNodes.filter((item) => {
     const match = item.match(/^nexus-daily-(?:action|reward):(\d{4}-\d{2}-\d{2}):/);
     return match && match[1] >= cutoff;
   });
+  // Claims have higher priority than progress details: no burst of new actions
+  // can evict a one-time reward marker during its 30-day idempotency window.
+  const rewards = [...new Set(recent.filter((item) => item.startsWith("nexus-daily-reward:")))]
+    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  const actionCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - rewards.length);
+  const actions = [...new Set(recent.filter((item) => item.startsWith("nexus-daily-action:")))];
+  return [...(actionCapacity > 0 ? actions.slice(-actionCapacity) : []), ...rewards];
+}
+
+function appendNexusDailyLedgerMarker(inventory, marker, now) {
+  const protectedMarkers = getRetainedNexusDailyLedgerMarkers(inventory, now);
   const retainedMarkers = [...new Set([...protectedMarkers, marker])].slice(-MAX_PLAYER_SAVE_HARVESTS);
   const markerSet = new Set(retainedMarkers);
   const ordinary = inventory.harvestedNodes.filter((item) =>
@@ -1480,8 +1491,7 @@ function appendCityDailyKey(inventory, key) {
     appendNexusDailyLedgerMarker(inventory, key, new Date());
     return;
   }
-  const protectedMarkers = inventory.harvestedNodes.filter((item) =>
-    item.startsWith("nexus-daily-action:") || item.startsWith("nexus-daily-reward:"))
+  const protectedMarkers = getRetainedNexusDailyLedgerMarkers(inventory, new Date())
     .slice(-(MAX_PLAYER_SAVE_HARVESTS - 1));
   const ordinary = inventory.harvestedNodes.filter((item) =>
     !item.startsWith("nexus-daily-action:") && !item.startsWith("nexus-daily-reward:") && item !== key);
