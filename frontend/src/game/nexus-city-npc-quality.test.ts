@@ -24,10 +24,10 @@ describe('Nexus City 80-resident production quality gate', () => {
     }
   });
 
-  it('keeps source-art exceptions visible through native identity fallbacks and reports them honestly', () => {
+  it('keeps source-rig runtime availability separate from native identity fallbacks', () => {
     expect(report.nativeIdentityFallbacks).toBeGreaterThanOrEqual(3);
     expect(report.blockedArtIdentities).toBe(0);
-    expect(report.reviewedSourceRigs + report.nativeIdentityFallbacks).toBe(80);
+    expect(report.runtimeSourceRigs + report.nativeIdentityFallbacks).toBe(80);
     const fallbackIds = report.entries.filter((entry) => entry.artReadiness === 'native-identity-fallback').map((entry) => entry.id);
     expect(fallbackIds).toEqual(expect.arrayContaining(['npc_aster', 'npc_orbit', 'npc_postmark']));
     expect(report.entries.find((entry) => entry.id === 'npc_aster')?.reviewFlags).toContain('source-frame-completeness');

@@ -177,10 +177,14 @@ for (const [label, instant, buildings] of [
       const blueprint = getNexusBuildingBlueprint(building.templateId);
       expect(blueprint, building.id + ' canonical room template').toBeDefined();
       const frontageLayout = getNexusInteriorLayout(building.id);
-      const templateLayout = getNexusInteriorLayout(building.templateId);
       expect(frontageLayout, building.id + ' frontage room layout').toMatchObject({
-        buildingId: building.id, title: building.title, kind: templateLayout?.kind
+        buildingId: building.id, title: building.title
       });
+      expect(frontageLayout?.kind, building.id + ' has a purpose-specific room').toMatch(
+        /^(shop|workshop|bakery|cottage|greenhouse|inn|guild|observatory|clocktower|archive|gallery|boathouse|forest-cabin|herbalist-cabin|garden-house)$/
+      );
+      expect(frontageLayout?.interactions, building.id + ' has named room fixtures').toHaveLength(3);
+      expect(new Set(frontageLayout?.interactions.map(item => item.id)).size, building.id + ' fixture IDs are unique').toBe(3);
 
       const door = getNexusBuildingDoorstepCandidates(building, blueprint!.footprint)
         .find(point => isAvatarCellWalkableInGrid(grid, point));

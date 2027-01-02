@@ -56,7 +56,7 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
     ['en', 'Shared activity', 'Start shared activity', 'Every check-in requires a fresh server-observed move'],
     ['vi', 'Hoạt động chung', 'Bắt đầu hoạt động chung', 'Máy chủ kiểm tra hai tài khoản khác nhau'],
     ['ja', '共有アクティビティ', '共有アクティビティを開始', '異なる2アカウントが8タイル以内'],
-    ['zh-CN', '共享活动', '开始共享活动', '服务器会检查两个不同的已登录账号'],
+    ['zh-CN', '共享活动', '开始共享活动', '两名不同账号相距不超过八格'],
     ['hi', 'साझा गतिविधि', 'साझा गतिविधि शुरू करें', 'सर्वर जाँचता है कि दो अलग-अलग साइन-इन खाते'],
     ['ko', '공동 활동', '공동 활동 시작', '서버는 서로 다른 로그인 계정 두 개']
   ] as const;

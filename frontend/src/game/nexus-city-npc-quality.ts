@@ -13,7 +13,7 @@ import {
 } from './npc-character-art';
 import { NEXUS_NATIVE_IDENTITY_REDRAW_IDS } from './fine-voxel-character';
 
-export type NexusNpcArtReadiness = 'reviewed-source-rig' | 'native-identity-fallback' | 'blocked-no-fallback';
+export type NexusNpcArtReadiness = 'runtime-source-rig' | 'native-identity-fallback' | 'blocked-no-fallback';
 
 export interface NexusNpcQualityEntry {
   id: string;
@@ -32,7 +32,7 @@ export interface NexusNpcQualityReport {
   uniqueHomes: number;
   residentsWithBirthdays: number;
   residentsWithScheduleCoverage: number;
-  reviewedSourceRigs: number;
+  runtimeSourceRigs: number;
   nativeIdentityFallbacks: number;
   blockedArtIdentities: number;
   entries: readonly NexusNpcQualityEntry[];
@@ -43,7 +43,7 @@ const ART_MAPPING_FLAGS = new Set(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS);
 const NATIVE_FALLBACKS = new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
 
 /**
- * Deterministic readiness report for all 80 residents. Source-rig QA is kept
+ * Deterministic readiness report for all 80 residents. Source-rig runtime availability is kept
  * separate from the native identity renderer: a fallback keeps a resident
  * visible, but does not sign off the original source sheet or missing frames.
  */
@@ -69,7 +69,7 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
       ...(ART_MAPPING_FLAGS.has(id) ? ['source-identity-mapping'] : [])
     ];
     const artReadiness: NexusNpcArtReadiness = source
-      ? 'reviewed-source-rig'
+      ? 'runtime-source-rig'
       : NATIVE_FALLBACKS.has(id)
         ? 'native-identity-fallback'
         : 'blocked-no-fallback';
@@ -97,7 +97,7 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
     uniqueHomes: new Set(entries.map((entry) => entry.home.x + ':' + entry.home.y)).size,
     residentsWithBirthdays: entries.filter((entry) => entry.birthday.month >= 1 && entry.birthday.month <= 12 && entry.birthday.day >= 1 && entry.birthday.day <= 31).length,
     residentsWithScheduleCoverage: entries.filter((entry) => entry.schedulePhases.length >= 4).length,
-    reviewedSourceRigs: entries.filter((entry) => entry.artReadiness === 'reviewed-source-rig').length,
+    runtimeSourceRigs: entries.filter((entry) => entry.artReadiness === 'runtime-source-rig').length,
     nativeIdentityFallbacks: entries.filter((entry) => entry.artReadiness === 'native-identity-fallback').length,
     blockedArtIdentities: entries.filter((entry) => entry.artReadiness === 'blocked-no-fallback').length,
     entries

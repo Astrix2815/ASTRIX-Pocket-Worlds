@@ -53,15 +53,15 @@ const THEMES: readonly { match: readonly string[]; theme: FrontageTheme }[] = [
     {id:'watering',label:'Watering station',message:'The watering station is stocked for the next garden round.',x:128,y:112},
     {id:'seed-box',label:'Seed library',message:'Seeds are sorted by season and growing conditions.',x:176,y:128}
   ]}},
-  { match: ['market','shop','hall'], theme: { kind:'shop', title:'Market room', fixtures:[
-    {id:'counter',label:'Market counter',message:'A neighbour has left a small selection of local goods here.',x:80,y:128},
-    {id:'shelf',label:'Goods shelf',message:'The shelves hold supplies made by nearby creators.',x:128,y:112},
-    {id:'ledger',label:'Market ledger',message:'The ledger records deliveries and community orders.',x:176,y:128}
-  ]}},
   { match: ['craft','guild','workshop'], theme: { kind:'workshop', title:'Maker room', fixtures:[
     {id:'workbench',label:'Maker bench',message:'Tools and half-finished projects wait on the workbench.',x:80,y:128},
     {id:'blueprint',label:'Design board',message:'A new neighbourhood project is pinned to the board.',x:128,y:112},
     {id:'parts',label:'Materials cabinet',message:'Sorted materials are ready for the next creation.',x:176,y:128}
+  ]}},
+  { match: ['market','shop','hall'], theme: { kind:'shop', title:'Market room', fixtures:[
+    {id:'counter',label:'Market counter',message:'A neighbour has left a small selection of local goods here.',x:80,y:128},
+    {id:'shelf',label:'Goods shelf',message:'The shelves hold supplies made by nearby creators.',x:128,y:112},
+    {id:'ledger',label:'Market ledger',message:'The ledger records deliveries and community orders.',x:176,y:128}
   ]}}
 ];
 
