@@ -103,7 +103,7 @@ export async function syncAndClaimNexusDailyReward(
     ? localSave.worldSystems.activityProgress
     : localSave.worldSystems.worldLifeProgress) as NexusActivityProgressState | null;
   if (!localProgress || localProgress.missions.length < 1) throw new Error('The completed activity progress is not available locally.');
-  const completedMission = localProgress.missions.find((mission) => mission.id === missionId);
+  let completedMission = localProgress.missions.find((mission) => mission.id === missionId);
   if (!completedMission?.completed) throw new Error('Complete the daily activity before claiming its reward.');
   if (progressKind === 'daily-board' &&
       missionId !== 'daily-' + localProgress.townDate + '-' + completedMission.activityId) {
@@ -130,6 +130,8 @@ export async function syncAndClaimNexusDailyReward(
   const merged = remoteProgress && remoteProgress.townDate === localProgress.townDate
     ? mergeNexusActivityProgress(remoteProgress, localProgress)
     : localProgress;
+  completedMission = merged.missions.find((mission) => mission.id === missionId);
+  if (!completedMission?.completed) throw new Error('The merged account activity is not complete yet.');
   const syncedWorldSystems = progressKind === 'daily-board'
     ? { ...remoteSave.worldSystems, activityProgress: merged }
     : { ...remoteSave.worldSystems, worldLifeProgress: merged };
