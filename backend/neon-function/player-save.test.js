@@ -2162,6 +2162,46 @@ test("server group hangouts save bounded memories and grant rapport only once pe
   assert.deepEqual(secondPayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic", "stargazing"]);
 });
 
+test("server one-to-one hangouts store a daily memory and grant bond only once per activity", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const firstDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const first = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: firstDatabase.createSql, now: () => at
+  });
+  const firstPayload = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstPayload.bondGain, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 2);
+  assert.deepEqual(firstPayload.save.npcChat.conversations.npc_mira.dailyHangouts, {
+    townDate: "2026-12-30", kinds: ["tea-date"]
+  });
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+
+  const duplicateDatabase = fakeDatabase([
+    [{ document: firstPayload.save, version: 2 }],
+    [{ version: 3, updated_at: at.toISOString() }]
+  ]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: { type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => at
+  });
+  const duplicatePayload = await duplicate.json();
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicatePayload.bondGain, 0);
+  assert.equal(duplicatePayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(duplicatePayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+});
+
 test("server social endpoint rejects forged and malformed group hangouts before SQL", async () => {
   const database = fakeDatabase([]);
   const invalid = await handlePlayerSaveApi(request("POST", {
