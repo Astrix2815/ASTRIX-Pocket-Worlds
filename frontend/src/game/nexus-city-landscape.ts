@@ -3,14 +3,14 @@ import type { WorldDocument } from '../core/world';
 import { getNexusCityDistrict, type NexusCityDistrictId } from './nexus-city-block-plan';
 import type { LobbyCityFixture } from './multiverse-lobby';
 
-type Plant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush';
+type Plant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush' | 'mushroom-cluster' | 'fallen-log' | 'cattails' | 'clover-patch';
 const PLANTS: Record<NexusCityDistrictId, readonly Plant[]> = {
-  residential:['flower-bed','herb-patch','shrub'],
-  commercial:['flower-bed','shrub'],
-  creative:['mossy-stone','flower-bed','shrub'],
-  nature:['fern','berry-bush','mossy-stone'],
-  community:['fern','flower-bed','shrub'],
-  heartroot:['flower-bed','shrub','herb-patch']
+  residential:['flower-bed','herb-patch','shrub','clover-patch'],
+  commercial:['flower-bed','shrub','herb-patch'],
+  creative:['mossy-stone','flower-bed','shrub','clover-patch'],
+  nature:['fern','berry-bush','mossy-stone','mushroom-cluster','fallen-log'],
+  community:['fern','flower-bed','shrub','cattails'],
+  heartroot:['flower-bed','shrub','herb-patch','clover-patch']
 };
 
 /** Low planted borders fill greenways while leaving roads, doorways and saves unchanged. */
@@ -19,7 +19,12 @@ export function getNexusCityLandscapeFixtures(
 ): LobbyCityFixture[] {
   if (world.id !== 'astrix-multiverse-lobby') return [];
   const grid=createAvatarWalkabilityGrid(world);
-  const occupied=existing.map(({x,y})=>({x,y}));
+  // Reserve every authored object/resident as well as the fixed fixture list.
+  // This keeps new code-drawn planting away from doors, NPC anchors and homes.
+  const occupied=[
+    ...existing.map(({x,y})=>({x,y})),
+    ...world.decorations.map(({x,y})=>({x,y}))
+  ];
   const result:LobbyCityFixture[]=[];
   const beds:readonly (readonly [number,number])[]=[
     [5,58],[16,62],[29,58],[35,70],[7,74], // residential lanes
@@ -164,5 +169,30 @@ export function getNexusCityLandscapeFixtures(
       if(trees>0)groveIndex++;
     }
   }
+  // Neighbourhood infill: fill the empty grass parcels with small, clustered
+  // botanical details. The 8-cell sampling grid is staggered by a stable hash,
+  // so gardens feel hand-placed rather than stamped in a regular checkerboard.
+  const detailOffsets:readonly (readonly [number,number])[]=[
+    [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,4]
+  ];
+  for(let cy=8;cy<world.height-8;cy+=8){
+    for(let cx=8;cx<world.width-8;cx+=8){
+      const district=getNexusCityDistrict(cx,cy);
+      if(!district)continue;
+      const seed=((cx*73856093)^(cy*19349663)^(district.length*83492791))>>>0;
+      if(seed%4===0)continue;
+      const choices=PLANTS[district];
+      const clusterCount=1+((seed>>>5)&1);
+      for(let slot=0;slot<clusterCount;slot++){
+        const offset=detailOffsets[((seed>>>9)+slot*3)%detailOffsets.length]!;
+        const x=cx+offset[0],y=cy+offset[1];
+        if(!isClearGrass(x,y,1))continue;
+        const type=choices[((seed>>>13)+slot*2)%choices.length]!;
+        result.push({id:'city-district-detail-'+district+'-'+cx+'-'+cy+'-'+slot,type,x,y});
+        occupied.push({x,y});
+      }
+    }
+  }
+
   return result;
 }
