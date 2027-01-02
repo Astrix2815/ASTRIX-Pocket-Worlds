@@ -146,7 +146,8 @@ describe('Nexus City walkable building interiors',()=>{
       expect(identity, buildingId).toMatchObject({
         style,
         plotId: 'lot-northwest',
-        ...expected[style]
+        templateId: expected[style].templateId,
+        title: expected[style].title
       });
       const layout = getNexusInteriorLayout(buildingId);
       expect(layout, buildingId + ' interior').toBeDefined();
