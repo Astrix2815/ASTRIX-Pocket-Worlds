@@ -1836,6 +1836,7 @@ function readFriendAdventureState() {
 let friendAdventureState = readFriendAdventureState();
 
 let onlineFriendQuestQueue: Promise<void> = Promise.resolve();
+let onlineFriendQuestCommittedState = readPlayerSave(window.localStorage).friendAdventure;
 
 function queueOnlineFriendQuestAction(action: {
   operation: 'start' | 'progress' | 'turn-in';
@@ -1862,11 +1863,13 @@ function queueOnlineFriendQuestAction(action: {
       friendAdventure: result.save.friendAdventure
     });
     friendAdventureState = result.save.friendAdventure;
+    onlineFriendQuestCommittedState = result.save.friendAdventure;
     if (playStatus) playStatus.textContent = result.message;
     renderFriendAdventure();
   }).catch((error) => {
     // A failed request must not leave an optimistic quest, seed or bond visible.
-    friendAdventureState = readPlayerSave(window.localStorage).friendAdventure;
+    friendAdventureState = onlineFriendQuestCommittedState;
+    updatePlayerSave(window.localStorage, { friendAdventure: onlineFriendQuestCommittedState });
     renderFriendAdventure();
     if (playStatus) {
       playStatus.textContent = error instanceof Error
@@ -1909,6 +1912,16 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
     }
 
     if (action) {
+      // Keep only the active-quest preview locally. Seeds, completed IDs and
+      // bond remain exactly as last confirmed by Neon until the server commits.
+      const optimistic = {
+        ...previous,
+        activeQuest: next.activeQuest,
+        dailyInteractions: next.dailyInteractions
+      };
+      updatePlayerSave(window.localStorage, { friendAdventure: optimistic });
+      friendAdventureState = optimistic;
+      renderFriendAdventure();
       queueOnlineFriendQuestAction(action);
       return;
     }
