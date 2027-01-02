@@ -77,7 +77,9 @@ export function getNexusInteriorArtPropFamily(interactionId:string):NexusInterio
   // Secondary street-frontage fixtures retain their stable building prefix
   // (for example market-shopfront-row-09-arcade-cabinet). Resolve the
   // authored fixture suffix so they receive the same bespoke prop art.
-  for(const [suffix,family] of Object.entries(SPECIAL_PROP_FAMILIES)){
+  const suffixes=Object.entries(SPECIAL_PROP_FAMILIES)
+    .sort(([left],[right])=>right.length-left.length);
+  for(const [suffix,family] of suffixes){
     if(normalized.endsWith('-'+suffix))return family;
   }
   return undefined;
