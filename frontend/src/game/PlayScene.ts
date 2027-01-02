@@ -43,7 +43,7 @@ import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWor
 import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { getNexusCityCameraZoom, getNexusCityOverviewZoom } from './nexus-city-camera';
+import { getNexusCityCameraZoom, getNexusCityLandmarkCameraFrame, getNexusCityOverviewZoom } from './nexus-city-camera';
 import { getNexusMistFrame, getNexusRainFrame } from './nexus-city-weather';
 import { shouldSnapNexusRemoteMotion } from './nexus-city-remote-motion';
 import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
@@ -4465,7 +4465,7 @@ export class PlayScene extends Phaser.Scene {
     )
       .setDepth(renderDepth + 5);
     this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
-    if(!this.cityOverview)this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    if(!this.cityOverview)this.centerCamera();
   }
 
   private centerCamera(): void {
@@ -4473,7 +4473,43 @@ export class PlayScene extends Phaser.Scene {
     const renderPosition = this.usesNexusIsoProjection()
       ? this.getWorldRenderPoint(this.renderX, this.renderY)
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
-    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    const camera = this.cameras.main;
+
+    if (this.world.id === 'astrix-multiverse-lobby' && !this.nexusInteriorOverlay) {
+      const heartroot = this.cityFixturesById.get('nexus-world-tree');
+      if (heartroot) {
+        const playerCellX = this.renderX / TILE_SIZE;
+        const playerCellY = this.renderY / TILE_SIZE;
+        const closeToHeartroot =
+          Math.abs(playerCellX - (heartroot.x + 0.5)) <= 18 &&
+          Math.abs(playerCellY - (heartroot.y + 0.5)) <= 18;
+        if (closeToHeartroot) {
+          const anchor = this.getWorldRenderPoint(
+            (heartroot.x + 0.5) * TILE_SIZE,
+            (heartroot.y + 0.5) * TILE_SIZE
+          );
+          const bounds = getWorldTreeHeroRenderBounds(anchor.x, anchor.y);
+          const frame = getNexusCityLandmarkCameraFrame(
+            this.scale.displaySize,
+            bounds,
+            getNexusCityCameraZoom(this.scale.displaySize.width)
+          );
+          if (frame) {
+            if (Math.abs(camera.zoom - frame.zoom) > 0.001) camera.setZoom(frame.zoom);
+            camera.centerOn(frame.centerX, frame.centerY);
+            return;
+          }
+        }
+      }
+    }
+
+    // Restore the normal responsive town zoom once the player leaves the
+    // landmark's framing radius. Other realms keep their own camera contract.
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      const townZoom = getNexusCityCameraZoom(this.scale.displaySize.width);
+      if (Math.abs(camera.zoom - townZoom) > 0.001) camera.setZoom(townZoom);
+    }
+    camera.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private updateCameraBounds(): void {
