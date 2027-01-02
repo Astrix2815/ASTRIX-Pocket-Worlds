@@ -10,7 +10,7 @@ describe('Nexus City foreground occlusion', () => {
   });
   it('uses the full foot-anchored actor silhouette, including head and feet', () => {
     expect(getNexusOcclusionAlpha(
-      { left: 44, top: 2, right: 56, bottom: 12 }, 20, { x: 50, y: 110 }, 10
+      { left: 44, top: 20, right: 56, bottom: 32 }, 20, { x: 50, y: 110 }, 10
     )).toBe(0.36);
     expect(getNexusOcclusionAlpha(
       { left: 44, top: 108, right: 56, bottom: 120 }, 20, { x: 50, y: 110 }, 10
