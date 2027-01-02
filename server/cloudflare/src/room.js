@@ -1044,6 +1044,12 @@ export class PocketWorldRoom {
         } else if (message.type === "coop-leave") {
           const leavingHost = meta.publicAccountId === session.hostAccountId;
           session.participants.splice(participantIndex, 1);
+          session.contributions = Object.fromEntries(
+            Object.entries(session.contributions ?? {}).map(([objectiveId, accountIds]) => [
+              objectiveId,
+              Array.isArray(accountIds) ? accountIds.filter((accountId) => accountId !== meta.publicAccountId) : []
+            ])
+          );
           if (leavingHost) {
             session.state = "cancelled";
           } else {
