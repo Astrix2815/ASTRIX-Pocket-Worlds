@@ -399,11 +399,13 @@ export function getNexusIsoGrassGroundDetail(
   const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
   const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
   const roll=patchSeed%100;
-  if(roll<12&&dx+dy<=2)return 'wildflower-bed';
-  if(roll>=12&&roll<27&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
-  if(roll>=27&&roll<45&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  // Increase connected ground-cover coverage without turning the meadow into
+  // per-tile noise. Patch centers and edges remain deterministic per 8×8 block.
+  if(roll<15&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=15&&roll<33&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=33&&roll<55&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
   const tuftSeed=hashCell(cellX+509,cellY+701);
-  if((tuftSeed&15)===0)return 'meadow-tuft';
+  if((tuftSeed&7)===0)return 'meadow-tuft';
   return undefined;
 }
 
@@ -513,6 +515,29 @@ export function getNexusIsoWaterCornerJoinMask(
   return (north&&west?1:0)|(north&&east?2:0)|(east&&south?4:0)|(south&&west?8:0);
 }
 
+/** Corner joins for a rule-driven 8-neighbour terrain autotile.
+ * NW=1, NE=2, SE=4, SW=8. A corner joins only when both edge materials agree
+ * and the diagonal does not continue the current tile material.
+ */
+export function getNexusIsoTerrainCornerJoinMask(
+  tile:TileType,
+  neighbours:Pick<NexusIsoTileNeighbours,
+    'north'|'east'|'south'|'west'|'northEast'|'southEast'|'southWest'|'northWest'>
+):number{
+  const joins=[
+    {bit:1,first:neighbours.north,second:neighbours.west,diagonal:neighbours.northWest},
+    {bit:2,first:neighbours.north,second:neighbours.east,diagonal:neighbours.northEast},
+    {bit:4,first:neighbours.east,second:neighbours.south,diagonal:neighbours.southEast},
+    {bit:8,first:neighbours.south,second:neighbours.west,diagonal:neighbours.southWest}
+  ] as const;
+  return joins.reduce((mask,join)=>(
+    join.first!==undefined&&join.second!==undefined&&
+    join.first!==tile&&join.second!==tile&&join.first===join.second&&
+    join.diagonal!==tile
+      ?mask|join.bit:mask
+  ),0);
+}
+
 function drawIsoTerrainTransitions(
   graphics: Phaser.GameObjects.Graphics,
   points: readonly NexusIsoPoint[],
@@ -537,7 +562,9 @@ function drawIsoTerrainTransitions(
   }
 
   // Join adjoining shoreline ribbons at diamond corners, avoiding stair-step gaps.
-  const cornerMask=getNexusIsoWaterCornerJoinMask(tile,neighbours);
+  const cornerMask=tile==='water'
+    ?getNexusIsoWaterCornerJoinMask(tile,neighbours)
+    :getNexusIsoTerrainCornerJoinMask(tile,neighbours);
   const cornerScale=tile==='water'?1/3:1;
   const joins=[
     {bit:1,corner:points[0]!,first:{x:-12*cornerScale,y:6*cornerScale},middle:{x:0,y:12*cornerScale},last:{x:12*cornerScale,y:6*cornerScale},neighbour:neighbours.north},
