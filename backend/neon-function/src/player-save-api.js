@@ -2012,11 +2012,13 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
         friendship[residentId] ?? 0,
         conversation.rapport ?? 0
       ));
-      const rapport = Math.min(20, previousBond + (repeated ? 0 : 2));
-      if (!repeated) {
-        appendNexusDailyLedgerMarker(next.inventory, marker, now);
-        bondGain = Math.max(bondGain, 2);
+      if (repeated) {
+        friendship[residentId] = previousBond;
+        continue;
       }
+      appendNexusDailyLedgerMarker(next.inventory, marker, now);
+      const rapport = Math.min(20, previousBond + 2);
+      bondGain = Math.max(bondGain, 2);
       const hangouts = conversation.dailyHangouts?.townDate === townDate
         ? conversation.dailyHangouts
         : { townDate, kinds: [] };
