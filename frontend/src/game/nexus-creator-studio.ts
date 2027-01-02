@@ -59,6 +59,36 @@ export function addNexusPhoto(state: NexusCreatorStudioState, photo: NexusPhotoA
       !['private', 'friends', 'public'].includes(photo.visibility)) throw new TypeError('Invalid or full photo album');
   return { ...state, photos: [...state.photos, { ...photo }] };
 }
+/**
+ * Import one private cloud image into the local Creator Studio using a stable
+ * ID derived from the cloud asset UUID. Re-importing the same asset is a no-op.
+ */
+export function importNexusCloudPhoto(
+  state:NexusCreatorStudioState,
+  asset:{id:string;createdAt:string},
+  worldId:string,
+  sceneId:string,
+  importedAt:string,
+  caption:string,
+  albumTitle:string
+):{state:NexusCreatorStudioState;photoId:string;alreadyImported:boolean}{
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(asset.id) ||
+     !validDate(importedAt))throw new TypeError('Invalid private cloud photo reference.');
+  const token=asset.id.replaceAll('-','').toLowerCase();
+  const photoId='cloud-'+token;
+  if(state.photos.some(photo=>photo.id===photoId))return {state,photoId,alreadyImported:true};
+  const capturedAt=validDate(asset.createdAt)?new Date(asset.createdAt).toISOString():new Date(importedAt).toISOString();
+  const withPhoto=addNexusPhoto(state,{
+    id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',
+    caption,visibility:'private'
+  });
+  const next=createNexusPhotoAlbum(withPhoto,{
+    id:'cloud-album-'+token,title:albumTitle,assetIds:[photoId],
+    createdAt:new Date(importedAt).toISOString(),visibility:'private'
+  });
+  return {state:next,photoId,alreadyImported:false};
+}
+
 export function createNexusPhotoAlbum(state: NexusCreatorStudioState, album: NexusPhotoAlbum): NexusCreatorStudioState {
   if (state.albums.length >= MAX_ALBUMS || !validId(album.id) || state.albums.some((item) => item.id === album.id) ||
       !album.title.trim() || album.title.length > 64 || !validDate(album.createdAt) ||
