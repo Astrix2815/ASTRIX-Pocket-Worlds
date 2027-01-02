@@ -7,6 +7,8 @@ import { createNexusActivityProgress, recordNexusActivityAction, type NexusActiv
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
+import { isOnlineAccountConfigured } from './auth-client';
+import { syncAndClaimNexusDailyReward } from './nexus-daily-reward-sync';
 
 
 interface DailyBoardUiCopy {
@@ -18,6 +20,8 @@ interface DailyBoardUiCopy {
   visit: string;
   goal: (value: number) => string;
   progress: (value: number, goal: number, completed: boolean) => string;
+  rewardClaimed: string;
+  rewardFailed: string;
   note: string;
 }
 
@@ -31,6 +35,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: 'Go there',
     goal: (value) => 'Try it · ' + value,
     progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
+    rewardClaimed: 'Server reward saved to your account:',
+    rewardFailed: 'Progress saved, but the online reward could not be claimed:',
     note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Completing daily activities adds a small material reward to your Pocket Inventory when bag space is available.'
   },
   vi: {
@@ -42,6 +48,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: 'Đi tới',
     goal: (value) => 'Thử nhé · ' + value,
     progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
+    rewardClaimed: 'Đã lưu phần thưởng từ máy chủ vào tài khoản:',
+    rewardFailed: 'Tiến độ đã lưu, nhưng chưa nhận được phần thưởng online:',
     note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Hoàn thành hoạt động hằng ngày sẽ nhận nguyên liệu vào Túi đồ nếu còn chỗ trống.'
   },
   ja: {
@@ -53,6 +61,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: '現地へ行く',
     goal: (value) => '目標 · ' + value,
     progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
+    rewardClaimed: 'サーバーの報酬をアカウントに保存しました:',
+    rewardFailed: '進行状況は保存されましたが、オンライン報酬を受け取れませんでした:',
     note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー活動を完了すると、空き容量がある場合に素材がポケットバッグへ追加されます。'
   },
   'zh-CN': {
@@ -64,6 +74,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: '前往',
     goal: (value) => '目标 · ' + value,
     progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
+    rewardClaimed: '服务器奖励已保存到账户：',
+    rewardFailed: '进度已保存，但无法领取在线奖励：',
     note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。完成每日活动后，如背包有空位即可获得材料奖励。'
   },
   hi: {
@@ -75,6 +87,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: 'वहाँ जाएँ',
     goal: (value) => 'लक्ष्य · ' + value,
     progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
+    rewardClaimed: 'सर्वर का इनाम आपके खाते में सहेजा गया:',
+    rewardFailed: 'प्रगति सहेजी गई, लेकिन ऑनलाइन इनाम नहीं मिल सका:',
     note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक गतिविधि पूरी करने पर बैग में जगह होने पर सामग्री का इनाम मिलेगा।'
   },
   ko: {
@@ -86,6 +100,8 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     visit: '장소로 이동',
     goal: (value) => '목표 · ' + value,
     progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
+    rewardClaimed: '서버 보상이 계정에 저장되었습니다:',
+    rewardFailed: '진행도는 저장했지만 온라인 보상을 받을 수 없습니다: ',
     note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 활동을 완료하면 가방에 공간이 있을 때 재료 보상을 받습니다.'
   }
 };
@@ -160,18 +176,42 @@ function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityB
   return fresh;
 }
 
+let dailyRewardQueue: Promise<void> = Promise.resolve();
+
 function saveProgress(progress: NexusActivityProgressState, previous: NexusActivityProgressState | null): void {
   const save = readPlayerSave(window.localStorage);
-  const rewardResult = grantCompletedNexusMissionRewards(
-    save.inventory,
-    previous?.missions ?? [],
-    progress.missions,
-    NEXUS_DAILY_ACTIVITY_REWARDS
+  const completedNow = progress.missions.filter((mission) =>
+    mission.completed && !previous?.missions.some((old) => old.id === mission.id && old.completed)
   );
+  if (!isOnlineAccountConfigured()) {
+    const rewardResult = grantCompletedNexusMissionRewards(
+      save.inventory,
+      previous?.missions ?? [],
+      progress.missions,
+      NEXUS_DAILY_ACTIVITY_REWARDS
+    );
+    updatePlayerSave(window.localStorage, {
+      inventory: rewardResult.inventory,
+      worldSystems: { ...save.worldSystems, activityProgress: progress }
+    });
+    return;
+  }
+
+  // Online inventory is server-owned. Save the verified progress locally first,
+  // then serialize completion claims through the account's versioned save.
   updatePlayerSave(window.localStorage, {
-    inventory: rewardResult.inventory,
     worldSystems: { ...save.worldSystems, activityProgress: progress }
   });
+  for (const mission of completedNow) {
+    dailyRewardQueue = dailyRewardQueue.then(async () => {
+      const result = await syncAndClaimNexusDailyReward('daily-board', mission.id);
+      const copy = UI_COPY[getSavedAppLanguage()];
+      if (note) note.textContent = copy.rewardClaimed + ' ' + result.reward.amount + ' ' + result.reward.itemId + '.';
+    }).catch((error) => {
+      const copy = UI_COPY[getSavedAppLanguage()];
+      if (note) note.textContent = copy.rewardFailed + ' ' + (error instanceof Error ? error.message : 'Sync your account save and retry.');
+    });
+  }
 }
 
 function renderDailyBoard(force = false): void {
