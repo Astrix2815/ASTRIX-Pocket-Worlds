@@ -67,6 +67,25 @@ function render():void{
  if(status&&!status.textContent)status.textContent=connected?copy.noInvite:copy.connect;
 }
 function setStatus(message:string,error=false):void{if(!status)return;status.textContent=message;status.dataset.state=error?'error':'ready';}
+function createTextNode<K extends keyof HTMLElementTagNameMap>(tag:K,className:string,value:string):HTMLElementTagNameMap[K]{
+ const node=document.createElement(tag);node.className=className;node.textContent=value;return node;
+}
+function objectiveStationInstruction(station:NonNullable<NonNullable<typeof activeSession>['objectives'][number]['station']>):string{
+ const currentLanguage=language();
+ const position=(station.x+1)+', '+(station.y+1);
+ const action=station.actionType==='move'
+  ?({en:'walk through the marker',vi:'di chuyển qua điểm đánh dấu',ja:'マーカーを通過する', 'zh-CN':'走到标记点',hi:'मार्कर तक चलें',ko:'표시 지점까지 이동'} as const)[currentLanguage]
+  :({wave:{en:'wave',vi:'vẫy tay',ja:'手を振る','zh-CN':'挥手',hi:'हाथ हिलाएँ',ko:'손 흔들기'},heart:{en:'send a heart',vi:'thả tim',ja:'ハートを送る','zh-CN':'发送爱心',hi:'दिल भेजें',ko:'하트 보내기'},dance:{en:'dance',vi:'nhảy',ja:'踊る','zh-CN':'跳舞',hi:'नृत्य करें',ko:'춤추기'},cheer:{en:'cheer',vi:'cổ vũ',ja:'応援する','zh-CN':'欢呼',hi:'जयकार करें',ko:'응원하기'}} as const)[station.emote??'wave'][currentLanguage];
+ const suffix={
+  en:'Station '+position+' · '+action,
+  vi:'Trạm '+position+' · '+action,
+  ja:'ステーション '+position+' · '+action,
+  'zh-CN':'站点 '+position+' · '+action,
+  hi:'स्टेशन '+position+' · '+action,
+  ko:'스테이션 '+position+' · '+action
+ } as const;
+ return suffix[currentLanguage];
+}
 function renderSession():void{
  const copy=SESSION_COPY[language()],s=activeSession;
  if(sessionTitle)sessionTitle.textContent=copy.title;
@@ -87,7 +106,9 @@ function renderSession():void{
   const button=document.createElement('button');button.type='button';button.className='button button-quiet';button.textContent=o.selfContributed?copy.checked:copy.check;
   button.disabled=s.state!=='active'||!s.selfJoined||o.complete||o.selfContributed;
   button.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-objective',{detail:{objectiveId:o.id}})));
-  row.append(label,button);sessionObjectives.append(row);
+  row.append(label);
+  if(o.station)row.append(createTextNode('small','play-coop-objective-station',objectiveStationInstruction(o.station)));
+  row.append(button);sessionObjectives.append(row);
  });}
 }
 
