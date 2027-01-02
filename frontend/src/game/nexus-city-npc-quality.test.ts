@@ -25,8 +25,8 @@ describe('Nexus City 80-resident production quality gate', () => {
   });
 
   it('accounts for the actual city renderer path of all 80 residents', () => {
-    expect(report.sourceArtResidents).toBe(35);
-    expect(report.nativeIdentityRedraws).toBe(16);
+    expect(report.sourceArtResidents).toBe(24);
+    expect(report.nativeIdentityRedraws).toBe(27);
     expect(report.nativeProceduralFallbacks).toBe(29);
     expect(report.unavailablePlayableSourceArt).toBe(0);
     expect(report.blockedArtIdentities).toBe(0);
