@@ -2100,7 +2100,23 @@ test('opens the direct city Preview as a playable, immersive world on desktop an
         fallbackEmotionFrames:number[];fallbackActionFrames:number[];
       }>;
     };
-    expect(npcReport.characters).toHaveLength(80);
+    const npcSourceManifest=JSON.parse(await readFile(
+      resolve(process.cwd(),'..','images','npc-character-sheets','production-source-manifest.json'),'utf8'
+    )) as {
+      sourceCount:number;
+      confirmedMappings:Array<{id:string;name:string;sourceFile:string}>;
+      nativeFallbackIds:string[];
+    };
+    expect(npcSourceManifest.sourceCount).toBe(64);
+    expect(npcSourceManifest.confirmedMappings).toHaveLength(64);
+    expect(npcSourceManifest.nativeFallbackIds).toHaveLength(16);
+    const sourceResidentIds=npcSourceManifest.confirmedMappings.map(item=>item.id);
+    const fallbackResidentIds=npcSourceManifest.nativeFallbackIds;
+    expect(new Set(sourceResidentIds).size).toBe(64);
+    expect(new Set(fallbackResidentIds).size).toBe(16);
+    expect(new Set([...sourceResidentIds,...fallbackResidentIds]).size).toBe(80);
+    expect(npcReport.characters).toHaveLength(npcSourceManifest.sourceCount);
+    expect(npcReport.characters.map(character=>character.id).sort()).toEqual([...sourceResidentIds].sort());
     const xmlSafe=(value:string):string=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     const npcSourceCells:Buffer[]=[];
     for(let start=0;start<npcReport.characters.length;start+=8){
@@ -2340,23 +2356,24 @@ const mapWidgetBounds = await page.locator('#play-minimap-widget').boundingBox()
   await lobbyDetails.locator('summary').click();
   await expect(lobbyDetails).not.toHaveAttribute('open');
 
-  // Exactly 35 source rigs currently load; all 45 remaining
-  // residents stay on the 16x32 native fallback. Both display at 84px tall.
-  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(35);
-  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(35).fill(200));
-  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(35);
+  // Only twenty-four exact, review-cleared source rigs load at runtime. The
+  // remaining fifty-six residents use the shared native renderer (27 identity
+  // redraws + 29 procedural residents); all eighty identities remain present.
+  await expect.poll(() => npcArtResponses.length, { timeout: 15_000 }).toBe(24);
+  expect(npcArtResponses.map((item) => item.status)).toEqual(Array(24).fill(200));
+  expect(new Set(npcArtResponses.map((item) => new URL(item.url).pathname)).size).toBe(24);
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-mode','mixed-reviewed-source-rigs');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','35/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','45/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','35/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-state','24/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-state','56/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-state','56/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-reviewed-source-art-reference-state','24/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-procedural-style-state','29/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-source-art-display-scale','0.8235');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-renderer-scale','3');
   await expect(page.locator('html')).toHaveAttribute('data-npc-native-fallback-display-scale','3');
   await expect(page.locator('html')).toHaveAttribute('data-npc-art-state','80/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-profile-state','40/80');
-  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','16/80');
+  await expect(page.locator('html')).toHaveAttribute('data-npc-native-identity-redraw-state','27/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-verified-reference-source-state','12/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-supplemental-reference-source-state','16/80');
   await expect(page.locator('html')).toHaveAttribute('data-npc-reference-art-review-required-state','5/80');
@@ -2742,19 +2759,19 @@ test('claims the Snowglow gift only during the UTC+7 festival window on desktop 
   });
   const panel=page.locator('#play-city-economy-panel');
   await expect(panel).toBeVisible();
-  const gift=panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i});
+  const gift=panel.getByRole('button',{name:/Warm-drink sharing/i});
   await expect(gift).toBeEnabled();
   await gift.click();
   await expect(page.locator('#play-city-economy-status')).toContainText('Festival gift collected');
   await expect(page.locator('#play-city-economy-coins')).toHaveText('2,400');
-  await expect(panel.getByRole('button',{name:/Celebrate Snowglow Evening.*claim seasonal gift/i})).toBeDisabled();
+  await expect(panel.getByRole('button',{name:/Warm-drink sharing/i})).toBeDisabled();
 
   const save=await page.evaluate(()=>{
     const raw=window.localStorage.getItem('astrix-pocket-worlds:player-save:v8');
     return raw?JSON.parse(raw) as {inventory:{items:Record<string,number>;harvestedNodes:string[]}}:null;
   });
   expect(save?.inventory.items).toEqual({petal:1,glass_bead:3});
-  expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow');
+  expect(save?.inventory.harvestedNodes).toContain('nexus-city:festival:2026-12-20:snowglow:city-building-riverside-inn-13:hearth');
   await expect(page.locator('html')).toHaveAttribute('data-play-mode','true');
 });
 
