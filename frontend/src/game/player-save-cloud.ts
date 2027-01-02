@@ -43,6 +43,17 @@ export interface CloudPlayerDailyRewardResult<TSave = unknown> extends CloudPlay
   townDate: string;
   reward: { itemId: 'wood' | 'leaf' | 'petal' | 'seed' | 'thread' | 'glass_bead'; amount: number };
 }
+export interface CloudPlayerDailyActivityResult<TSave = unknown> {
+  ok: true;
+  alreadyRecorded: boolean;
+  save: TSave;
+  version: number;
+  updatedAt?: string;
+  townDate: string;
+  progress: number;
+  goal: number;
+  message: string;
+}
 
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
@@ -194,6 +205,50 @@ export class PlayerSaveCloudClient {
         !Number.isFinite(Date.parse(payload.townDate + "T00:00:00.000Z")) ||
         !Number.isSafeInteger(payload.bondGain) || payload.bondGain < 0 || payload.bondGain > 2) {
       throw new PlayerSaveCloudApiError("Online resident service returned an invalid result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async performDailyActivityAction<TSave = unknown>(
+    expectedVersion: number,
+    progressKind: PlayerDailyRewardProgressKind,
+    activityId: string,
+    actionId: string,
+    townDate: string,
+    targetId?: string
+  ): Promise<CloudPlayerDailyActivityResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a daily activity action.");
+    }
+    const dailyBoardActivities = [
+      'greet-resident','share-hangout','kind-reply','visit-districts','stroll','visit-homes',
+      'gather-materials','picnic','tea-date','stargazing','browse-shops','dance','tend-garden','workshop-production'
+    ];
+    const worldLifeActivities = ['greet-resident','stroll-together','browse-shops','hidden-object-hunt'];
+    const allowed = progressKind === 'daily-board' ? dailyBoardActivities
+      : progressKind === 'world-life' ? worldLifeActivities : [];
+    if (!allowed.includes(activityId) ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(actionId) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(townDate) ||
+        (targetId !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,127}$/.test(targetId))) {
+      throw new RangeError("Daily activity identity is invalid.");
+    }
+    const payload = await this.request<CloudPlayerDailyActivityResult<TSave>>(
+      "POST",
+      { expectedVersion, progressKind, activityId, actionId, townDate, ...(targetId ? { targetId } : {}) },
+      "/api/v1/player-save/daily-activity"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) ||
+        (payload.version !== expectedVersion + 1 && !(payload.alreadyRecorded && payload.version === expectedVersion)) ||
+        typeof payload.alreadyRecorded !== "boolean" ||
+        typeof payload.townDate !== "string" || payload.townDate !== townDate ||
+        !Number.isInteger(payload.progress) || payload.progress < 0 ||
+        !Number.isInteger(payload.goal) || payload.goal < 1 || payload.progress > payload.goal ||
+        typeof payload.message !== "string" || payload.message.length > 500 ||
+        (!payload.alreadyRecorded && (typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt))))) {
+      throw new PlayerSaveCloudApiError("Online daily activity service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }
