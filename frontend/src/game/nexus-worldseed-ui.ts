@@ -181,6 +181,7 @@ function render(): void {
   const copy = COPY[language];
   const cloudCopy = CLOUD_COPY[language];
   cloudSyncButton.textContent = cloudCopy.action;
+  cloudSyncButton.title = isOnlineAccountConfigured() ? cloudCopy.action : cloudCopy.unavailable;
   cloudSyncButton.disabled = cloudSyncBusy || !isOnlineAccountConfigured();
   const currentSeason = season();
   seasonLabel.textContent = copy.season + ' · ' + currentSeason;
