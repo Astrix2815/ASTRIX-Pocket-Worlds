@@ -1365,7 +1365,8 @@ export class PlayScene extends Phaser.Scene {
           inventory: nextSave.inventory,
           farm: nextSave.farm,
           message: committed.message
-        }; else {
+        };
+      } else {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
