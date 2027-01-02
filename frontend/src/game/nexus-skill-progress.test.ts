@@ -69,10 +69,10 @@ describe('Nexus skill mastery progression', () => {
       snowglow: new Date('2026-12-20T10:00:00.000Z')
     } as const;
     const legacyStations = new Set([
-      'bloomlight:seed-box',
-      'starfall:telescope',
-      'harvest:counter',
-      'snowglow:hearth'
+      'bloomlight:city-building-greenhouse-02:seed-box',
+      'starfall:city-building-observatory-09:telescope',
+      'harvest:city-building-market-workshop-05:counter',
+      'snowglow:city-building-riverside-inn-13:hearth'
     ]);
     expect(NEXUS_CITY_FESTIVAL_SERVICES).toHaveLength(12);
     const awards = NEXUS_CITY_FESTIVAL_SERVICES.map((station) => {
@@ -84,7 +84,7 @@ describe('Nexus skill mastery progression', () => {
       }, dates[station.id]);
       expect(award, station.id + ':' + station.interactionId).not.toBeNull();
       expect(award).toMatchObject({ skillId: 'community', xp: 35 });
-      const key = station.id + ':' + station.interactionId;
+      const key = station.id + ':' + station.buildingId + ':' + station.interactionId;
       const suffix = legacyStations.has(key) ? '' : ':' + station.buildingId + ':' + station.interactionId;
       expect(award?.actionId).toBe(
         'community:festival:' + dates[station.id].toISOString().slice(0, 10) + ':' + station.id + suffix
