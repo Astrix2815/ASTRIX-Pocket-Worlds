@@ -82,6 +82,31 @@ describe('Nexus activity mission progress', () => {
     expect(second.missions[0]).toMatchObject({ progress: 2, completed: false });
   });
 
+  it('rejects malformed optional target and event IDs instead of silently accepting them', () => {
+    const state = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-photo', activityId: 'photo-walk', goal: 1 }
+    ]);
+    expect(() => recordNexusActivityAction(state, {
+      actionId: 'photo:001', activityId: 'photo-walk', townDate: '2027-01-04',
+      targetId: 'contains spaces'
+    })).toThrow(/identity or town date is invalid/);
+    expect(() => recordNexusActivityAction(state, {
+      actionId: 'photo:002', activityId: 'photo-walk', townDate: '2027-01-04',
+      eventId: 'bad/event'
+    })).toThrow(/identity or town date is invalid/);
+  });
+
+  it('rejects target ledgers attached to missions that do not require distinct targets', () => {
+    const state = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-photo', activityId: 'photo-walk', goal: 1 }
+    ]);
+    const malformed = {
+      ...state,
+      missions: [{ ...state.missions[0]!, countedTargetIds: ['npc_mira'] }]
+    };
+    expect(isValidNexusActivityProgress(malformed)).toBe(false);
+  });
+
   it('does not allow stale-day activity actions to progress a new town day', () => {
     const state = createNexusActivityProgress('2027-01-05', [
       { id: 'daily-stroll', activityId: 'stroll-together', goal: 1 }
