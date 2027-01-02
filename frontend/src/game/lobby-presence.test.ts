@@ -609,8 +609,11 @@ describe('public Central Lobby presence', () => {
         station: { x: 120, y: 66, radius: 1, actionType: 'move' }
       }]
     };
+    const lastValidSession = client.coopSession;
     socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session: invalidStationSession }) });
-    expect(client.coopSession).toBeNull();
+    // A malformed/untrusted snapshot must not erase a valid in-memory session.
+    expect(client.coopSession).toEqual(lastValidSession);
+    expect(onError).toHaveBeenLastCalledWith('The co-op session state returned by the server is invalid.');
 
     socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
     client.joinCoopSession();
