@@ -22,6 +22,7 @@ interface DailyBoardUiCopy {
   progress: (value: number, goal: number, completed: boolean) => string;
   rewardClaimed: string;
   rewardFailed: string;
+  retryReward: string;
   note: string;
 }
 
@@ -37,6 +38,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
     rewardClaimed: 'Server reward saved to your account:',
     rewardFailed: 'Progress saved, but the online reward could not be claimed:',
+    retryReward: 'Retry reward sync',
     note: 'Progress is stored in Player Save v8. Offline play grants local materials; signed-in accounts sync completed rotating missions and receive fixed rewards from the server. Pocket Inventory needs free space.'
   },
   vi: {
@@ -50,6 +52,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
     rewardClaimed: 'Đã lưu phần thưởng từ máy chủ vào tài khoản:',
     rewardFailed: 'Tiến độ đã lưu, nhưng chưa nhận được phần thưởng online:',
+    retryReward: 'Thử đồng bộ thưởng lại',
     note: 'Tiến độ được lưu trong Player Save v8. Khi chơi offline, nguyên liệu được cộng cục bộ; tài khoản đã đăng nhập sẽ đồng bộ nhiệm vụ hoàn thành và nhận thưởng cố định từ máy chủ. Túi đồ cần còn chỗ trống.'
   },
   ja: {
@@ -63,6 +66,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
     rewardClaimed: 'サーバーの報酬をアカウントに保存しました:',
     rewardFailed: '進行状況は保存されましたが、オンライン報酬を受け取れませんでした:',
+    retryReward: '報酬を再同期',
     note: '進行状況はPlayer Save v8に保存されます。オフラインでは素材をローカルで受け取り、サインイン中は完了した日替わりミッションを同期してサーバーから固定報酬を受け取ります。バッグに空き容量が必要です。'
   },
   'zh-CN': {
@@ -76,6 +80,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
     rewardClaimed: '服务器奖励已保存到账户：',
     rewardFailed: '进度已保存，但无法领取在线奖励：',
+    retryReward: '重试奖励同步',
     note: '进度保存在 Player Save v8 中。离线游戏会在本地发放材料；已登录账户会同步已完成的轮换任务，并从服务器领取固定奖励。随身背包需要有空位。'
   },
   hi: {
@@ -89,6 +94,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
     rewardClaimed: 'सर्वर का इनाम आपके खाते में सहेजा गया:',
     rewardFailed: 'प्रगति सहेजी गई, लेकिन ऑनलाइन इनाम नहीं मिल सका:',
+    retryReward: 'इनाम फिर से सिंक करें',
     note: 'प्रगति Player Save v8 में सहेजी जाती है। ऑफ़लाइन खेल में सामग्री स्थानीय रूप से मिलती है; साइन-इन खाते पूरी हुई दैनिक गतिविधियाँ सिंक करके सर्वर से तय इनाम लेते हैं। पॉकेट इन्वेंटरी में खाली जगह ज़रूरी है।'
   },
   ko: {
@@ -102,6 +108,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
     rewardClaimed: '서버 보상이 계정에 저장되었습니다:',
     rewardFailed: '진행도는 저장했지만 온라인 보상을 받을 수 없습니다: ',
+    retryReward: '보상 동기화 재시도',
     note: '진행도는 Player Save v8에 저장됩니다. 오프라인에서는 재료가 로컬로 지급되고, 로그인 계정은 완료한 순환 미션을 동기화해 서버에서 고정 보상을 받습니다. 가방에 빈 공간이 필요합니다.'
   }
 };
@@ -271,7 +278,23 @@ function renderDailyBoard(force = false): void {
       })));
       card.append(visit);
     }
-    if (mission?.completed) card.dataset.completed = 'true';
+    if (mission?.completed) {
+      card.dataset.completed = 'true';
+      if (isOnlineAccountConfigured() &&
+          mission.id === 'daily-' + currentProgress?.townDate + '-' + activity.activityId) {
+        const retry = createTextElement('button','button button-quiet play-daily-board-retry',copy.retryReward);
+        retry.type = 'button';
+        retry.addEventListener('click', () => {
+          retry.disabled = true;
+          void enqueueNexusDailyRewardClaim('daily-board', mission.id).then((result) => {
+            if (note) note.textContent = copy.rewardClaimed + ' ' + result.reward.amount + ' ' + result.reward.itemId + '.';
+          }).catch((error) => {
+            if (note) note.textContent = copy.rewardFailed + ' ' + (error instanceof Error ? error.message : 'Sync your account save and try again.');
+          }).finally(() => { retry.disabled = false; });
+        });
+        card.append(retry);
+      }
+    }
     cards.append(card);
   }
   activities.replaceChildren(cards);
