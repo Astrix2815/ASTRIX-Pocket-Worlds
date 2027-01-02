@@ -2,16 +2,7 @@ import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core
 import type { WorldDocument } from '../core/world';
 import { getNexusCityDistrict, type NexusCityDistrictId } from './nexus-city-block-plan';
 import type { LobbyCityFixture } from './multiverse-lobby';
-
-type Plant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush' | 'mushroom-cluster' | 'fallen-log' | 'cattails' | 'clover-patch';
-const PLANTS: Record<NexusCityDistrictId, readonly Plant[]> = {
-  residential:['flower-bed','herb-patch','shrub','clover-patch'],
-  commercial:['flower-bed','shrub','herb-patch'],
-  creative:['mossy-stone','flower-bed','shrub','clover-patch'],
-  nature:['fern','berry-bush','mossy-stone','mushroom-cluster','fallen-log'],
-  community:['fern','flower-bed','shrub','cattails'],
-  heartroot:['flower-bed','shrub','herb-patch','clover-patch']
-};
+import { getNexusDistrictArtProfile, NEXUS_CITY_DISTRICT_IDS } from './nexus-city-art-direction';
 
 /** Low planted borders fill greenways while leaving roads, doorways and saves unchanged. */
 export function getNexusCityLandscapeFixtures(
@@ -106,7 +97,7 @@ export function getNexusCityLandscapeFixtures(
     let trees=0,bench=false;
     for(const [dx,dy] of groveOffsets){
       const x=cx+dx,y=cy+dy;
-      if(trees<3&&isClearGrass(x,y,1)){
+      if(trees<getNexusDistrictArtProfile(getNexusCityDistrict(cx,cy) ?? 'residential').groveTreeCount&&isClearGrass(x,y,1)){
         result.push({id:'city-grove-'+grove+'-tree-'+trees,type:'tree',x,y});
         occupied.push({x,y});trees++;
       }else if(trees>0&&!bench&&isClearGrass(x,y,0)){
@@ -126,19 +117,19 @@ export function getNexusCityLandscapeFixtures(
       if (occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2)) continue;
       const district=getNexusCityDistrict(x,y);
       if (!district) continue;
-      const choices=PLANTS[district],type=choices[(bed+i)%choices.length]!;
+      const choices=getNexusDistrictArtProfile(district).plantFamilies,type=choices[(bed+i)%choices.length]!;
       result.push({id:'city-greenway-'+bed+'-'+i,type,x,y});
       occupied.push({x,y});
     }
   }
   // Guarantee that every district receives visible public greenery even when
   // later street/building edits consume one of the hand-authored planting beds.
-  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+  for(const district of NEXUS_CITY_DISTRICT_IDS){
     if(result.some(item=>getNexusCityDistrict(item.x,item.y)===district&&item.id.startsWith('city-greenway-')))continue;
     let placed=false;
     for(let y=4;y<world.height-4&&!placed;y++)for(let x=4;x<world.width-4&&!placed;x++){
       if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
-      const choices=PLANTS[district];
+      const choices=getNexusDistrictArtProfile(district).plantFamilies;
       const type=choices[result.length%choices.length]!;
       result.push({id:'city-greenway-fallback-'+district,type,x,y});
       occupied.push({x,y});
@@ -154,7 +145,7 @@ export function getNexusCityLandscapeFixtures(
       if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,1))continue;
       let trees=0;
       for(const [dx,dy] of groveOffsets){
-        if(trees>=3)break;
+        if(trees>=getNexusDistrictArtProfile(district).groveTreeCount)break;
         const tx=x+dx,ty=y+dy;
         if(!isClearGrass(tx,ty,1))continue;
         result.push({id:'city-grove-fallback-'+district+'-tree-'+trees,type:'tree',x:tx,y:ty});
@@ -192,7 +183,7 @@ export function getNexusCityLandscapeFixtures(
         const district=getNexusCityDistrict(x,y);
         if(!district||!isClearGrass(x,y,0,1))continue;
         if(strictBlockers.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2))continue;
-        const choices=PLANTS[district];
+        const choices=getNexusDistrictArtProfile(district).plantFamilies;
         const type=choices[((seed>>>13)+attempt)%choices.length]!;
         result.push({id:'city-district-detail-'+district+'-'+cx+'-'+cy,type,x,y});
         // Details may neighbour ordinary props, but exact occupancy is blocked
