@@ -79,12 +79,12 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
   await expect(coop).toBeVisible();
   await expect(page.locator('#coop-title')).toBeVisible();
   const sessionCopy = [
-    ['en', 'Shared activity', 'Start shared activity', 'Every check-in requires a fresh server-observed move'],
-    ['vi', 'Hoạt động chung', 'Bắt đầu hoạt động chung', 'Máy chủ kiểm tra hai tài khoản khác nhau'],
-    ['ja', '共有アクティビティ', '共有アクティビティを開始', '異なる2アカウントが8タイル以内'],
-    ['zh-CN', '共享活动', '开始共享活动', '两名不同账号相距不超过八格'],
-    ['hi', 'साझा गतिविधि', 'साझा गतिविधि शुरू करें', 'आठ टाइल के भीतर दो अलग-अलग खाते'],
-    ['ko', '공동 활동', '공동 활동 시작', '서로 다른 로그인 계정 두 개가 필요합니다']
+    ['en', 'Shared activity', 'Start shared activity', 'Contributions are recorded automatically'],
+    ['vi', 'Hoạt động chung', 'Bắt đầu hoạt động chung', 'Đóng góp được tự động ghi nhận'],
+    ['ja', '共有アクティビティ', '共有アクティビティを開始', '準備完了後にマーカーを通過するか指定エモート'],
+    ['zh-CN', '共享活动', '开始共享活动', '准备就绪后，走过标记站点或做出指定表情'],
+    ['hi', 'साझा गतिविधि', 'साझा गतिविधि शुरू करें', 'तैयार होने के बाद चिह्नित स्टेशन से गुजरने'],
+    ['ko', '공동 활동', '공동 활동 시작', '준비 완료 후 표시된 스테이션을 지나가거나']
   ] as const;
   for (const [language, title, start, footnote] of sessionCopy) {
     await languageSelect.selectOption(language);
