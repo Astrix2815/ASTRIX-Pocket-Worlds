@@ -1214,24 +1214,36 @@ const CITY_CRAFT_RECIPES = Object.freeze({
 });
 const CITY_FESTIVALS = Object.freeze({
   bloomlight: {
-    month: 3, day: 20, startHour: 10, endHour: 18,
-    buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
-    drops: [{ itemId: "petal", amount: 2 }, { itemId: "seed", amount: 1 }]
+    month: 3, day: 20,
+    stations: [
+      { buildingId: "city-building-greenhouse-02", interactionId: "seed-box", startHour: 10, endHour: 18, legacyClaim: true, drops: [{ itemId: "petal", amount: 2 }, { itemId: "seed", amount: 1 }] },
+      { buildingId: "city-building-greenhouse-02", interactionId: "seedling", startHour: 10, endHour: 18, drops: [{ itemId: "petal", amount: 2 }] },
+      { buildingId: "city-building-greenhouse-02", interactionId: "watering", startHour: 10, endHour: 18, drops: [{ itemId: "leaf", amount: 2 }] }
+    ]
   },
   starfall: {
-    month: 6, day: 21, startHour: 18, endHour: 23,
-    buildingId: "city-building-observatory-09", interactionId: "telescope",
-    drops: [{ itemId: "glass_bead", amount: 1 }, { itemId: "seed", amount: 1 }]
+    month: 6, day: 21,
+    stations: [
+      { buildingId: "city-building-observatory-09", interactionId: "star-chart", startHour: 18, endHour: 23, drops: [{ itemId: "glass_bead", amount: 1 }, { itemId: "seed", amount: 1 }] },
+      { buildingId: "city-building-observatory-09", interactionId: "orrery", startHour: 18, endHour: 23, drops: [{ itemId: "thread", amount: 2 }] },
+      { buildingId: "city-building-observatory-09", interactionId: "telescope", startHour: 18, endHour: 23, legacyClaim: true, drops: [{ itemId: "glass_bead", amount: 2 }] }
+    ]
   },
   harvest: {
-    month: 9, day: 22, startHour: 10, endHour: 18,
-    buildingId: "city-building-market-workshop-05", interactionId: "counter",
-    drops: [{ itemId: "seed", amount: 2 }, { itemId: "leaf", amount: 2 }]
+    month: 9, day: 22,
+    stations: [
+      { buildingId: "city-building-market-workshop-05", interactionId: "counter", startHour: 10, endHour: 18, legacyClaim: true, drops: [{ itemId: "seed", amount: 2 }, { itemId: "leaf", amount: 2 }] },
+      { buildingId: "city-building-market-workshop-07", interactionId: "dough-table", startHour: 10, endHour: 18, drops: [{ itemId: "petal", amount: 2 }, { itemId: "thread", amount: 1 }] },
+      { buildingId: "city-building-market-workshop-05", interactionId: "shelf", startHour: 10, endHour: 18, drops: [{ itemId: "wood", amount: 2 }] }
+    ]
   },
   snowglow: {
-    month: 12, day: 20, startHour: 17, endHour: 22,
-    buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
-    drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }]
+    month: 12, day: 20,
+    stations: [
+      { buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", startHour: 17, endHour: 22, drops: [{ itemId: "thread", amount: 2 }, { itemId: "glass_bead", amount: 1 }] },
+      { buildingId: "city-building-riverside-inn-13", interactionId: "hearth", startHour: 17, endHour: 22, legacyClaim: true, drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }] },
+      { buildingId: "city-building-forest-cabin-17", interactionId: "hearth", startHour: 17, endHour: 22, drops: [{ itemId: "leaf", amount: 1 }, { itemId: "seed", amount: 1 }] }
+    ]
   }
 });
 // One Garden House planter; growth is counted in watered town days.
@@ -1312,8 +1324,21 @@ function getNexusSkillAward(action, townNow, previousPlantedDay) {
       actionId: "crafting:recipe:" + day + ":" + action.recipeId
     };
   }
-  if (action.action === "city-festival" && typeof action.festivalId === "string") {
-    return { skillId: "community", xp: 35, actionId: "community:festival:" + day + ":" + action.festivalId };
+  if (action.action === "city-festival" && typeof action.festivalId === "string" &&
+      typeof action.buildingId === "string" && typeof action.interactionId === "string") {
+    const festival = CITY_FESTIVALS[action.festivalId];
+    const station = festival?.stations?.find((entry) =>
+      entry.buildingId === action.buildingId && entry.interactionId === action.interactionId
+    );
+    if (!station) return null;
+    // Preserve the legacy award marker for each original station while giving
+    // newly added stations their own bounded, once-per-day community XP marker.
+    const stationSuffix = station.legacyClaim ? "" : ":" + action.buildingId + ":" + action.interactionId;
+    return {
+      skillId: "community",
+      xp: 35,
+      actionId: "community:festival:" + day + ":" + action.festivalId + stationSuffix
+    };
   }
   return null;
 }
@@ -1856,7 +1881,10 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       ? action.festivalId
       : undefined;
     const festival = festivalId ? CITY_FESTIVALS[festivalId] : undefined;
-    if (!festival || action.buildingId !== festival.buildingId || action.interactionId !== festival.interactionId) {
+    const station = festival?.stations?.find((entry) =>
+      entry.buildingId === action.buildingId && entry.interactionId === action.interactionId
+    );
+    if (!festival || !station) {
       return estateFailure("CITY_FESTIVAL_NOT_FOUND", "This seasonal festival service is not available here.", 400);
     }
     const cityTime = new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
@@ -1864,15 +1892,22 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     const day = cityTime.getUTCDate();
     const hour = cityTime.getUTCHours() + cityTime.getUTCMinutes() / 60;
     if (month !== festival.month || day !== festival.day ||
-        hour < festival.startHour || hour >= festival.endHour) {
+        hour < station.startHour || hour >= station.endHour) {
       return estateFailure("CITY_FESTIVAL_CLOSED", "This festival activity is not open right now.");
     }
-    const key = "nexus-city:festival:" + cityDayKey(townNow) + ":" + festivalId;
-    if (next.inventory.harvestedNodes.includes(key)) {
+    const dayKey = cityDayKey(townNow);
+    const key = "nexus-city:festival:" + dayKey + ":" + festivalId + ":" +
+      action.buildingId + ":" + action.interactionId;
+    const legacyKey = "nexus-city:festival:" + dayKey + ":" + festivalId;
+    // Old Player Save v8 documents may contain the original festival-wide
+    // marker. Treat it as a claim for the original station only; the two
+    // additional stations remain separately claimable on that town day.
+    if (next.inventory.harvestedNodes.includes(key) ||
+        (station.legacyClaim && next.inventory.harvestedNodes.includes(legacyKey))) {
       return estateFailure("CITY_FESTIVAL_ALREADY_CLAIMED", "Today’s festival gift has already been claimed.");
     }
     const candidateItems = { ...items };
-    for (const drop of festival.drops) {
+    for (const drop of station.drops) {
       if (!addCityInventoryItem(candidateItems, drop.itemId, drop.amount)) {
         return estateFailure("INVENTORY_FULL", "Make room in your bag before claiming the festival gift.");
       }
