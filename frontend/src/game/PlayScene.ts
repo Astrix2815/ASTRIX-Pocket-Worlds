@@ -38,7 +38,7 @@ import { drawAstrixPlayerPixelCharacter, NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPL
 import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, recordNpcResidentExchange, shareNpcHangout, shareNpcGroupHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_NATIVE_ROLE_MOTIFS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
 import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
@@ -3442,7 +3442,14 @@ export class PlayScene extends Phaser.Scene {
           return !this.npcActorImages.has(decoration.id)&&nativeIdentityIds.has(id);
         }).length
       : 0;
-    const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
+    const nativeRoleMotifIds=new Set(Object.keys(NEXUS_NATIVE_ROLE_MOTIFS));
+    const nativeRoleMotifCount=this.pendingNexusCityAssets
+      ? [...this.npcDecorationsById.values()].filter((decoration)=>{
+          const id=decoration.type==='npc'?'npc_mira':decoration.type;
+          return !this.npcActorImages.has(decoration.id)&&nativeRoleMotifIds.has(id);
+        }).length
+      : 0;
+    const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount-nativeRoleMotifCount);
     // Every Nexus City resident uses the same native code renderer. Source
     // sheets remain available to art QA only and are never loaded by Play Mode.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
@@ -3469,6 +3476,9 @@ export class PlayScene extends Phaser.Scene {
       : 'not-applicable';
     document.documentElement.dataset.npcCodeDrawnResidentState = this.pendingNexusCityAssets
       ? nativeRendererCount + '/' + totalNpcCount
+      : 'not-applicable';
+    document.documentElement.dataset.npcNativeRoleMotifState = this.pendingNexusCityAssets
+      ? nativeRoleMotifCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
@@ -3515,6 +3525,7 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityNpcQualityBirthdays = String(quality.residentsWithBirthdays) + '/80';
       document.documentElement.dataset.nexusCityNpcQualitySourceArt = String(quality.sourceArtResidents);
       document.documentElement.dataset.nexusCityNpcQualityNativeIdentityRedraws = String(quality.nativeIdentityRedraws);
+      document.documentElement.dataset.nexusCityNpcQualityNativeRoleRedraws = String(quality.nativeRoleRedraws);
       document.documentElement.dataset.nexusCityNpcQualityNativeProceduralFallbacks = String(quality.nativeProceduralFallbacks);
       document.documentElement.dataset.nexusCityNpcQualityBlockedArt = String(quality.blockedArtIdentities);
     }
