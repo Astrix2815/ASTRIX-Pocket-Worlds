@@ -2479,6 +2479,17 @@ async function handlePlayerDailyActivityAction(request, sql, ownerId, dependenci
     return json({ error: "A valid versioned daily activity action is required.", code: "INVALID_DAILY_ACTIVITY_REQUEST" }, 400);
   }
 
+  // Reject unsupported actions before opening the database. This keeps
+  // malformed or forged activity IDs from becoming a database-dependent
+  // response and guarantees the endpoint's validation contract.
+  const definition = getNexusDailyActionDefinition(body.progressKind, body.activityId);
+  if (!definition || !isStableWorldSystemId(body.actionId) || body.actionId.length > 80 ||
+      (definition.distinctTargets
+        ? !isValidNexusDailyActionTarget(body.activityId, body.targetId)
+        : body.targetId !== undefined && body.targetId !== null)) {
+    return json({ error: "This activity action is not supported.", code: "INVALID_DAILY_ACTIVITY_ACTION" }, 400);
+  }
+
   const rows = await run(sql,
     "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
     [ownerId]);
