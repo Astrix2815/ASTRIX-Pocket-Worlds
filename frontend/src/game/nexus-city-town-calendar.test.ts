@@ -90,6 +90,19 @@ describe('Nexus City upcoming town calendar', () => {
     }
   });
 
+  it('keeps Simplified Chinese and Hindi copy in their own writing systems', () => {
+    const clock = createWorldClockAtTownDate('2026-03-15', 12, 0);
+    const chinese = getNexusCityTownCalendar(clock, 'zh-CN');
+    const hindi = getNexusCityTownCalendar(clock, 'hi');
+
+    expect(chinese.subtitle).toContain('居民生日');
+    expect(chinese.subtitle).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(chinese.emptyMessage).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(hindi.subtitle).toContain('जन्मदिन');
+    expect(hindi.subtitle).not.toContain('。');
+    expect(hindi.emptyMessage).not.toContain('。');
+  });
+
   it('keeps the outlook bounded to one through thirty days', () => {
     const clock = createWorldClockAtTownDate('2026-03-15');
     expect(() => getNexusCityTownCalendar(clock, 'en', 0)).toThrow(RangeError);
