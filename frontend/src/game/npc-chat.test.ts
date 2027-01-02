@@ -571,6 +571,20 @@ describe('offline NPC conversation', () => {
     expect(getNpcChatMemory(restored,'npc_mira').rapport).toBe(0);
   });
 
+  it('does not add ambient-memory fields to legacy NPC memories until a resident exchange is recorded', () => {
+    const legacy = createDefaultNpcChatMemory();
+    expect(Object.prototype.hasOwnProperty.call(legacy, 'residentMemories')).toBe(false);
+    const parsed = parseNpcChatSave(JSON.stringify({
+      schemaVersion: 1,
+      conversations: { npc_mira: legacy }
+    }));
+    expect(Object.prototype.hasOwnProperty.call(getNpcChatMemory(parsed, 'npc_mira'), 'residentMemories')).toBe(false);
+    const serialized = JSON.parse(serializeNpcChatSave(parsed)) as {
+      conversations: Record<string, Record<string, unknown>>;
+    };
+    expect(Object.prototype.hasOwnProperty.call(serialized.conversations.npc_mira, 'residentMemories')).toBe(false);
+  });
+
   it('rejects malformed ambient resident exchanges without mutating the original save', () => {
     const save = createDefaultNpcChatSave();
     expect(() => recordNpcResidentExchange(save,'npc_mira','npc_mira','Hello','Hi','2027-01-02')).toThrow(/two different/);

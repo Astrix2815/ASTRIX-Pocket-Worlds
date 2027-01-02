@@ -136,7 +136,7 @@ function isCanonicalNpcTownDate(value: unknown): value is string {
 }
 
 export function createDefaultNpcChatMemory(): NpcChatMemory {
-  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [], residentMemories: [], dailyHangouts: undefined };
+  return { messageCount: 0, rapport: 0, lastIntent: null, recentIntents: [], playerLikes: [], recentMessages: [], sharedMoments: [], dailyHangouts: undefined };
 }
 
 export function createDefaultNpcChatSave(): NpcChatSave {
@@ -208,7 +208,7 @@ export function parseNpcChatSave(serialized: string): NpcChatSave {
   try { parsed = JSON.parse(serialized); }
   catch { throw new Error('NPC chat history contains invalid JSON.'); }
   if (!isValidNpcChatSave(parsed)) throw new Error('NPC chat history is invalid or unsupported.');
-  const normalized = { ...parsed, conversations: Object.fromEntries(Object.entries(parsed.conversations).map(([id, memory]) => [id, { ...(memory as NpcChatMemory), sharedMoments: (memory as NpcChatMemory).sharedMoments ?? [], residentMemories: (memory as NpcChatMemory).residentMemories ?? [] }])) };
+  const normalized = { ...parsed, conversations: Object.fromEntries(Object.entries(parsed.conversations).map(([id, memory]) => [id, { ...(memory as NpcChatMemory), sharedMoments: (memory as NpcChatMemory).sharedMoments ?? [] }])) };
   if (!isValidNpcChatSave(normalized)) throw new Error('NPC chat history is invalid or unsupported.');
   return normalized;
 }
@@ -223,8 +223,7 @@ export function serializeNpcChatSave(save: NpcChatSave): string {
         recentIntents: memory.recentIntents.slice(-12),
         playerLikes: memory.playerLikes.slice(-5),
         recentMessages: memory.recentMessages.slice(-MAX_SAVED_MESSAGES_PER_NPC),
-        sharedMoments: (memory.sharedMoments ?? []).slice(-12),
-        residentMemories: (memory.residentMemories ?? []).slice(-MAX_SAVED_RESIDENT_MEMORIES_PER_NPC)
+        sharedMoments: (memory.sharedMoments ?? []).slice(-12)
       }
     ]))
   };
@@ -1423,7 +1422,12 @@ export function recordNpcResidentExchange(
   }
   if (!isCanonicalNpcTownDate(townDate)) throw new Error('Resident exchange date is invalid.');
   const cleanLine = (value: string): string => value
-    .replace(/[\\u0000-\\u001f\\u007f]/g, '')
+    .split('')
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join('')
     .trim()
     .slice(0, 190);
   const firstText = cleanLine(firstLine);
