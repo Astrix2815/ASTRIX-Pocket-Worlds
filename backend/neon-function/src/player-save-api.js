@@ -790,6 +790,33 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 }
 
 const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
+const FRIEND_QUEST_DEFINITIONS = Object.freeze({
+  npc_mira: { questId: "quest-npc_mira", target: "tree", goal: 2, reward: 5 },
+  npc_pip: { questId: "quest-npc_pip", target: "flower", goal: 3, reward: 6 },
+  npc_mochi: { questId: "quest-npc_mochi", target: "friend", goal: 2, reward: 7 },
+  npc_fern: { questId: "quest-npc_fern", target: "house", goal: 1, reward: 9 },
+  npc_bram: { questId: "quest-npc_bram", target: "flower", goal: 1, reward: 5 },
+  npc_nori: { questId: "quest-npc_nori", target: "tree", goal: 3, reward: 6 },
+  npc_kiko: { questId: "quest-npc_kiko", target: "friend", goal: 1, reward: 8 },
+  npc_puddle: { questId: "quest-npc_puddle", target: "house", goal: 2, reward: 9 },
+  npc_sunny: { questId: "quest-npc_sunny", target: "tree", goal: 1, reward: 6 },
+  npc_biscuit: { questId: "quest-npc_biscuit", target: "walk", goal: 4, reward: 7 },
+  npc_clover: { questId: "quest-npc_clover", target: "flower", goal: 4, reward: 5 },
+  npc_miso: { questId: "quest-npc_miso", target: "tree", goal: 2, reward: 6 },
+  npc_button: { questId: "quest-npc_button", target: "walk", goal: 10, reward: 7 },
+  npc_sprout: { questId: "quest-npc_sprout", target: "house", goal: 1, reward: 8 },
+  npc_rusty: { questId: "quest-npc_rusty", target: "flower", goal: 2, reward: 8 },
+  npc_poppy: { questId: "quest-npc_poppy", target: "flower", goal: 3, reward: 9 },
+  npc_momo: { questId: "quest-npc_momo", target: "friend", goal: 4, reward: 8 },
+  npc_peep: { questId: "quest-npc_peep", target: "tree", goal: 3, reward: 9 },
+  npc_rocket: { questId: "quest-npc_rocket", target: "house", goal: 4, reward: 9 },
+  npc_mint: { questId: "quest-npc_mint", target: "house", goal: 2, reward: 5 },
+  npc_aster: { questId: "quest-npc_aster", target: "hangout", goal: 2, reward: 9 },
+  npc_velvet: { questId: "quest-npc_velvet", target: "hangout", goal: 3, reward: 5 },
+  npc_saffron: { questId: "quest-npc_saffron", target: "hangout", goal: 2, reward: 6 }
+});
+const MAX_FRIEND_SEEDS = 10_000;
+const MAX_FRIEND_BOND = 20;
 const DEFAULT_PLAYER_FRIEND_ADVENTURE = Object.freeze({
   schemaVersion: 4,
   seeds: 8,
@@ -2155,6 +2182,220 @@ function isValidPlayerSocialAction(action) {
   return false;
 }
 
+function isValidFriendQuestTarget(quest, friendId, targetId) {
+  if (quest.target === "walk") return targetId === undefined || targetId === null;
+  if (typeof targetId !== "string" || targetId.length < 3 || targetId.length > 160) return false;
+  if (quest.target === "friend" || quest.target === "hangout") {
+    return SOCIAL_RESIDENT_IDS.includes(targetId) && targetId !== friendId;
+  }
+  const match = targetId.match(/^astrix-multiverse-lobby:([a-z0-9][a-z0-9:_-]{1,139})$/i);
+  if (!match) return false;
+  const objectId = match[1];
+  if (quest.target === "tree") return /tree/i.test(objectId);
+  if (quest.target === "flower") return /(flower|clover|blossom|petal)/i.test(objectId);
+  if (quest.target === "house") {
+    return /^(city-building-|estate-house-|meadow-townhouse-row-|market-shopfront-row-|market-workshop-row-|riverside-inn-row-|forest-cabin-row-|atrium-arcade-)/i.test(objectId);
+  }
+  return false;
+}
+
+/**
+ * Friend quests are a separate versioned transaction. Generic Player Save
+ * PUTs cannot change the quest, completed IDs, seeds or bond.
+ */
+export function applyPlayerFriendQuestAction(document, operation, friendId, actionId, action, targetId) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before using Friend Adventure quests." };
+  }
+  const definition = FRIEND_QUEST_DEFINITIONS[friendId];
+  if (!definition) {
+    return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_GIVER", message: "This resident does not offer a Friend Adventure request." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const adventure = next.friendAdventure;
+  if (!adventure || adventure.schemaVersion !== 4) {
+    return { ok: false, status: 409, code: "FRIEND_ADVENTURE_UPGRADE_REQUIRED", message: "Update your Friend Adventure save before starting this request." };
+  }
+  let message = "";
+  let rewardSeeds = 0;
+  let bondGain = 0;
+  let alreadyApplied = false;
+
+  if (operation === "start") {
+    if (actionId !== undefined || action !== undefined || targetId !== undefined) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_REQUEST", message: "Starting a request does not accept progress fields." };
+    }
+    if (adventure.completedQuestIds.includes(definition.questId)) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_COMPLETED", message: "You have already completed this resident's request." };
+    }
+    if (adventure.activeQuest !== null) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_ACTIVE", message: "Finish or abandon your current request before starting another." };
+    }
+    adventure.activeQuest = {
+      questId: definition.questId,
+      friendId,
+      progress: 0,
+      visitedTargetIds: []
+    };
+    message = "Friend Adventure request started.";
+  } else if (operation === "progress") {
+    const active = adventure.activeQuest;
+    if (!active || active.friendId !== friendId || active.questId !== definition.questId) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_NOT_ACTIVE", message: "This resident does not own your active request." };
+    }
+    if (action !== definition.target || typeof actionId !== "string" ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,127}$/.test(actionId) ||
+        !isValidFriendQuestTarget(definition, friendId, targetId)) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_PROGRESS", message: "This action does not match the active resident request." };
+    }
+    const identity = definition.target === "walk" ? "walk-action:" + actionId : targetId;
+    if (active.visitedTargetIds.includes(identity)) {
+      alreadyApplied = true;
+      message = "This request action was already recorded.";
+    } else if (active.progress >= definition.goal) {
+      alreadyApplied = true;
+      message = "This request is already ready to turn in.";
+    } else {
+      adventure.activeQuest = {
+        ...active,
+        progress: Math.min(definition.goal, active.progress + 1),
+        visitedTargetIds: definition.target === "walk"
+          ? active.visitedTargetIds
+          : [...active.visitedTargetIds, identity]
+      };
+      if (definition.target === "walk") {
+        // Use a protected idempotency marker outside client-editable quest state.
+        appendNexusDailyLedgerMarker(next.inventory,
+          "nexus-friend-quest-action:" + definition.questId + ":" + actionId, new Date());
+        adventure.activeQuest = {
+          ...adventure.activeQuest,
+          visitedTargetIds: [...active.visitedTargetIds, identity]
+        };
+      }
+      message = adventure.activeQuest.progress >= definition.goal
+        ? "Request complete. Return to the resident to collect your reward."
+        : "Friend Adventure request progress recorded.";
+    }
+  } else if (operation === "turn-in") {
+    if (actionId !== undefined || action !== undefined || targetId !== undefined) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_REQUEST", message: "Turning in a request does not accept progress fields." };
+    }
+    const active = adventure.activeQuest;
+    if (!active || active.friendId !== friendId || active.questId !== definition.questId) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_NOT_ACTIVE", message: "This resident does not own your active request." };
+    }
+    if (active.progress < definition.goal) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_INCOMPLETE", message: "Finish the resident's request before turning it in." };
+    }
+    adventure.seeds = Math.min(MAX_FRIEND_SEEDS, adventure.seeds + definition.reward);
+    adventure.activeQuest = null;
+    adventure.completedQuestIds = [...new Set([...adventure.completedQuestIds, definition.questId])];
+    adventure.friendship = {
+      ...adventure.friendship,
+      [friendId]: Math.min(MAX_FRIEND_BOND, (adventure.friendship[friendId] ?? 0) + 2)
+    };
+    rewardSeeds = Math.min(definition.reward, MAX_FRIEND_SEEDS - (adventure.seeds - definition.reward));
+    bondGain = 2;
+    message = "Friend Adventure request turned in.";
+  } else {
+    return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_OPERATION", message: "Choose start, progress or turn-in." };
+  }
+
+  if (alreadyApplied) {
+    return {
+      ok: true,
+      alreadyApplied: true,
+      document: next,
+      message,
+      progress: adventure.activeQuest?.progress ?? 0,
+      goal: definition.goal,
+      rewardSeeds: 0,
+      bondGain: 0
+    };
+  }
+  next.friendAdventure = adventure;
+  next.updatedAt = new Date().toISOString();
+  const normalized = validatePlayerSaveDocument(next);
+  if (!normalized.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: normalized.message };
+  return {
+    ok: true,
+    alreadyApplied: false,
+    document: JSON.parse(normalized.serialized),
+    message,
+    progress: adventure.activeQuest?.progress ?? definition.goal,
+    goal: definition.goal,
+    rewardSeeds,
+    bondGain
+  };
+}
+
+async function handlePlayerFriendQuestAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const allowedKeys = ["expectedVersion", "operation", "friendId", "actionId", "action", "targetId"];
+  if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+      !["expectedVersion", "operation", "friendId"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      typeof body.operation !== "string" || typeof body.friendId !== "string" ||
+      (body.actionId !== undefined && typeof body.actionId !== "string") ||
+      (body.action !== undefined && typeof body.action !== "string") ||
+      (body.targetId !== undefined && typeof body.targetId !== "string")) {
+    return json({ error: "A valid versioned Friend Adventure action is required.", code: "INVALID_FRIEND_QUEST_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({ error: "Create or upload your Player Save before using online Friend Adventure quests.", code: "PLAYER_SAVE_NOT_FOUND", currentVersion: 0 }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before continuing this request.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = applyPlayerFriendQuestAction(
+    rows[0].document, body.operation, body.friendId, body.actionId, body.action, body.targetId
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  if (applied.alreadyApplied) {
+    return json({
+      ok: true, alreadyApplied: true, save: applied.document, version: currentVersion,
+      message: applied.message, progress: applied.progress, goal: applied.goal,
+      rewardSeeds: 0, bondGain: 0
+    });
+  }
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({ error: "Another device changed your Friend Adventure. Sync and retry.", code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0 }, 409);
+  }
+  return json({
+    ok: true, alreadyApplied: false, save: applied.document,
+    version: Number(updated[0].version), updatedAt: updated[0].updated_at,
+    message: applied.message, progress: applied.progress, goal: applied.goal,
+    rewardSeeds: applied.rewardSeeds, bondGain: applied.bondGain
+  });
+}
+
 async function handlePlayerDailyActivityAction(request, sql, ownerId, dependencies = {}) {
   if (request.method.toUpperCase() !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
@@ -2565,10 +2806,20 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward" && url.pathname !== "/api/player-save/daily-activity") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward" && url.pathname !== "/api/player-save/daily-activity" && url.pathname !== "/api/player-save/friend-quest") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/friend-quest") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerFriendQuestAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not update Friend Adventure. Your previous Player Save was preserved.", code: "FRIEND_QUEST_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/daily-activity") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
