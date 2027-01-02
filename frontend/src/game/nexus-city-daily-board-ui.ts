@@ -8,7 +8,7 @@ import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
 import { isOnlineAccountConfigured } from './auth-client';
-import { syncAndClaimNexusDailyReward } from './nexus-daily-reward-sync';
+import { enqueueNexusDailyRewardClaim } from './nexus-daily-reward-sync';
 
 
 interface DailyBoardUiCopy {
@@ -176,8 +176,6 @@ function getOrCreateProgress(board: ReturnType<typeof getNexusCityDailyActivityB
   return fresh;
 }
 
-let dailyRewardQueue: Promise<void> = Promise.resolve();
-
 function saveProgress(progress: NexusActivityProgressState, previous: NexusActivityProgressState | null): void {
   const save = readPlayerSave(window.localStorage);
   const completedNow = progress.missions.filter((mission) =>
@@ -206,8 +204,7 @@ function saveProgress(progress: NexusActivityProgressState, previous: NexusActiv
     // Event add-ons (birthdays/festivals) have their own schedules and no
     // daily-board claim rule yet; only the three rotating suggestions claim here.
     if (mission.id !== 'daily-' + progress.townDate + '-' + mission.activityId) continue;
-    dailyRewardQueue = dailyRewardQueue.then(async () => {
-      const result = await syncAndClaimNexusDailyReward('daily-board', mission.id);
+    void enqueueNexusDailyRewardClaim('daily-board', mission.id).then((result) => {
       const copy = UI_COPY[getSavedAppLanguage()];
       if (note) note.textContent = copy.rewardClaimed + ' ' + result.reward.amount + ' ' + result.reward.itemId + '.';
     }).catch((error) => {
