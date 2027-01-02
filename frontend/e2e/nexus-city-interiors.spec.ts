@@ -350,8 +350,7 @@ test('every saved player-built house style renders, opens and returns to its exa
     'forest-cabin': { templateId: 'city-building-forest-cabin-17', kind: 'forest-cabin' },
     'garden-house': { templateId: 'city-building-garden-house-19', kind: 'garden-house' }
   } as const;
-
-  for (const style of HOUSE_STYLES) {
+  const cases = HOUSE_STYLES.map(style => {
     const entry = templates[style];
     const buildingId = 'estate-house-' + style + '-' + plot.id;
     const template = getNexusBuildingBlueprint(entry.templateId);
@@ -371,13 +370,29 @@ test('every saved player-built house style renders, opens and returns to its exa
       }]
     };
     save.profile = withPlayerPosition(save.profile, 'astrix-multiverse-lobby', door);
-    await page.addInitScript(({ key, value }) => {
-      window.localStorage.setItem(key, value);
-    }, { key: PLAYER_SAVE_STORAGE_KEY, value: serializePlayerSave(save) });
-    await page.clock.setFixedTime(new Date('2026-12-31T03:30:00Z'));
-    await page.goto('/?preview=city&estate-style=' + style);
+    return {
+      style,
+      buildingId,
+      kind: entry.kind,
+      door,
+      serialized: serializePlayerSave(save)
+    };
+  });
+  const documents = Object.fromEntries(cases.map(entry => [entry.style, entry.serialized]));
+  // Register once: each navigation selects its own save by the URL parameter.
+  // Repeated init scripts would all run on every reload and the last one would
+  // mask the earlier styles, giving false-positive coverage.
+  await page.addInitScript(({ key, savedDocuments }) => {
+    const style = new URL(window.location.href).searchParams.get('estate-style') ?? '';
+    const value = savedDocuments[style];
+    if (typeof value === 'string') window.localStorage.setItem(key, value);
+  }, { key: PLAYER_SAVE_STORAGE_KEY, savedDocuments: documents });
+  await page.clock.setFixedTime(new Date('2026-12-31T03:30:00Z'));
+
+  for (const entry of cases) {
+    await page.goto('/?preview=city&estate-style=' + entry.style);
     await expect(page.locator('#play-position')).toBeVisible();
-    await expect.poll(() => readNexusCityPlayerPosition(page)).toEqual(door);
+    await expect.poll(() => readNexusCityPlayerPosition(page)).toEqual(entry.door);
 
     const opened = await page.evaluate(() => {
       window.dispatchEvent(new CustomEvent('astrix:play-interact'));
@@ -386,11 +401,11 @@ test('every saved player-built house style renders, opens and returns to its exa
         kind: document.documentElement.dataset.nexusInteriorLayoutKind ?? null
       };
     });
-    expect(opened.interior, buildingId + ' interior').toBe(buildingId);
-    expect(opened.kind, buildingId + ' room kind').toBe(entry.kind);
+    expect(opened.interior, entry.buildingId + ' interior').toBe(entry.buildingId);
+    expect(opened.kind, entry.buildingId + ' room kind').toBe(entry.kind);
     await closeNexusCityInteriorWithEscape(page);
     await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
-    expect(await readNexusCityPlayerPosition(page), buildingId + ' return doorway').toEqual(door);
+    expect(await readNexusCityPlayerPosition(page), entry.buildingId + ' return doorway').toEqual(entry.door);
   }
 });
 
