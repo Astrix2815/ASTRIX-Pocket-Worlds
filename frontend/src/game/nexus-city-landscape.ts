@@ -92,7 +92,7 @@ export function getNexusCityLandscapeFixtures(
   const groveOffsets:readonly (readonly [number,number])[]=[
     [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,-4],[-2,4]
   ];
-  for(let grove=0;grove<groves.length;grove++){
+  for(let grove=0;grove<groves.length;grove+=4){
     const [cx,cy]=groves[grove]!;
     let trees=0,bench=false;
     for(const [dx,dy] of groveOffsets){
@@ -168,14 +168,14 @@ export function getNexusCityLandscapeFixtures(
   // macro-cell. Search every tile in a macro-cell in a seed-shuffled order,
   // so a paved path at the preferred point does not discard the whole garden.
   const detailOffsets:readonly (readonly [number,number])[]=Object.freeze(
-    Array.from({length:49},(_,index)=>[index%7,Math.floor(index/7)] as const)
+    Array.from({length:81},(_,index)=>[index%9,Math.floor(index/9)] as const)
   );
-  for(let cy=6;cy<world.height-7;cy+=7){
-    for(let cx=6;cx<world.width-7;cx+=7){
-      const baseDistrict=getNexusCityDistrict(cx+3,cy+3);
+  for(let cy=6;cy<world.height-9;cy+=9){
+    for(let cx=6;cx<world.width-9;cx+=9){
+      const baseDistrict=getNexusCityDistrict(cx+4,cy+4);
       if(!baseDistrict)continue;
       const seed=((cx*73856093)^(cy*19349663)^(baseDistrict.length*83492791))>>>0;
-      if(seed%6===0)continue;
+      if(seed%3===0)continue;
       const offsetStart=(seed>>>9)%detailOffsets.length;
       for(let attempt=0;attempt<detailOffsets.length;attempt++){
         const offset=detailOffsets[(offsetStart+attempt)%detailOffsets.length]!;
