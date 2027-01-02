@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { quantizePixelColor } from './pixel-art-palette';
 import { getNexusCityDistrict } from './nexus-city-block-plan';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
@@ -284,7 +285,7 @@ function pixel(
   height: number,
   alpha = 1
 ): void {
-  graphics.fillStyle(color, alpha);
+  graphics.fillStyle(quantizePixelColor(color), alpha);
   graphics.fillRect(snap(x), snap(y), Math.max(STEP, snap(width)), Math.max(STEP, snap(height)));
 }
 
@@ -298,7 +299,7 @@ function pixelPolygon(
   if (points.length < 3) return;
   const minY = Math.floor(Math.min(...points.map((point) => point.y)) / STEP) * STEP;
   const maxY = Math.ceil(Math.max(...points.map((point) => point.y)) / STEP) * STEP;
-  graphics.fillStyle(color, alpha);
+  graphics.fillStyle(quantizePixelColor(color), alpha);
   for (let y = minY; y < maxY; y += STEP) {
     const scanY = y + STEP / 2;
     const intersections: number[] = [];
@@ -604,7 +605,7 @@ export function drawNexusIsoGroundShadow(
     const oval = Math.sin(Math.PI * progress);
     const rowWidth = Math.max(STEP, snap(safeWidth * (0.58 + 0.42 * oval)));
     const rowAlpha = Math.max(0, Math.min(1, opacity * (0.58 + 0.42 * oval)));
-    graphics.fillStyle(color, rowAlpha);
+    graphics.fillStyle(quantizePixelColor(color), rowAlpha);
     graphics.fillRect(snap(centerX - rowWidth / 2), snap(centerY - safeHeight / 2 + row * STEP), rowWidth, STEP);
   }
 }
