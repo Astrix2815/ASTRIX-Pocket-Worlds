@@ -2214,7 +2214,10 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
   }
   const next = JSON.parse(validated.serialized);
   const adventure = next.friendAdventure;
-  if (!adventure || adventure.schemaVersion !== 4) {
+  if (!adventure || !Number.isSafeInteger(adventure.seeds) ||
+      !Array.isArray(adventure.completedQuestIds) || !Array.isArray(adventure.giftsGiven) ||
+      !Array.isArray(adventure.repliesUsed) || !isPlainObject(adventure.friendship) ||
+      !isPlainObject(adventure.dailyInteractions)) {
     return { ok: false, status: 409, code: "FRIEND_ADVENTURE_UPGRADE_REQUIRED", message: "Update your Friend Adventure save before starting this request." };
   }
   let message = "";
@@ -2265,9 +2268,7 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
           : [...active.visitedTargetIds, identity]
       };
       if (definition.target === "walk") {
-        // Use a protected idempotency marker outside client-editable quest state.
-        appendNexusDailyLedgerMarker(next.inventory,
-          "nexus-friend-quest-action:" + definition.questId + ":" + actionId, new Date());
+        // Walk action IDs are recorded in the server-owned active quest ledger.
         adventure.activeQuest = {
           ...adventure.activeQuest,
           visitedTargetIds: [...active.visitedTargetIds, identity]
@@ -2288,14 +2289,15 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
     if (active.progress < definition.goal) {
       return { ok: false, status: 409, code: "FRIEND_QUEST_INCOMPLETE", message: "Finish the resident's request before turning it in." };
     }
-    adventure.seeds = Math.min(MAX_FRIEND_SEEDS, adventure.seeds + definition.reward);
+    const previousSeeds = adventure.seeds;
+    rewardSeeds = Math.max(0, Math.min(definition.reward, MAX_FRIEND_SEEDS - previousSeeds));
+    adventure.seeds = previousSeeds + rewardSeeds;
     adventure.activeQuest = null;
     adventure.completedQuestIds = [...new Set([...adventure.completedQuestIds, definition.questId])];
     adventure.friendship = {
       ...adventure.friendship,
       [friendId]: Math.min(MAX_FRIEND_BOND, (adventure.friendship[friendId] ?? 0) + 2)
     };
-    rewardSeeds = Math.min(definition.reward, MAX_FRIEND_SEEDS - (adventure.seeds - definition.reward));
     bondGain = 2;
     message = "Friend Adventure request turned in.";
   } else {
