@@ -52,7 +52,8 @@ export type NexusInteriorArtPropFamily =
   | 'display-case'|'archive-shelf'|'catalogue'|'gallery-exhibit'
   | 'clock-face'|'gear-wall'|'pendulum'|'rope-rack'|'herbal-shelf'
   | 'potting-bench'|'sunroom-window'|'home-tea-table'|'guestbook'
-  | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven';
+  | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven'
+  | 'entry-console'|'staircase'|'reading-nook';
 
 const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=Object.freeze({
   'seed-box':'seed-box','watering':'watering-can','drying-rack':'herb-rack','herbs':'herb-rack',
@@ -64,6 +65,7 @@ const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=
   'exhibit-a':'gallery-exhibit','exhibit-b':'gallery-exhibit','guestbook':'guestbook',
   'clock-face':'clock-face','gear-wall':'gear-wall','pendulum':'pendulum','rope-rack':'rope-rack',
   'herbal-shelf':'herbal-shelf','potting':'potting-bench','sunroom':'sunroom-window','table':'home-tea-table',
+  'entry-console':'entry-console','staircase':'staircase','reading-nook':'reading-nook',
   'bed':'bed','hearth':'hearth','boat':'boat','oven':'oven','orrery':'orrery','telescope':'telescope'
 });
 export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
@@ -477,6 +479,32 @@ function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:Nexu
       rect(ctx,x-12,y-10,24,19,spec.rug);rect(ctx,x-2,y-17,4,34,spec.accent);
       rect(ctx,x-15,y-2,30,4,spec.accent);rect(ctx,x-10,y-10,20,3,spec.wall);
       rect(ctx,x-5,y-7,10,10,'#f1d58d');rect(ctx,x-2,y-4,4,4,spec.accentDark);return;
+    case 'entry-console':
+      drawTable(ctx,x,y,spec,true);
+      rect(ctx,x-3,y-12,6,3,spec.accent);
+      rect(ctx,x+7,y-16,8,8,spec.accentDark);
+      rect(ctx,x+9,y-14,4,4,spec.rug);
+      rect(ctx,x-15,y-10,5,5,spec.wall);
+      return;
+    case 'staircase':
+      rect(ctx,x-27,y+14,54,5,spec.floorLine);
+      for(let step=0;step<5;step++){
+        const rise=step*4;
+        rect(ctx,x-22+step*9,y+8-rise,9,5,spec.accentDark);
+        rect(ctx,x-22+step*9,y+7-rise,9,2,spec.rug);
+      }
+      rect(ctx,x-24,y-14,3,28,spec.floorLine);
+      rect(ctx,x-24,y-14,42,3,spec.accent);
+      rect(ctx,x+16,y-14,3,21,spec.floorLine);
+      return;
+    case 'reading-nook':
+      drawWindow(ctx,x-28,y-38,spec,true);
+      rect(ctx,x-22,y+9,44,8,spec.floorLine);
+      rect(ctx,x-19,y+3,38,8,spec.accentDark);
+      rect(ctx,x-17,y+1,34,5,spec.rug);
+      rect(ctx,x-14,y-4,8,7,spec.wall);
+      rect(ctx,x+6,y-4,8,7,spec.wall);
+      return;
     case 'hearth':drawHearth(ctx,x,y,spec);return;
     case 'bed':drawBed(ctx,x,y,spec);return;
     case 'boat':
