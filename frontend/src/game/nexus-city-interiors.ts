@@ -3,7 +3,7 @@ import { createNexusFrontageInterior } from './nexus-city-frontage-interiors';
 import { getNexusEstateHouseIdentity } from './nexus-building-identity';
 export type NexusInteriorDirection='up'|'right'|'down'|'left';
 export type NexusInteriorRoomKind=
-  | 'shop'|'workshop'|'bakery'|'cottage'|'greenhouse'|'inn'
+  | 'shop'|'workshop'|'bakery'|'cottage'|'townhouse'|'greenhouse'|'inn'
   | 'guild'|'observatory'|'clocktower'|'archive'|'gallery'|'boathouse'
   | 'forest-cabin'|'herbalist-cabin'|'garden-house';
 
@@ -39,6 +39,8 @@ function roomKind(buildingId:string):NexusInteriorRoomKind{
     case 'city-building-market-workshop-05':return 'shop';
     case 'city-building-market-workshop-06':return 'workshop';
     case 'city-building-market-workshop-07':return 'bakery';
+    case 'city-building-townhouse-03':
+    case 'city-building-townhouse-16':return 'townhouse';
     case 'city-building-greenhouse-02':return 'greenhouse';
     case 'city-building-artisan-guild-08':return 'guild';
     case 'city-building-artisan-guild-12':return 'gallery';
@@ -97,6 +99,15 @@ function definition(buildingId:string,kind:NexusInteriorRoomKind):NexusInteriorL
           interaction('parts','Parts cabinet','Gears, timber and spare parts are neatly sorted here.',192,128),
           interaction('blueprint','Blueprint table','A new design is pinned to the workshop table.',160,144)
         ]};
+    case 'townhouse':
+      return {...base,blocked:[
+        point(64,112),point(80,112),point(176,112),point(192,112),
+        point(64,128),point(192,128),point(80,144),point(176,144)
+      ],interactions:[
+        interaction('entry-console','Entry console','A neatly arranged console table welcomes you into your town home.',128,112),
+        interaction('staircase','Upper-floor staircase','The staircase leads to a quiet upstairs reading room.',80,128),
+        interaction('reading-nook','Reading nook','A bright window seat looks out over the canal and town rooftops.',176,128)
+      ]};
     case 'greenhouse':
       return {...base,blocked:[point(64,112),point(80,112),point(176,112),point(192,112),point(64,128),point(192,128)],
         interactions:[
