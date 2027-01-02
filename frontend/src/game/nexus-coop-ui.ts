@@ -114,7 +114,7 @@ function renderSession():void{
    navigateButton.textContent=copy.navigate;navigateButton.dataset.coopNavigateStation=o.id;
    navigateButton.disabled=!s.selfJoined||s.state!=='active'||o.complete;
    navigateButton.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-navigate-station',{
-    detail:{x:o.station!.x,y:o.station!.y,radius:o.station!.radius??1}
+    detail:{x:o.station!.x,y:o.station!.y,radius:o.station!.radius??1,source:'coop',label:'objective station'}
    })));
    row.append(navigateButton);
   }
