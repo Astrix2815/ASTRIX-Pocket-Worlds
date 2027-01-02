@@ -1,5 +1,4 @@
 import {
-  PlayerSaveCloudApiError,
   retryPlayerSaveVersionConflicts,
   type CloudPlayerSaveSnapshot,
   type CloudPlayerSaveWriteResult
@@ -15,8 +14,8 @@ import {
 } from '../storage/player-save';
 
 export interface MuseumPlayerSaveCloudClient {
-  get<TSave = unknown>(): Promise<CloudPlayerSaveSnapshot<TSave>>;
-  put<TSave>(expectedVersion: number, document: TSave): Promise<CloudPlayerSaveWriteResult>;
+  get(): Promise<CloudPlayerSaveSnapshot<unknown>>;
+  put(expectedVersion: number, document: PlayerSaveDocument): Promise<CloudPlayerSaveWriteResult>;
 }
 
 export interface MuseumLayoutCloudSyncResult {
@@ -41,7 +40,7 @@ export async function syncAstrixMuseumGalleryLayoutToCloud(
   }
 
   return retryPlayerSaveVersionConflicts(async () => {
-    const remote = await client.get<unknown>();
+    const remote = await client.get();
     const base = remote.save === null
       ? localSave
       : parsePlayerSave(JSON.stringify(remote.save));
@@ -64,12 +63,7 @@ export async function syncAstrixMuseumGalleryLayoutToCloud(
         museumGalleryLayouts: layouts
       }
     }));
-    try {
-      const result = await client.put(remote.version, merged);
-      return { version: result.version, updatedAt: result.updatedAt };
-    } catch (error) {
-      if (error instanceof PlayerSaveCloudApiError) throw error;
-      throw error;
-    }
+    const result = await client.put(remote.version, merged);
+    return { version: result.version, updatedAt: result.updatedAt };
   });
 }
