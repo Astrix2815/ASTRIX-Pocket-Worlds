@@ -34,6 +34,24 @@ export interface CloudPlayerEstateResult<TSave = unknown> {
 }
 
 export type PlayerWorldClockAction = 'resume' | 'tick' | 'pause' | 'sleep';
+export type PlayerFriendQuestCloudAction =
+  | { operation: 'start'; friendId: string }
+  | { operation: 'progress'; friendId: string; action: 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout'; actionId: string; targetId?: string }
+  | { operation: 'turn-in'; friendId: string };
+
+export interface CloudPlayerFriendQuestResult<TSave = unknown> {
+  ok: true;
+  alreadyApplied: boolean;
+  save: TSave;
+  version: number;
+  updatedAt?: string;
+  message: string;
+  progress: number;
+  goal: number;
+  rewardSeeds: number;
+  bondGain: number;
+}
+
 export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
   | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' }
@@ -173,6 +191,44 @@ export class PlayerSaveCloudClient {
         typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
         typeof payload.message !== "string" || payload.message.length > 500) {
       throw new PlayerSaveCloudApiError("Online WorldClock service returned an invalid result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async performFriendQuestAction<TSave = unknown>(
+    expectedVersion: number,
+    action: PlayerFriendQuestCloudAction
+  ): Promise<CloudPlayerFriendQuestResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a Friend Adventure quest action.");
+    }
+    if (!action || typeof action !== "object" ||
+        !/^(start|progress|turn-in)$/.test(action.operation) ||
+        !/^npc_[a-z0-9_-]{2,64}$/i.test(action.friendId) ||
+        (action.operation === 'progress' && (
+          !['tree','flower','house','walk','friend','hangout'].includes(action.action) ||
+          !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,127}$/.test(action.actionId) ||
+          (action.targetId !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,159}$/.test(action.targetId))
+        ))) {
+      throw new RangeError("Friend Adventure quest action is invalid.");
+    }
+    const payload = await this.request<CloudPlayerFriendQuestResult<TSave>>(
+      "POST",
+      { expectedVersion, ...action },
+      "/api/v1/player-save/friend-quest"
+    );
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) ||
+        (payload.version !== expectedVersion + 1 && !(payload.alreadyApplied && payload.version === expectedVersion)) ||
+        typeof payload.alreadyApplied !== "boolean" ||
+        typeof payload.message !== "string" || payload.message.length > 500 ||
+        !Number.isInteger(payload.progress) || payload.progress < 0 ||
+        !Number.isInteger(payload.goal) || payload.goal < 1 || payload.progress > payload.goal ||
+        !Number.isInteger(payload.rewardSeeds) || payload.rewardSeeds < 0 || payload.rewardSeeds > 9 ||
+        !Number.isInteger(payload.bondGain) || payload.bondGain < 0 || payload.bondGain > 2 ||
+        (!payload.alreadyApplied && (typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt))))) {
+      throw new PlayerSaveCloudApiError("Online Friend Adventure service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }
