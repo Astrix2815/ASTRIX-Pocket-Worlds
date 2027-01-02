@@ -163,6 +163,7 @@ test('captures connected Nexus districts and a playable interior', async ({ page
       await expect(html).toHaveAttribute('data-nexus-city-building-source-crop-count','0');
       await expect(html).toHaveAttribute('data-nexus-city-building-renderer','code-blueprint');
       await expect(html).toHaveAttribute('data-nexus-city-building-code-blueprint-coverage','20/20');
+      await expect(html).toHaveAttribute('data-nexus-city-smooth-road-paths','3');
       await expect(html).toHaveAttribute('data-nexus-city-actor-height-px','88');
       await expect(html).toHaveAttribute('data-nexus-city-artwork-source-policy','reference-only');
       await expect(html).toHaveAttribute('data-nexus-city-artwork-runtime-renderer','code-only');
