@@ -2884,7 +2884,9 @@ export class PlayScene extends Phaser.Scene {
     // Only the seven primary avenues/spokes receive a smooth edge highlight.
     // Secondary lanes remain quiet, narrow tile paths so junctions do not form
     // a bright diagonal crosshatch across every district.
-    for (const route of NEXUS_CITY_SAND_ROUTES.slice(0,7)) {
+    for (const routeIndex of [0,1,3]) {
+      const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
+      if(!route)continue;
       traceRuns(route, 'sand', 0x514b42, 3.6, 0.11, 32);
       traceRuns(route, 'sand', 0xd9c39b, 1.8, 0.28, 32);
     }
@@ -2894,7 +2896,7 @@ export class PlayScene extends Phaser.Scene {
       'water',0x285b68,4,0.2,32);
     traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
       'water',0xc3e4d7,1.8,0.42,32);
-    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(Math.min(7,NEXUS_CITY_SAND_ROUTES.length));
+    document.documentElement.dataset.nexusCitySmoothRoadPaths='3';
     document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
   }
 
