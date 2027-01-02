@@ -1318,7 +1318,7 @@ function getNexusDailyActionDefinition(progressKind, activityId) {
 }
 
 function isValidNexusDailyActionTarget(activityId, targetId) {
-  if (typeof targetId !== "string" || !isStableWorldSystemId(targetId)) return false;
+  if (typeof targetId !== "string" || !isStableWorldSystemId(targetId) || targetId.length > 96) return false;
   if (activityId === "greet-resident") return /^npc_[a-z0-9_-]{2,64}$/i.test(targetId);
   if (activityId === "visit-districts") return NEXUS_CITY_DISTRICT_IDS.has(targetId);
   if (activityId === "visit-homes") return targetId.startsWith("city-building-") ||
@@ -2046,7 +2046,7 @@ async function handlePlayerDailyActivityAction(request, sql, ownerId, dependenci
   const parsed = await readBoundedJson(request);
   if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
   const body = parsed.body;
-  const allowedKeys = ["expectedVersion", "progressKind", "activityId", "actionId", "targetId"];
+  const allowedKeys = ["expectedVersion", "progressKind", "activityId", "actionId", "townDate", "targetId"];
   if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
       !["expectedVersion", "progressKind", "activityId", "actionId", "townDate"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
       !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
