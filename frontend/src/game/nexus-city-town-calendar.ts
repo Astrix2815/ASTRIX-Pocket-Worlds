@@ -125,7 +125,7 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
     gathering: 'イベント',
     today: '今日',
     inDays: (days) => days + '日後',
-    empty: 'この期間に予定されている集まりやお祭りはありません。穏やかな街の時間を楽しみましょう。',
+    empty: '这段时间没有安排生日聚会或庆典。请享受小镇宁静的日常时光。',
     allDay: '終日',
     at: '場所',
     festivals: {
