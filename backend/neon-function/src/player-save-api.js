@@ -2204,7 +2204,7 @@ function isValidFriendQuestTarget(quest, friendId, targetId) {
  * Friend quests are a separate versioned transaction. Generic Player Save
  * PUTs cannot change the quest, completed IDs, seeds or bond.
  */
-export export function applyPlayerFriendQuestAction(document, operation, friendId, actionId, action, targetId) {
+export export function applyPlayerFriendQuestAction(document, operation, friendId, actionId, action, targetId, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before using Friend Adventure quests." };
@@ -2334,7 +2334,7 @@ export export function applyPlayerFriendQuestAction(document, operation, friendI
     };
   }
   next.friendAdventure = adventure;
-  next.updatedAt = new Date().toISOString();
+  next.updatedAt = now.toISOString();
   const normalized = validatePlayerSaveDocument(next);
   if (!normalized.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: normalized.message };
   return {
@@ -2383,7 +2383,8 @@ async function handlePlayerFriendQuestAction(request, sql, ownerId, dependencies
   }, 409);
 
   const applied = applyPlayerFriendQuestAction(
-    rows[0].document, body.operation, body.friendId, body.actionId, body.action, body.targetId
+    rows[0].document, body.operation, body.friendId, body.actionId, body.action, body.targetId,
+    dependencies.now?.() ?? new Date()
   );
   if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
   if (applied.alreadyApplied) {
