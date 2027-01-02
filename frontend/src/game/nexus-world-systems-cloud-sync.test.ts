@@ -36,10 +36,11 @@ function createCloud(initial: CloudPlayerSaveSnapshot<unknown> = {
 
 function localWithGardenProgress() {
   const save = createDefaultPlayerSave(new Date(NOW));
-  const garden = createWorldseedGarden();
+  const garden = createWorldseedGarden(Object.keys(save.worldSystems.worldseedGarden.plots));
   const extraSpecies = WORLDSEED_SPECIES.find((species) => !WORLDSEED_STARTER_SPECIES_IDS.includes(species.id));
-  if (extraSpecies) garden.unlockedSpecies.push(extraSpecies.id);
-  save.worldSystems.worldseedGarden = garden;
+  save.worldSystems.worldseedGarden = extraSpecies
+    ? { ...garden, unlockedSpecies: [...garden.unlockedSpecies, extraSpecies.id] }
+    : garden;
   return save;
 }
 
@@ -82,7 +83,7 @@ describe('Nexus World Systems selective cloud sync', () => {
     const cloud = createCloud({ save: cloudSave, version: 3, updatedAt: NOW });
     const local = localWithCreatorPhoto();
     local.estate.coins = 1;
-    local.worldSystems.worldseedGarden = createWorldseedGarden();
+    local.worldSystems.worldseedGarden = createWorldseedGarden(Object.keys(cloudSave.worldSystems.worldseedGarden.plots));
 
     await syncNexusWorldSystemAreasToCloud(cloud.client, local, ['creator-studio'], NOW);
     const saved = parsePlayerSave(JSON.stringify(cloud.snapshot.save));
