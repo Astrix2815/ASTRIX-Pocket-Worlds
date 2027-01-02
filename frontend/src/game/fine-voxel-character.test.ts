@@ -16,7 +16,8 @@ import {
   NEXUS_RUNTIME_MAPPED_SOURCE_IDS,
   NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS,
   NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,
-  NEXUS_PLAYABLE_SOURCE_ART_IDS
+  NEXUS_PLAYABLE_SOURCE_ART_IDS,
+  NEXUS_NATIVE_ROLE_MOTIFS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
@@ -111,6 +112,30 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
+
+  it('gives every one of the remaining twenty-nine residents a role-specific native pixel prop',()=>{
+    const ids=Object.keys(NEXUS_NATIVE_ROLE_MOTIFS);
+    expect(ids).toHaveLength(29);
+    expect(new Set(Object.values(NEXUS_NATIVE_ROLE_MOTIFS)).size).toBeGreaterThanOrEqual(20);
+    for(const id of ids){
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must not duplicate a dedicated identity panel').not.toContain(id);
+      const character=getWorldCharacter(id);
+      const render=(value:ReturnType<typeof getWorldCharacter>)=>{
+        const pixels:Array<[number,number,number,number,number]>=[];
+        const graphics={
+          fillStyle:(colour:number)=>{currentColour=colour;},
+          fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([currentColour,x,y,width,height])
+        } as unknown as import('phaser').GameObjects.Graphics;
+        let currentColour=0;
+        drawFineVoxelCharacter(graphics,0,120,value,0,'down',{emotion:'neutral'});
+        return pixels;
+      };
+      const rolePixels=render(character);
+      const baselinePixels=render({...character,id:'npc-role-motif-baseline',style:getFineVoxelCharacterStyleIndices(id)});
+      expect(rolePixels.length,id+' role motif must add visible geometry').toBeGreaterThan(baselinePixels.length+8);
+      for(const [colour] of rolePixels)expect(ASTRIX_PIXEL_PALETTE,id+' role motif colour '+colour).toContain(colour);
+    }
+  });
 
   it('gives Aster, Orbit and Postmark distinct native pixel-art role props while source rigs remain blocked',()=>{
     const ids=['npc_aster','npc_orbit','npc_postmark'];
