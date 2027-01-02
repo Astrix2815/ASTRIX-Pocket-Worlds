@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, deleteNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
+import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, deleteNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, importNexusCloudPhoto, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
 describe('Nexus Creator Studio', () => {
   it('creates a photo, album, short-clip storyboard and fashion lookbook', () => {
     let state = createNexusCreatorStudio();
@@ -12,6 +12,40 @@ describe('Nexus Creator Studio', () => {
     expect(state.clips[0]?.sceneIds).toHaveLength(2);
     expect(state.lookbooks[0]?.poseIds).toHaveLength(2);
     expect(JSON.parse(serializeNexusCreatorStudio(state)).schemaVersion).toBe(1);
+  });
+  it('imports a private cloud photo into one stable local ID and never duplicates it',()=>{
+    const initial=createNexusCreatorStudio();
+    const asset={id:'6c2a6b30-47fb-4c0b-98ba-6f9b9e1d4520',createdAt:'2027-01-01T12:00:00.000Z'};
+    const imported=importNexusCloudPhoto(
+      initial,asset,'astrix-multiverse-lobby','city-building-market-01',
+      '2027-01-02T10:00:00.000Z','Imported from private cloud','Cloud photo memories'
+    );
+    expect(imported.alreadyImported).toBe(false);
+    expect(imported.photoId).toBe('cloud-6c2a6b3047fb4c0b98ba6f9b9e1d4520');
+    expect(imported.state.photos).toEqual([{
+      id:imported.photoId,worldId:'astrix-multiverse-lobby',sceneId:'city-building-market-01',
+      capturedAt:'2027-01-01T12:00:00.000Z',poseId:'standing',outfitId:'current-look',
+      caption:'Imported from private cloud',visibility:'private'
+    }]);
+    expect(imported.state.albums).toHaveLength(1);
+    expect(imported.state.albums[0]).toMatchObject({
+      id:'cloud-album-6c2a6b3047fb4c0b98ba6f9b9e1d4520',
+      title:'Cloud photo memories',assetIds:[imported.photoId],visibility:'private'
+    });
+    const repeated=importNexusCloudPhoto(
+      imported.state,asset,'astrix-multiverse-lobby','city-building-market-01',
+      '2027-01-02T10:05:00.000Z','Imported again','Another album'
+    );
+    expect(repeated).toEqual({state:imported.state,photoId:imported.photoId,alreadyImported:true});
+    expect(repeated.state.photos).toHaveLength(1);
+    expect(repeated.state.albums).toHaveLength(1);
+  });
+  it('rejects invalid cloud photo identities before creating creator metadata',()=>{
+    expect(()=>importNexusCloudPhoto(
+      createNexusCreatorStudio(),{id:'not-a-cloud-uuid',createdAt:'2027-01-01T12:00:00Z'},
+      'astrix-multiverse-lobby','city-building-market-01','2027-01-02T10:00:00Z',
+      'Imported','Cloud memories'
+    )).toThrow(/cloud photo reference/);
   });
   it('distinguishes a cloud Creator Studio from a conflicting legacy local copy', () => {
     const empty = createNexusCreatorStudio();
