@@ -104,7 +104,9 @@ function render(): void {
     meter.setAttribute('aria-label', labels[index] ?? mission.id);
     row.append(label, value, meter);
     if (mission.completed && isOnlineAccountConfigured()) {
-      const retry = textNode('button','button button-quiet play-life-progress-retry',copy.retryReward);
+      const retry = document.createElement('button');
+      retry.className = 'button button-quiet play-life-progress-retry';
+      retry.textContent = copy.retryReward;
       retry.type = 'button';
       retry.addEventListener('click',()=> {
         retry.disabled = true;
