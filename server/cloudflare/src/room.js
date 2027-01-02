@@ -981,9 +981,14 @@ export class PocketWorldRoom {
                 message: "Reach the marked activity station before checking in."
               };
             }
+            const readyPartnerAccounts = new Set(
+              session.participants
+                .filter((entry) => entry.ready && entry.accountId !== meta.publicAccountId)
+                .map((entry) => entry.accountId)
+            );
             const nearbyPartner = this.joinedPeers("lobby").some(({ meta: peer }) =>
-              peer.id !== meta.id && peer.publicAccountId &&
-              peer.publicAccountId !== meta.publicAccountId &&
+              peer.id !== meta.id && peer.roomId === meta.roomId &&
+              peer.publicAccountId && readyPartnerAccounts.has(peer.publicAccountId) &&
               !playersAreBlocked(meta, peer) &&
               Math.abs(peer.x - meta.x) + Math.abs(peer.y - meta.y) <= 8
             );
