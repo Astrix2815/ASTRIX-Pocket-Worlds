@@ -19,11 +19,15 @@ export function getNexusCityLandscapeFixtures(
 ): LobbyCityFixture[] {
   if (world.id !== 'astrix-multiverse-lobby') return [];
   const grid=createAvatarWalkabilityGrid(world);
-  // Reserve every authored object/resident as well as the fixed fixture list.
-  // This keeps new code-drawn planting away from doors, NPC anchors and homes.
+  // Keep a soft-spacing list for larger planting/trees, plus a strict blocker
+  // list for resident/building/portal anchors. Small ground-cover details may
+  // sit beside existing benches and pots, but never on top of them.
+  const strictBlockers=world.decorations
+    .filter(item=>item.type==='npc'||item.type==='house'||item.type==='portal')
+    .map(({x,y})=>({x,y}));
   const occupied=[
     ...existing.map(({x,y})=>({x,y})),
-    ...world.decorations.map(({x,y})=>({x,y}))
+    ...strictBlockers
   ];
   const result:LobbyCityFixture[]=[];
   const beds:readonly (readonly [number,number])[]=[
@@ -88,11 +92,11 @@ export function getNexusCityLandscapeFixtures(
     [47,61],[55,74],[66,76],[74,69],[57,89],[69,92],[80,104],[95,102],
     [107,109],[97,116],[18,85],[29,96]
   ];
-  const isClearGrass=(x:number,y:number,radius:number):boolean=>{
+  const isClearGrass=(x:number,y:number,radius:number,minimumGap=radius+2):boolean=>{
     for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
       if(world.tiles[y+dy]?.[x+dx]!=='grass'||!isAvatarCellWalkableInGrid(grid,{x:x+dx,y:y+dy}))return false;
     }
-    return !occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<radius+2);
+    return !occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<minimumGap);
   };
   const groveOffsets:readonly (readonly [number,number])[]=[
     [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,-4],[-2,4]
@@ -173,23 +177,31 @@ export function getNexusCityLandscapeFixtures(
   // botanical details. The 8-cell sampling grid is staggered by a stable hash,
   // so gardens feel hand-placed rather than stamped in a regular checkerboard.
   const detailOffsets:readonly (readonly [number,number])[]=[
-    [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,4]
+    [0,0],[2,1],[-2,1],[1,2],[-1,-2],[3,-1],[-3,-1],[2,3],[-2,3]
   ];
-  for(let cy=8;cy<world.height-8;cy+=8){
-    for(let cx=8;cx<world.width-8;cx+=8){
+  for(let cy=7;cy<world.height-7;cy+=7){
+    for(let cx=7;cx<world.width-7;cx+=7){
       const district=getNexusCityDistrict(cx,cy);
       if(!district)continue;
       const seed=((cx*73856093)^(cy*19349663)^(district.length*83492791))>>>0;
-      if(seed%4===0)continue;
+      if(seed%5===0)continue;
       const choices=PLANTS[district];
-      const clusterCount=1+((seed>>>5)&1);
-      for(let slot=0;slot<clusterCount;slot++){
-        const offset=detailOffsets[((seed>>>9)+slot*3)%detailOffsets.length]!;
+      const offsetStart=(seed>>>9)%detailOffsets.length;
+      // Find the first clear tile in the seeded micro-cluster. A single-tile
+      // test plus a two-cell gap from critical anchors allows natural dense
+      // ground cover without paving/props or regular checkerboard repetition.
+      for(let attempt=0;attempt<detailOffsets.length;attempt++){
+        const offset=detailOffsets[(offsetStart+attempt)%detailOffsets.length]!;
         const x=cx+offset[0],y=cy+offset[1];
-        if(!isClearGrass(x,y,1))continue;
-        const type=choices[((seed>>>13)+slot*2)%choices.length]!;
-        result.push({id:'city-district-detail-'+district+'-'+cx+'-'+cy+'-'+slot,type,x,y});
+        if(!isClearGrass(x,y,0,1))continue;
+        if(strictBlockers.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2))continue;
+        const type=choices[((seed>>>13)+attempt)%choices.length]!;
+        const id='city-district-detail-'+district+'-'+cx+'-'+cy;
+        result.push({id,type,x,y});
+        // Ground-cover pieces can be adjacent; only exact occupancy is blocked
+        // for the next macro-cell so flower/fern/moss patches read as clusters.
         occupied.push({x,y});
+        break;
       }
     }
   }
