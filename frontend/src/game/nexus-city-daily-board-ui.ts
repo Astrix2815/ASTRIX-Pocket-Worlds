@@ -1,14 +1,13 @@
 import {
-  getWorldClockDate,
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
-import { getNexusCityDailyActivityBoard, type NexusDailyActivity, type NexusDailyActivityId } from './nexus-city-daily-board';
+import { getNexusCityDailyActivityBoard, getNexusDailyActivityWaypoint, type NexusDailyActivity } from './nexus-city-daily-board';
 import { createNexusActivityProgress, recordNexusActivityAction, type NexusActivityProgressState } from './nexus-activity-progress';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
-import { getNexusCityFestival, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, type NexusDistrictId } from './nexus-city-life';
+
 
 interface DailyBoardUiCopy {
   toggle: string;
@@ -99,41 +98,6 @@ function categoryLabel(activity: NexusDailyActivity, copy: DailyBoardUiCopy): st
       : activity.category === 'explore'
         ? copy.explore
         : copy.cozy;
-}
-
-function getDailyActivityWaypoint(activity:NexusDailyActivity,clock:WorldClockState):{x:number;y:number;districtId:NexusDistrictId}|null{
-  if(activity.targetNpcId){
-    const resident=getNexusCityResidentPositions().find(item=>item.id===activity.targetNpcId);
-    if(resident)return {x:resident.x,y:resident.y,districtId:resident.district};
-  }
-  if(activity.activityId==='attend-festival'){
-    const festival=getNexusCityFestival(getWorldClockDate(clock));
-    if(festival){
-      const district=NEXUS_CITY_DISTRICTS.find(item=>item.id===festival.district);
-      if(district)return {...district.socialPoint,districtId:district.id};
-    }
-  }
-  const destination:Partial<Record<NexusDailyActivityId,NexusDistrictId>>={
-    'greet-resident':'central-atrium',
-    'share-hangout':'central-atrium',
-    'kind-reply':'central-atrium',
-    'visit-districts':'whispering-woods',
-    stroll:'riverside-district',
-    'visit-homes':'meadow-homes',
-    'gather-materials':'whispering-woods',
-    picnic:'riverside-district',
-    'tea-date':'market-street',
-    stargazing:'observatory-hill',
-    photo:'riverside-district',
-    'browse-shops':'market-street',
-    dance:'central-atrium',
-    'tend-garden':'meadow-homes',
-    'workshop-production':'market-street',
-    'celebrate-birthday':'central-atrium'
-  };
-  const districtId=destination[activity.activityId]??'central-atrium';
-  const district=NEXUS_CITY_DISTRICTS.find(item=>item.id===districtId);
-  return district?{...district.socialPoint,districtId}:null;
 }
 
 function createTextElement<K extends keyof HTMLElementTagNameMap>(
@@ -256,7 +220,7 @@ function renderDailyBoard(force = false): void {
         mission?.progress ?? 0, activity.goal, mission?.completed ?? false
       ))
     );
-    const waypoint=getDailyActivityWaypoint(activity,latestClock);
+    const waypoint=getNexusDailyActivityWaypoint(activity,latestClock);
     if(waypoint){
       const destination=NEXUS_CITY_DISTRICTS.find(item=>item.id===waypoint.districtId);
       const visit=createTextElement('button','button button-quiet play-daily-board-visit',copy.visit);
