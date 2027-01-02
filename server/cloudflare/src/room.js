@@ -844,9 +844,16 @@ export class PocketWorldRoom {
       const participants = session.participants.filter((item) => !revoked.has(item.accountId));
       if (participants.length === session.participants.length) return null;
       const hostRemoved = revoked.has(session.hostAccountId);
+      const contributions = Object.fromEntries(
+        Object.entries(session.contributions ?? {}).map(([objectiveId, accountIds]) => [
+          objectiveId,
+          Array.isArray(accountIds) ? accountIds.filter((accountId) => !revoked.has(accountId)) : []
+        ])
+      );
       const updated = {
         ...session,
         participants,
+        contributions,
         state: hostRemoved
           ? "cancelled"
           : participants.length >= 2 && participants.every((item) => item.ready)
