@@ -8,6 +8,57 @@ export const MAX_PLAYER_SAVE_HARVESTS = 512;
 export const MAX_PLAYER_SAVE_INVENTORY_SLOTS = 24;
 export const MAX_PLAYER_SAVE_STACK = 99;
 
+const NEXUS_DAILY_BOARD_REWARDS = Object.freeze({
+  "greet-resident": { itemId: "petal", amount: 1 },
+  "share-hangout": { itemId: "leaf", amount: 1 },
+  "kind-reply": { itemId: "petal", amount: 1 },
+  "visit-districts": { itemId: "seed", amount: 1 },
+  "stroll": { itemId: "leaf", amount: 1 },
+  "visit-homes": { itemId: "wood", amount: 1 },
+  "gather-materials": { itemId: "seed", amount: 1 },
+  "picnic": { itemId: "leaf", amount: 2 },
+  "tea-date": { itemId: "glass_bead", amount: 1 },
+  "stargazing": { itemId: "glass_bead", amount: 1 },
+  "browse-shops": { itemId: "thread", amount: 1 },
+  "dance": { itemId: "petal", amount: 1 },
+  "tend-garden": { itemId: "seed", amount: 1 },
+  "workshop-production": { itemId: "thread", amount: 1 }
+});
+const NEXUS_WORLD_LIFE_REWARDS = Object.freeze({
+  "daily-residents": { itemId: "petal", amount: 2 },
+  "daily-stroll": { itemId: "leaf", amount: 2 },
+  "daily-shops": { itemId: "thread", amount: 1 },
+  "daily-discoveries": { itemId: "seed", amount: 2 }
+});
+const MAX_DAILY_BOARD_REWARD_CLAIMS = 3;
+const MAX_WORLD_LIFE_REWARD_CLAIMS = 4;
+const DAILY_BOARD_ACTIVITY_GOALS = Object.freeze({
+  "greet-resident": { goal: 1, distinctTargets: true },
+  "share-hangout": { goal: 1, distinctTargets: false },
+  "kind-reply": { goal: 1, distinctTargets: false },
+  "visit-districts": { goal: 2, distinctTargets: true },
+  "stroll": { goal: 8, distinctTargets: false },
+  "visit-homes": { goal: 2, distinctTargets: true },
+  "gather-materials": { goal: 3, distinctTargets: false },
+  "picnic": { goal: 1, distinctTargets: false },
+  "tea-date": { goal: 1, distinctTargets: false },
+  "stargazing": { goal: 1, distinctTargets: false },
+  "browse-shops": { goal: 2, distinctTargets: true },
+  "dance": { goal: 1, distinctTargets: false },
+  "tend-garden": { goal: 1, distinctTargets: false },
+  "workshop-production": { goal: 1, distinctTargets: false }
+});
+const WORLD_LIFE_REWARD_BY_ACTIVITY = Object.freeze({
+  "greet-resident": "daily-residents",
+  "stroll-together": "daily-stroll",
+  "browse-shops": "daily-shops",
+  "hidden-object-hunt": "daily-discoveries"
+});
+const NEXUS_CITY_DISTRICT_IDS = new Set([
+  "meadow-homes", "market-street", "central-atrium",
+  "observatory-hill", "riverside-district", "whispering-woods"
+]);
+
 const INVENTORY_ITEM_IDS = new Set([
   "wood", "leaf", "petal", "seed", "thread", "glass_bead", "petal_bookmark", "woven_lantern", "garden_stool", "starwind_chime"
 ]);
@@ -739,6 +790,34 @@ function validatePlayerSaveEconomyTransition(currentDocument, nextDocument) {
 }
 
 const FRIEND_ADVENTURE_REPLY_IDS = new Set(["listen", "cheer", "joke"]);
+export const FRIEND_QUEST_DEFINITIONS = Object.freeze({
+  npc_mira: { questId: "quest-npc_mira", target: "tree", goal: 2, reward: 5 },
+  npc_pip: { questId: "quest-npc_pip", target: "flower", goal: 3, reward: 6 },
+  npc_mochi: { questId: "quest-npc_mochi", target: "friend", goal: 2, reward: 7 },
+  npc_fern: { questId: "quest-npc_fern", target: "house", goal: 1, reward: 9 },
+  npc_bram: { questId: "quest-npc_bram", target: "flower", goal: 1, reward: 5 },
+  npc_nori: { questId: "quest-npc_nori", target: "tree", goal: 3, reward: 6 },
+  npc_kiko: { questId: "quest-npc_kiko", target: "friend", goal: 1, reward: 8 },
+  npc_puddle: { questId: "quest-npc_puddle", target: "house", goal: 2, reward: 9 },
+  npc_sunny: { questId: "quest-npc_sunny", target: "tree", goal: 1, reward: 6 },
+  npc_biscuit: { questId: "quest-npc_biscuit", target: "walk", goal: 4, reward: 7 },
+  npc_clover: { questId: "quest-npc_clover", target: "flower", goal: 4, reward: 5 },
+  npc_miso: { questId: "quest-npc_miso", target: "tree", goal: 2, reward: 6 },
+  npc_button: { questId: "quest-npc_button", target: "walk", goal: 10, reward: 7 },
+  npc_sprout: { questId: "quest-npc_sprout", target: "house", goal: 1, reward: 8 },
+  npc_rusty: { questId: "quest-npc_rusty", target: "flower", goal: 2, reward: 8 },
+  npc_poppy: { questId: "quest-npc_poppy", target: "flower", goal: 3, reward: 9 },
+  npc_momo: { questId: "quest-npc_momo", target: "friend", goal: 4, reward: 8 },
+  npc_peep: { questId: "quest-npc_peep", target: "tree", goal: 3, reward: 9 },
+  npc_rocket: { questId: "quest-npc_rocket", target: "house", goal: 4, reward: 9 },
+  npc_mint: { questId: "quest-npc_mint", target: "house", goal: 2, reward: 5 },
+  npc_aster: { questId: "quest-npc_aster", target: "hangout", goal: 2, reward: 9 },
+  npc_velvet: { questId: "quest-npc_velvet", target: "hangout", goal: 3, reward: 5 },
+  npc_saffron: { questId: "quest-npc_saffron", target: "hangout", goal: 2, reward: 6 },
+  npc_quill: { questId: "quest-npc_quill", target: "hangout", goal: 3, reward: 7 }
+});
+const MAX_FRIEND_SEEDS = 10000;
+const MAX_FRIEND_BOND = 20;
 const DEFAULT_PLAYER_FRIEND_ADVENTURE = Object.freeze({
   schemaVersion: 4,
   seeds: 8,
@@ -775,6 +854,46 @@ const SOCIAL_REPLY_COPY = Object.freeze({
   listen: "You gave them time to finish their story. They seem glad you listened.",
   cheer: "You shared a little encouragement. Their shoulders look lighter already.",
   joke: "You shared a small joke. The two of you end up laughing together."
+});
+const SOCIAL_HANGOUT_KINDS = new Set(["picnic", "stargazing", "photo", "stroll", "tea-date", "dance"]);
+const SOCIAL_HANGOUT_LANGUAGES = new Set(["en", "vi", "ja", "zh-CN", "hi", "ko"]);
+const SOCIAL_HANGOUT_COPY = Object.freeze({
+  en: {
+    labels: { picnic: "picnic", stargazing: "stargazing", photo: "photo walk", stroll: "neighbourhood stroll", "tea-date": "tea circle", dance: "group dance" },
+    player: (label) => "We shared a " + label + " with the neighbourhood group today.",
+    npc: (label) => "That " + label + " was lovely. I hope we can do it again.",
+    summary: "Group hangout memories saved for your residents."
+  },
+  vi: {
+    labels: { picnic: "buổi picnic", stargazing: "buổi ngắm sao", photo: "chuyến dạo chụp ảnh", stroll: "buổi dạo phố", "tea-date": "buổi trà", dance: "buổi nhảy nhóm" },
+    player: (label) => "Hôm nay chúng ta đã cùng nhóm cư dân " + label + ".",
+    npc: (label) => "Buổi " + label + " hôm nay thật vui. Mong sớm được gặp lại mọi người.",
+    summary: "Đã lưu kỷ niệm buổi gặp nhóm cho các cư dân."
+  },
+  ja: {
+    labels: { picnic: "ピクニック", stargazing: "星空観察", photo: "写真散歩", stroll: "街歩き", "tea-date": "お茶会", dance: "グループダンス" },
+    player: (label) => "今日はみんなで" + label + "を楽しみました。",
+    npc: (label) => "今日の" + label + "はとても楽しかったです。また集まりましょう。",
+    summary: "住民たちのグループの思い出を保存しました。"
+  },
+  "zh-CN": {
+    labels: { picnic: "野餐", stargazing: "观星", photo: "摄影漫步", stroll: "街区散步", "tea-date": "茶会", dance: "集体舞会" },
+    player: (label) => "今天我们和街坊一起参加了" + label + "。",
+    npc: (label) => "今天的" + label + "真开心，希望很快再聚。",
+    summary: "已为居民保存这次团体活动的回忆。"
+  },
+  hi: {
+    labels: { picnic: "पिकनिक", stargazing: "तारों को देखना", photo: "फ़ोटो सैर", stroll: "पड़ोस की सैर", "tea-date": "चाय बैठक", dance: "समूह नृत्य" },
+    player: (label) => "आज हमने पड़ोस के समूह के साथ " + label + " किया।",
+    npc: (label) => "आज का " + label + " बहुत अच्छा था। फिर जल्द मिलते हैं।",
+    summary: "निवासियों की सामूहिक यादें सहेज दी गईं।"
+  },
+  ko: {
+    labels: { picnic: "피크닉", stargazing: "별 관측", photo: "사진 산책", stroll: "동네 산책", "tea-date": "차 모임", dance: "단체 춤" },
+    player: (label) => "오늘 동네 친구들과 함께 " + label + "을(를) 즐겼어요.",
+    npc: (label) => "오늘 " + label + "이(가) 정말 즐거웠어요. 또 함께해요.",
+    summary: "주민들의 단체 추억을 저장했어요."
+  }
 });
 const FRIEND_ADVENTURE_MAX_RESIDENTS = 128;
 
@@ -1095,24 +1214,36 @@ const CITY_CRAFT_RECIPES = Object.freeze({
 });
 const CITY_FESTIVALS = Object.freeze({
   bloomlight: {
-    month: 3, day: 20, startHour: 10, endHour: 18,
-    buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
-    drops: [{ itemId: "petal", amount: 2 }, { itemId: "seed", amount: 1 }]
+    month: 3, day: 20,
+    stations: [
+      { buildingId: "city-building-greenhouse-02", interactionId: "seed-box", startHour: 10, endHour: 18, legacyClaim: true, drops: [{ itemId: "petal", amount: 2 }, { itemId: "seed", amount: 1 }] },
+      { buildingId: "city-building-greenhouse-02", interactionId: "seedling", startHour: 10, endHour: 18, drops: [{ itemId: "petal", amount: 2 }] },
+      { buildingId: "city-building-greenhouse-02", interactionId: "watering", startHour: 10, endHour: 18, drops: [{ itemId: "leaf", amount: 2 }] }
+    ]
   },
   starfall: {
-    month: 6, day: 21, startHour: 18, endHour: 23,
-    buildingId: "city-building-observatory-09", interactionId: "telescope",
-    drops: [{ itemId: "glass_bead", amount: 1 }, { itemId: "seed", amount: 1 }]
+    month: 6, day: 21,
+    stations: [
+      { buildingId: "city-building-observatory-09", interactionId: "star-chart", startHour: 18, endHour: 23, drops: [{ itemId: "glass_bead", amount: 1 }, { itemId: "seed", amount: 1 }] },
+      { buildingId: "city-building-observatory-09", interactionId: "orrery", startHour: 18, endHour: 23, drops: [{ itemId: "thread", amount: 2 }] },
+      { buildingId: "city-building-observatory-09", interactionId: "telescope", startHour: 18, endHour: 23, legacyClaim: true, drops: [{ itemId: "glass_bead", amount: 2 }] }
+    ]
   },
   harvest: {
-    month: 9, day: 22, startHour: 10, endHour: 18,
-    buildingId: "city-building-market-workshop-05", interactionId: "counter",
-    drops: [{ itemId: "seed", amount: 2 }, { itemId: "leaf", amount: 2 }]
+    month: 9, day: 22,
+    stations: [
+      { buildingId: "city-building-market-workshop-05", interactionId: "counter", startHour: 10, endHour: 18, legacyClaim: true, drops: [{ itemId: "seed", amount: 2 }, { itemId: "leaf", amount: 2 }] },
+      { buildingId: "city-building-market-workshop-07", interactionId: "dough-table", startHour: 10, endHour: 18, drops: [{ itemId: "petal", amount: 2 }, { itemId: "thread", amount: 1 }] },
+      { buildingId: "city-building-market-workshop-05", interactionId: "shelf", startHour: 10, endHour: 18, drops: [{ itemId: "wood", amount: 2 }] }
+    ]
   },
   snowglow: {
-    month: 12, day: 20, startHour: 17, endHour: 22,
-    buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
-    drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }]
+    month: 12, day: 20,
+    stations: [
+      { buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", startHour: 17, endHour: 22, drops: [{ itemId: "thread", amount: 2 }, { itemId: "glass_bead", amount: 1 }] },
+      { buildingId: "city-building-riverside-inn-13", interactionId: "hearth", startHour: 17, endHour: 22, legacyClaim: true, drops: [{ itemId: "petal", amount: 1 }, { itemId: "glass_bead", amount: 1 }] },
+      { buildingId: "city-building-forest-cabin-17", interactionId: "hearth", startHour: 17, endHour: 22, drops: [{ itemId: "leaf", amount: 1 }, { itemId: "seed", amount: 1 }] }
+    ]
   }
 });
 // One Garden House planter; growth is counted in watered town days.
@@ -1193,8 +1324,21 @@ function getNexusSkillAward(action, townNow, previousPlantedDay) {
       actionId: "crafting:recipe:" + day + ":" + action.recipeId
     };
   }
-  if (action.action === "city-festival" && typeof action.festivalId === "string") {
-    return { skillId: "community", xp: 35, actionId: "community:festival:" + day + ":" + action.festivalId };
+  if (action.action === "city-festival" && typeof action.festivalId === "string" &&
+      typeof action.buildingId === "string" && typeof action.interactionId === "string") {
+    const festival = CITY_FESTIVALS[action.festivalId];
+    const station = festival?.stations?.find((entry) =>
+      entry.buildingId === action.buildingId && entry.interactionId === action.interactionId
+    );
+    if (!station) return null;
+    // Preserve the legacy award marker for each original station while giving
+    // newly added stations their own bounded, once-per-day community XP marker.
+    const stationSuffix = station.legacyClaim ? "" : ":" + action.buildingId + ":" + action.interactionId;
+    return {
+      skillId: "community",
+      xp: 35,
+      actionId: "community:festival:" + day + ":" + action.festivalId + stationSuffix
+    };
   }
   return null;
 }
@@ -1231,6 +1375,210 @@ function addCityInventoryItem(items, itemId, amount) {
   return true;
 }
 
+function getRetainedNexusDailyLedgerMarkers(inventory, now) {
+  const cutoff = new Date(Date.parse(cityDayKey(now) + "T00:00:00.000Z") - 30 * 86_400_000)
+    .toISOString().slice(0, 10);
+  const recent = inventory.harvestedNodes.filter((item) => {
+    const match = item.match(/^nexus-(?:daily-(?:action|reward)|social-hangout):(\d{4}-\d{2}-\d{2}):/);
+    return match && match[1] >= cutoff;
+  });
+  // One-time reward and rapport markers outrank progress details.
+  const rewards = [...new Set(recent.filter((item) =>
+    item.startsWith("nexus-daily-reward:") || item.startsWith("nexus-social-hangout:")))]
+    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  const actionCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - rewards.length);
+  const actions = [...new Set(recent.filter((item) => item.startsWith("nexus-daily-action:")))];
+  return [...(actionCapacity > 0 ? actions.slice(-actionCapacity) : []), ...rewards];
+}
+
+function appendNexusDailyLedgerMarker(inventory, marker, now) {
+  const protectedMarkers = getRetainedNexusDailyLedgerMarkers(inventory, now);
+  const retainedMarkers = [...new Set([...protectedMarkers, marker])].slice(-MAX_PLAYER_SAVE_HARVESTS);
+  const markerSet = new Set(retainedMarkers);
+  const ordinary = inventory.harvestedNodes.filter((item) =>
+    !item.startsWith("nexus-daily-action:") &&
+    !item.startsWith("nexus-daily-reward:") &&
+    !item.startsWith("nexus-social-hangout:") &&
+    item !== marker
+  );
+  const ordinaryCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - retainedMarkers.length);
+  inventory.harvestedNodes = [
+    ...(ordinaryCapacity > 0 ? ordinary.slice(-ordinaryCapacity) : []),
+    ...retainedMarkers
+  ];
+  return markerSet.has(marker);
+}
+
+function getNexusDailyActionDefinition(progressKind, activityId) {
+  if (progressKind === "daily-board") {
+    const definition = DAILY_BOARD_ACTIVITY_GOALS[activityId];
+    return definition ? { activityId, ...definition } : null;
+  }
+  if (progressKind === "world-life") {
+    const missionId = WORLD_LIFE_REWARD_BY_ACTIVITY[activityId];
+    const definition = missionId && WORLD_LIFE_MISSION_DEFINITIONS.get(missionId);
+    return definition ? { activityId, goal: definition.goal, distinctTargets: Boolean(definition.distinctTargets), missionId } : null;
+  }
+  return null;
+}
+
+function isValidNexusDailyActionTarget(activityId, targetId) {
+  if (typeof targetId !== "string" || !isStableWorldSystemId(targetId) || targetId.length > 96) return false;
+  if (activityId === "greet-resident") return /^npc_[a-z0-9_-]{2,64}$/i.test(targetId);
+  if (activityId === "visit-districts") return NEXUS_CITY_DISTRICT_IDS.has(targetId);
+  if (activityId === "visit-homes") return targetId.startsWith("city-building-") ||
+    targetId.startsWith("meadow-townhouse-row-") || targetId.startsWith("riverside-inn-row-") ||
+    targetId.startsWith("forest-cabin-row-") ||
+    /^estate-house-(cottage|townhouse|observatory|forest-cabin|garden-house)-lot-(northwest|northeast|southwest|southeast)$/.test(targetId);
+  if (activityId === "browse-shops") return targetId.startsWith("city-building-") ||
+    targetId.startsWith("market-shopfront-row-") || targetId.startsWith("market-workshop-row-") ||
+    targetId.startsWith("atrium-arcade-");
+  if (activityId === "hidden-object-hunt") return targetId.length <= 128;
+  return false;
+}
+
+/** Record one bounded activity action in the protected server-side inventory ledger. */
+export function addNexusDailyActivityAction(
+  document,
+  progressKind,
+  activityId,
+  actionId,
+  targetId,
+  expectedTownDate,
+  now = new Date()
+) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before recording daily activities." };
+  }
+  const definition = getNexusDailyActionDefinition(progressKind, activityId);
+  // Discovery progress is awarded only by the server-owned city-gather transaction below.
+  // A browser event or direct daily-activity API call cannot mint this protected marker.
+  if (progressKind === "world-life" && activityId === "hidden-object-hunt") {
+    return {
+      ok: false, status: 403, code: "SERVER_VERIFIED_ACTION_REQUIRED",
+      message: "Collect from a valid town gathering spot to record a discovery."
+    };
+  }
+  if (!definition || typeof actionId !== "string" || !isStableWorldSystemId(actionId) ||
+      actionId.length > 80 ||
+      (definition.distinctTargets
+        ? !isValidNexusDailyActionTarget(activityId, targetId)
+        : targetId !== undefined && targetId !== null)) {
+    return { ok: false, status: 400, code: "INVALID_DAILY_ACTIVITY_ACTION", message: "This activity action is not supported." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before recording daily activity." };
+  }
+  const syncedClock = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(syncedClock.worldTimeMs));
+  if (typeof expectedTownDate !== "string" || expectedTownDate !== townDate) {
+    return { ok: false, status: 409, code: "TOWN_DATE_CONFLICT", message: "The account town date changed. Refresh the town clock and retry this action." };
+  }
+  const identity = definition.distinctTargets ? targetId : actionId;
+  const prefix = "nexus-daily-action:" + townDate + ":" + progressKind + ":" + activityId + ":";
+  const marker = prefix + identity;
+  const recorded = next.inventory.harvestedNodes.filter((item) => item.startsWith(prefix));
+  if (recorded.includes(marker) || recorded.length >= definition.goal) {
+    return {
+      ok: true,
+      alreadyRecorded: true,
+      document: next,
+      townDate,
+      progress: Math.min(definition.goal, recorded.length),
+      goal: definition.goal
+    };
+  }
+  appendNexusDailyLedgerMarker(next.inventory, marker, now);
+  next.worldClock = syncedClock;
+  next.updatedAt = now.toISOString();
+  const normalized = validatePlayerSaveDocument(next);
+  if (!normalized.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: normalized.message };
+  const newCount = next.inventory.harvestedNodes.filter((item) => item.startsWith(prefix)).length;
+  return {
+    ok: true,
+    document: JSON.parse(normalized.serialized),
+    townDate,
+    progress: Math.min(definition.goal, newCount),
+    goal: definition.goal
+  };
+}
+
+export function addNexusDailyRewardClaim(document, progressKind, missionId, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before claiming daily rewards." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before claiming a daily reward." };
+  }
+  const syncedClock = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(syncedClock.worldTimeMs));
+  const rewards = progressKind === "daily-board" ? NEXUS_DAILY_BOARD_REWARDS
+    : progressKind === "world-life" ? NEXUS_WORLD_LIFE_REWARDS : null;
+  if (!rewards || typeof missionId !== "string" || missionId.length > 128 ||
+      !Object.prototype.hasOwnProperty.call(rewards, progressKind === "daily-board"
+        ? missionId.startsWith("daily-" + townDate + "-") ? missionId.slice(("daily-" + townDate + "-").length) : ""
+        : missionId)) {
+    return { ok: false, status: 400, code: "INVALID_DAILY_REWARD_CLAIM", message: "This daily reward is not available." };
+  }
+
+  const rewardKey = progressKind === "daily-board"
+    ? missionId.slice(("daily-" + townDate + "-").length)
+    : missionId;
+  const definition = progressKind === "daily-board"
+    ? DAILY_BOARD_ACTIVITY_GOALS[rewardKey]
+    : (() => {
+        const worldLife = WORLD_LIFE_MISSION_DEFINITIONS.get(rewardKey);
+        return worldLife ? { goal: worldLife.goal } : null;
+      })();
+  const activityId = progressKind === "daily-board"
+    ? rewardKey
+    : WORLD_LIFE_MISSION_DEFINITIONS.get(rewardKey)?.activityId;
+  const actionPrefix = "nexus-daily-action:" + townDate + ":" + progressKind + ":" + activityId + ":";
+  const verifiedActions = next.inventory.harvestedNodes.filter((item) => item.startsWith(actionPrefix));
+  if (!definition || !activityId || verifiedActions.length < definition.goal) {
+    return { ok: false, status: 409, code: "DAILY_MISSION_NOT_COMPLETED", message: "Complete the required verified daily actions before claiming this reward." };
+  }
+
+  const marker = "nexus-daily-reward:" + townDate + ":" + progressKind + ":" + rewardKey;
+  const previousClaims = next.inventory.harvestedNodes.filter((item) =>
+    item.startsWith("nexus-daily-reward:" + townDate + ":" + progressKind + ":"));
+  if (next.inventory.harvestedNodes.includes(marker)) {
+    return { ok: false, status: 409, code: "DAILY_REWARD_ALREADY_CLAIMED", message: "You have already claimed this daily activity reward." };
+  }
+  const claimLimit = progressKind === "daily-board" ? MAX_DAILY_BOARD_REWARD_CLAIMS : MAX_WORLD_LIFE_REWARD_CLAIMS;
+  if (previousClaims.length >= claimLimit) {
+    return { ok: false, status: 409, code: "DAILY_REWARD_LIMIT_REACHED", message: "You have claimed the available rewards for this daily activity set." };
+  }
+
+  const reward = rewards[rewardKey];
+  const items = { ...next.inventory.items };
+  if (!addCityInventoryItem(items, reward.itemId, reward.amount)) {
+    return { ok: false, status: 409, code: "INVENTORY_FULL", message: "Make room in your Pocket Inventory before claiming this reward." };
+  }
+  next.inventory.items = items;
+  // Daily action and claim markers share a protected, bounded 30-day ledger.
+  appendNexusDailyLedgerMarker(next.inventory, marker, now);
+  next.worldClock = syncedClock;
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: nextValidation.message };
+  return {
+    ok: true,
+    document: JSON.parse(nextValidation.serialized),
+    townDate,
+    reward: { ...reward },
+    message: "Daily activity reward claimed."
+  };
+}
+
 function removeCityInventoryItem(items, itemId, amount) {
   if (!INVENTORY_ITEM_IDS.has(itemId) || !Number.isInteger(amount) || amount < 1 ||
       (items[itemId] ?? 0) < amount) return false;
@@ -1241,8 +1589,22 @@ function removeCityInventoryItem(items, itemId, amount) {
 }
 
 function appendCityDailyKey(inventory, key) {
-  inventory.harvestedNodes = [...inventory.harvestedNodes.filter((item) => item !== key), key]
-    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  if (key.startsWith("nexus-daily-action:") || key.startsWith("nexus-daily-reward:") || key.startsWith("nexus-social-hangout:")) {
+    appendNexusDailyLedgerMarker(inventory, key, new Date());
+    return;
+  }
+  const protectedMarkers = getRetainedNexusDailyLedgerMarkers(inventory, new Date())
+    .slice(-(MAX_PLAYER_SAVE_HARVESTS - 1));
+  const ordinary = inventory.harvestedNodes.filter((item) =>
+    !item.startsWith("nexus-daily-action:") &&
+    !item.startsWith("nexus-daily-reward:") &&
+    !item.startsWith("nexus-social-hangout:") && item !== key);
+  const capacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - protectedMarkers.length - 1);
+  inventory.harvestedNodes = [
+    ...(capacity > 0 ? ordinary.slice(-capacity) : []),
+    ...protectedMarkers,
+    key
+  ];
 }
 
 /** Mutates the server-loaded draft farm/inventory only after a valid step. */
@@ -1419,6 +1781,22 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     }
     next.inventory.items = candidateItems;
     appendCityDailyKey(next.inventory, key);
+
+    // This is the only online source for World Life discoveries: a validated,
+    // unique gather transaction with server-priced drops and inventory capacity.
+    // The protected marker shares the existing Player Save v8 daily ledger.
+    const discoveryTownDate = cityDayKey(townNow);
+    const discoveryTarget = buildingId + ":" + interactionId;
+    const discoveryPrefix = "nexus-daily-action:" + discoveryTownDate + ":world-life:hidden-object-hunt:";
+    const discoveryCount = next.inventory.harvestedNodes.filter((item) =>
+      item.startsWith(discoveryPrefix)
+    ).length;
+    const discoveryGoal = WORLD_LIFE_MISSION_DEFINITIONS.get("daily-discoveries")?.goal ?? 3;
+    if (discoveryCount < discoveryGoal) {
+      appendNexusDailyLedgerMarker(
+        next.inventory, discoveryPrefix + discoveryTarget, now
+      );
+    }
   } else if (action.action === "city-buy-stock") {
     if (action.buildingId !== CITY_MARKET_STATION || action.interactionId !== "counter" ||
         typeof action.materialId !== "string" ||
@@ -1527,7 +1905,10 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
       ? action.festivalId
       : undefined;
     const festival = festivalId ? CITY_FESTIVALS[festivalId] : undefined;
-    if (!festival || action.buildingId !== festival.buildingId || action.interactionId !== festival.interactionId) {
+    const station = festival?.stations?.find((entry) =>
+      entry.buildingId === action.buildingId && entry.interactionId === action.interactionId
+    );
+    if (!festival || !station) {
       return estateFailure("CITY_FESTIVAL_NOT_FOUND", "This seasonal festival service is not available here.", 400);
     }
     const cityTime = new Date(townNow.getTime() + CITY_UTC_OFFSET_MINUTES * 60_000);
@@ -1535,15 +1916,22 @@ export function applyPlayerEstateAction(document, action, now = new Date()) {
     const day = cityTime.getUTCDate();
     const hour = cityTime.getUTCHours() + cityTime.getUTCMinutes() / 60;
     if (month !== festival.month || day !== festival.day ||
-        hour < festival.startHour || hour >= festival.endHour) {
+        hour < station.startHour || hour >= station.endHour) {
       return estateFailure("CITY_FESTIVAL_CLOSED", "This festival activity is not open right now.");
     }
-    const key = "nexus-city:festival:" + cityDayKey(townNow) + ":" + festivalId;
-    if (next.inventory.harvestedNodes.includes(key)) {
+    const dayKey = cityDayKey(townNow);
+    const key = "nexus-city:festival:" + dayKey + ":" + festivalId + ":" +
+      action.buildingId + ":" + action.interactionId;
+    const legacyKey = "nexus-city:festival:" + dayKey + ":" + festivalId;
+    // Old Player Save v8 documents may contain the original festival-wide
+    // marker. Treat it as a claim for the original station only; the two
+    // additional stations remain separately claimable on that town day.
+    if (next.inventory.harvestedNodes.includes(key) ||
+        (station.legacyClaim && next.inventory.harvestedNodes.includes(legacyKey))) {
       return estateFailure("CITY_FESTIVAL_ALREADY_CLAIMED", "Today’s festival gift has already been claimed.");
     }
     const candidateItems = { ...items };
-    for (const drop of festival.drops) {
+    for (const drop of station.drops) {
       if (!addCityInventoryItem(candidateItems, drop.itemId, drop.amount)) {
         return estateFailure("INVENTORY_FULL", "Make room in your bag before claiming the festival gift.");
       }
@@ -1654,13 +2042,40 @@ function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
   return next;
 }
 
+function getNexusResidentDisplayName(residentId) {
+  return residentId.replace(/^npc_/, "").split(/[_-]+/)
+    .map((part) => part ? part[0].toUpperCase() + part.slice(1) : "")
+    .join(" ");
+}
+
+function createNexusResidentHangoutMemory(partnerId, kind, language, townDate) {
+  const names = {
+    picnic: { en: "a picnic", vi: "buổi picnic", ja: "ピクニック", "zh-CN": "野餐", hi: "पिकनिक", ko: "피크닉" },
+    stargazing: { en: "stargazing", vi: "buổi ngắm sao", ja: "星空観察", "zh-CN": "观星", hi: "तारों को देखना", ko: "별 관측" },
+    photo: { en: "a photo walk", vi: "chuyến dạo chụp ảnh", ja: "写真散歩", "zh-CN": "摄影漫步", hi: "फ़ोटो सैर", ko: "사진 산책" },
+    stroll: { en: "a neighbourhood stroll", vi: "buổi dạo phố", ja: "街歩き", "zh-CN": "街区散步", hi: "पड़ोस की सैर", ko: "동네 산책" },
+    "tea-date": { en: "a tea circle", vi: "buổi trà", ja: "お茶会", "zh-CN": "茶会", hi: "चाय बैठक", ko: "차 모임" },
+    dance: { en: "a group dance", vi: "buổi nhảy nhóm", ja: "グループダンス", "zh-CN": "集体舞会", hi: "समूह नृत्य", ko: "단체 춤" }
+  };
+  const activity = names[kind][language];
+  const partnerName = getNexusResidentDisplayName(partnerId);
+  const summaries = {
+    en: "Shared " + activity + " with " + partnerName + ".",
+    vi: "Đã cùng " + partnerName + " tham gia " + activity + ".",
+    ja: partnerName + "と" + activity + "を楽しみました。",
+    "zh-CN": "和" + partnerName + "一起参加了" + activity + "。",
+    hi: partnerName + " के साथ " + activity + " किया।",
+    ko: partnerName + "와(과) " + activity + "을(를) 함께했어요."
+  };
+  return { townDate, partnerId, partnerName, summary: summaries[language] };
+}
+
 function applyPlayerSocialAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before online resident interactions." };
   }
-  if (!isPlainObject(action) || !["gift", "reply"].includes(action.type) ||
-      !SOCIAL_RESIDENT_IDS.includes(action.residentId)) {
+  if (!isValidPlayerSocialAction(action)) {
     return { ok: false, status: 400, code: "INVALID_SOCIAL_ACTION", message: "Choose a valid resident interaction." };
   }
 
@@ -1692,7 +2107,70 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   let message = "Resident interaction saved.";
   let bondGain = 0;
 
-  if (action.type === "gift") {
+  if (action.type === "group-hangout" || action.type === "hangout") {
+    const copy = SOCIAL_HANGOUT_COPY[action.language];
+    const label = copy.labels[action.kind];
+    const residentIds = action.type === "group-hangout" ? action.residentIds : [action.residentId];
+    const conversations = { ...next.npcChat.conversations };
+    for (const residentId of residentIds) {
+      const conversation = conversations[residentId] ?? {
+        messageCount: 0,
+        rapport: 0,
+        lastIntent: null,
+        recentIntents: [],
+        playerLikes: [],
+        recentMessages: [],
+        sharedMoments: []
+      };
+      const marker = "nexus-social-hangout:" + townDate + ":" + action.kind + ":" + residentId;
+      const repeated = next.inventory.harvestedNodes.includes(marker);
+      const previousBond = Math.min(20, Math.max(
+        friendship[residentId] ?? 0,
+        conversation.rapport ?? 0
+      ));
+      if (repeated) {
+        friendship[residentId] = previousBond;
+        continue;
+      }
+      appendNexusDailyLedgerMarker(next.inventory, marker, now);
+      const rapport = Math.min(20, previousBond + 2);
+      bondGain = Math.max(bondGain, 2);
+      const hangouts = conversation.dailyHangouts?.townDate === townDate
+        ? conversation.dailyHangouts
+        : { townDate, kinds: [] };
+      const kinds = hangouts.kinds.includes(action.kind)
+        ? hangouts.kinds
+        : [...hangouts.kinds, action.kind].slice(-6);
+      const partnerIds = residentIds.filter((partnerId) => partnerId !== residentId);
+      const newResidentMemories = partnerIds.map((partnerId) =>
+        createNexusResidentHangoutMemory(partnerId, action.kind, action.language, townDate)
+      );
+      const residentMemories = [
+        ...(conversation.residentMemories ?? []).filter((memory) =>
+          !newResidentMemories.some((nextMemory) =>
+            nextMemory.townDate === memory.townDate && nextMemory.partnerId === memory.partnerId
+          )),
+        ...newResidentMemories
+      ].slice(-6);
+      conversations[residentId] = {
+        ...conversation,
+        messageCount: Math.min(100000, conversation.messageCount + 1),
+        rapport,
+        dailyHangouts: { townDate, kinds },
+        sharedMoments: [...new Set([...(conversation.sharedMoments ?? []), action.kind])].slice(-12),
+        residentMemories,
+        recentMessages: [
+          ...conversation.recentMessages.slice(-10),
+          { role: "player", text: copy.player(label) },
+          { role: "npc", text: copy.npc(label) }
+        ].slice(-12)
+      };
+      friendship[residentId] = rapport;
+    }
+    next.friendAdventure = { ...state, friendship, dailyInteractions: currentDaily };
+    next.npcChat = { ...next.npcChat, conversations };
+    message = action.type === "group-hangout" ? copy.summary : "Resident hangout memory saved.";
+  } else if (action.type === "gift") {
     const gift = typeof action.giftId === "string"
       ? SOCIAL_GIFTS.find((item) => item.id === action.giftId)
       : undefined;
@@ -1776,7 +2254,23 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
 }
 
 function isValidPlayerSocialAction(action) {
-  if (!isPlainObject(action) || !SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
+  if (!isPlainObject(action)) return false;
+  if (action.type === "group-hangout") {
+    return exactKeys(action, ["type", "residentIds", "kind", "language"]) &&
+      Array.isArray(action.residentIds) &&
+      action.residentIds.length >= 2 && action.residentIds.length <= 5 &&
+      action.residentIds.every((id) => typeof id === "string" && SOCIAL_RESIDENT_IDS.includes(id)) &&
+      new Set(action.residentIds).size === action.residentIds.length &&
+      SOCIAL_HANGOUT_KINDS.has(action.kind) &&
+      SOCIAL_HANGOUT_LANGUAGES.has(action.language);
+  }
+  if (action.type === "hangout") {
+    return exactKeys(action, ["type", "residentId", "kind", "language"]) &&
+      typeof action.residentId === "string" && SOCIAL_RESIDENT_IDS.includes(action.residentId) &&
+      SOCIAL_HANGOUT_KINDS.has(action.kind) &&
+      SOCIAL_HANGOUT_LANGUAGES.has(action.language);
+  }
+  if (!SOCIAL_RESIDENT_IDS.includes(action.residentId)) return false;
   if (action.type === "gift") {
     return exactKeys(action, ["type", "residentId", "giftId"]) &&
       SOCIAL_GIFTS.some((gift) => gift.id === action.giftId);
@@ -1786,6 +2280,406 @@ function isValidPlayerSocialAction(action) {
       FRIEND_ADVENTURE_REPLY_IDS.has(action.replyId);
   }
   return false;
+}
+
+function isValidFriendQuestTarget(quest, friendId, targetId) {
+  if (quest.target === "walk") return targetId === undefined || targetId === null;
+  if (typeof targetId !== "string" || targetId.length < 3 || targetId.length > 160) return false;
+  if (quest.target === "friend" || quest.target === "hangout") {
+    return SOCIAL_RESIDENT_IDS.includes(targetId) && targetId !== friendId;
+  }
+  const match = targetId.match(/^astrix-multiverse-lobby:([a-z0-9][a-z0-9:_-]{1,139})$/i);
+  if (!match) return false;
+  const objectId = match[1];
+  if (quest.target === "tree") return /tree/i.test(objectId);
+  if (quest.target === "flower") return /(flower|clover|blossom|petal)/i.test(objectId);
+  if (quest.target === "house") {
+    return /^(city-building-|estate-house-|meadow-townhouse-row-|market-shopfront-row-|market-workshop-row-|riverside-inn-row-|forest-cabin-row-|atrium-arcade-)/i.test(objectId);
+  }
+  return false;
+}
+
+/**
+ * Friend quests are a separate versioned transaction. Generic Player Save
+ * PUTs cannot change the quest, completed IDs, seeds or bond.
+ */
+export function applyPlayerFriendQuestAction(document, operation, friendId, actionId, action, targetId, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before using Friend Adventure quests." };
+  }
+  const definition = FRIEND_QUEST_DEFINITIONS[friendId];
+  if (!definition) {
+    return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_GIVER", message: "This resident does not offer a Friend Adventure request." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const adventure = next.friendAdventure;
+  if (!adventure || !Number.isSafeInteger(adventure.seeds) ||
+      !Array.isArray(adventure.completedQuestIds) || !Number.isSafeInteger(adventure.giftsGiven) || adventure.giftsGiven < 0 ||
+      !isPlainObject(adventure.repliesUsed) || !isPlainObject(adventure.friendship) ||
+      !isPlainObject(adventure.dailyInteractions)) {
+    return { ok: false, status: 409, code: "FRIEND_ADVENTURE_UPGRADE_REQUIRED", message: "Update your Friend Adventure save before starting this request." };
+  }
+  let message = "";
+  let rewardSeeds = 0;
+  let bondGain = 0;
+  let alreadyApplied = false;
+
+  if (operation === "start") {
+    if (actionId !== undefined || action !== undefined || targetId !== undefined) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_REQUEST", message: "Starting a request does not accept progress fields." };
+    }
+    if (adventure.completedQuestIds.includes(definition.questId)) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_COMPLETED", message: "You have already completed this resident's request." };
+    }
+    if (adventure.activeQuest?.questId === definition.questId && adventure.activeQuest?.friendId === friendId) {
+      alreadyApplied = true;
+      message = "This resident request is already active.";
+      return {
+        ok: true, alreadyApplied: true, document: next, message,
+        progress: adventure.activeQuest.progress, goal: definition.goal,
+        rewardSeeds: 0, bondGain: 0
+      };
+    }
+    if (adventure.activeQuest !== null) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_ALREADY_ACTIVE", message: "Finish or abandon your current request before starting another." };
+    }
+    adventure.activeQuest = {
+      questId: definition.questId,
+      friendId,
+      progress: 0,
+      visitedTargetIds: []
+    };
+    message = "Friend Adventure request started.";
+  } else if (operation === "progress") {
+    const active = adventure.activeQuest;
+    if (!active || active.friendId !== friendId || active.questId !== definition.questId) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_NOT_ACTIVE", message: "This resident does not own your active request." };
+    }
+    if (action !== definition.target || typeof actionId !== "string" ||
+        !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,127}$/.test(actionId) ||
+        !isValidFriendQuestTarget(definition, friendId, targetId)) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_PROGRESS", message: "This action does not match the active resident request." };
+    }
+    const identity = definition.target === "walk" ? "walk-action:" + actionId : targetId;
+    if (active.visitedTargetIds.includes(identity)) {
+      alreadyApplied = true;
+      message = "This request action was already recorded.";
+    } else if (active.progress >= definition.goal) {
+      alreadyApplied = true;
+      message = "This request is already ready to turn in.";
+    } else {
+      adventure.activeQuest = {
+        ...active,
+        progress: Math.min(definition.goal, active.progress + 1),
+        visitedTargetIds: definition.target === "walk"
+          ? active.visitedTargetIds
+          : [...active.visitedTargetIds, identity]
+      };
+      if (definition.target === "walk") {
+        // Walk action IDs are recorded in the server-owned active quest ledger.
+        adventure.activeQuest = {
+          ...adventure.activeQuest,
+          visitedTargetIds: [...active.visitedTargetIds, identity]
+        };
+      }
+      message = adventure.activeQuest.progress >= definition.goal
+        ? "Request complete. Return to the resident to collect your reward."
+        : "Friend Adventure request progress recorded.";
+    }
+  } else if (operation === "turn-in") {
+    if (actionId !== undefined || action !== undefined || targetId !== undefined) {
+      return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_REQUEST", message: "Turning in a request does not accept progress fields." };
+    }
+    const active = adventure.activeQuest;
+    if (!active && adventure.completedQuestIds.includes(definition.questId)) {
+      return {
+        ok: true, alreadyApplied: true, document: next,
+        message: "This resident request has already been turned in.",
+        progress: definition.goal, goal: definition.goal, rewardSeeds: 0, bondGain: 0
+      };
+    }
+    if (!active || active.friendId !== friendId || active.questId !== definition.questId) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_NOT_ACTIVE", message: "This resident does not own your active request." };
+    }
+    if (active.progress < definition.goal) {
+      return { ok: false, status: 409, code: "FRIEND_QUEST_INCOMPLETE", message: "Finish the resident's request before turning it in." };
+    }
+    const previousSeeds = adventure.seeds;
+    rewardSeeds = Math.max(0, Math.min(definition.reward, MAX_FRIEND_SEEDS - previousSeeds));
+    adventure.seeds = previousSeeds + rewardSeeds;
+    adventure.activeQuest = null;
+    adventure.completedQuestIds = [...new Set([...adventure.completedQuestIds, definition.questId])];
+    adventure.friendship = {
+      ...adventure.friendship,
+      [friendId]: Math.min(MAX_FRIEND_BOND, (adventure.friendship[friendId] ?? 0) + 2)
+    };
+    bondGain = 2;
+    message = "Friend Adventure request turned in.";
+  } else {
+    return { ok: false, status: 400, code: "INVALID_FRIEND_QUEST_OPERATION", message: "Choose start, progress or turn-in." };
+  }
+
+  if (alreadyApplied) {
+    return {
+      ok: true,
+      alreadyApplied: true,
+      document: next,
+      message,
+      progress: adventure.activeQuest?.progress ?? 0,
+      goal: definition.goal,
+      rewardSeeds: 0,
+      bondGain: 0
+    };
+  }
+  next.friendAdventure = adventure;
+  next.updatedAt = now.toISOString();
+  const normalized = validatePlayerSaveDocument(next);
+  if (!normalized.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: normalized.message };
+  return {
+    ok: true,
+    alreadyApplied: false,
+    document: JSON.parse(normalized.serialized),
+    message,
+    progress: adventure.activeQuest?.progress ?? definition.goal,
+    goal: definition.goal,
+    rewardSeeds,
+    bondGain
+  };
+}
+
+async function handlePlayerFriendQuestAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const allowedKeys = ["expectedVersion", "operation", "friendId", "actionId", "action", "targetId"];
+  if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+      !["expectedVersion", "operation", "friendId"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      typeof body.operation !== "string" || typeof body.friendId !== "string" ||
+      (body.actionId !== undefined && typeof body.actionId !== "string") ||
+      (body.action !== undefined && typeof body.action !== "string") ||
+      (body.targetId !== undefined && typeof body.targetId !== "string")) {
+    return json({ error: "A valid versioned Friend Adventure action is required.", code: "INVALID_FRIEND_QUEST_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({ error: "Create or upload your Player Save before using online Friend Adventure quests.", code: "PLAYER_SAVE_NOT_FOUND", currentVersion: 0 }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before continuing this request.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = applyPlayerFriendQuestAction(
+    rows[0].document, body.operation, body.friendId, body.actionId, body.action, body.targetId,
+    dependencies.now?.() ?? new Date()
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  if (applied.alreadyApplied) {
+    return json({
+      ok: true, alreadyApplied: true, save: applied.document, version: currentVersion,
+      message: applied.message, progress: applied.progress, goal: applied.goal,
+      rewardSeeds: 0, bondGain: 0
+    });
+  }
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({ error: "Another device changed your Friend Adventure. Sync and retry.", code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0 }, 409);
+  }
+  return json({
+    ok: true, alreadyApplied: false, save: applied.document,
+    version: Number(updated[0].version), updatedAt: updated[0].updated_at,
+    message: applied.message, progress: applied.progress, goal: applied.goal,
+    rewardSeeds: applied.rewardSeeds, bondGain: applied.bondGain
+  });
+}
+
+async function handlePlayerDailyActivityAction(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  const allowedKeys = ["expectedVersion", "progressKind", "activityId", "actionId", "townDate", "targetId"];
+  if (!isPlainObject(body) || Object.keys(body).some((key) => !allowedKeys.includes(key)) ||
+      !["expectedVersion", "progressKind", "activityId", "actionId", "townDate"].every((key) => Object.prototype.hasOwnProperty.call(body, key)) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      typeof body.progressKind !== "string" ||
+      typeof body.activityId !== "string" ||
+      typeof body.actionId !== "string" ||
+      typeof body.townDate !== "string" || !isCanonicalFarmDay(body.townDate) ||
+      (body.targetId !== undefined && typeof body.targetId !== "string")) {
+    return json({ error: "A valid versioned daily activity action is required.", code: "INVALID_DAILY_ACTIVITY_REQUEST" }, 400);
+  }
+
+  // Reject unsupported actions before opening the database. This keeps
+  // malformed or forged activity IDs from becoming a database-dependent
+  // response and guarantees the endpoint's validation contract.
+  const definition = getNexusDailyActionDefinition(body.progressKind, body.activityId);
+  if (!definition || !isStableWorldSystemId(body.actionId) || body.actionId.length > 80 ||
+      (definition.distinctTargets
+        ? !isValidNexusDailyActionTarget(body.activityId, body.targetId)
+        : body.targetId !== undefined && body.targetId !== null)) {
+    return json({ error: "This activity action is not supported.", code: "INVALID_DAILY_ACTIVITY_ACTION" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before recording online daily activities.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before recording this action.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = addNexusDailyActivityAction(
+    rows[0].document,
+    body.progressKind,
+    body.activityId,
+    body.actionId,
+    body.targetId,
+    body.townDate,
+    dependencies.now?.() ?? new Date()
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  if (applied.alreadyRecorded) {
+    return json({
+      ok: true,
+      alreadyRecorded: true,
+      save: rows[0].document,
+      version: currentVersion,
+      townDate: applied.townDate,
+      progress: applied.progress,
+      goal: applied.goal,
+      message: "Daily activity action was already recorded."
+    });
+  }
+
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before recording this action.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    alreadyRecorded: false,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    townDate: applied.townDate,
+    progress: applied.progress,
+    goal: applied.goal,
+    message: "Daily activity action recorded."
+  });
+}
+
+async function handlePlayerDailyRewardClaim(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  if (!exactKeys(body, ["expectedVersion", "progressKind", "missionId"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      !["daily-board", "world-life"].includes(body.progressKind) ||
+      typeof body.missionId !== "string" || body.missionId.length < 1 || body.missionId.length > 128) {
+    return json({ error: "A valid versioned daily reward claim is required.", code: "INVALID_DAILY_REWARD_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before claiming online daily rewards.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before claiming this reward.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = addNexusDailyRewardClaim(
+    rows[0].document, body.progressKind, body.missionId, dependencies.now?.() ?? new Date()
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before claiming this reward.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    townDate: applied.townDate,
+    reward: applied.reward,
+    message: applied.message
+  });
 }
 
 async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}) {
@@ -2042,10 +2936,40 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward" && url.pathname !== "/api/player-save/daily-activity" && url.pathname !== "/api/player-save/friend-quest") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/friend-quest") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerFriendQuestAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not update Friend Adventure. Your previous Player Save was preserved.", code: "FRIEND_QUEST_API_UNAVAILABLE" }, 503);
+    }
+  }
+  if (url.pathname === "/api/player-save/daily-activity") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerDailyActivityAction(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not record this daily activity. Your previous Player Save was preserved.", code: "DAILY_ACTIVITY_API_UNAVAILABLE" }, 503);
+    }
+  }
+  if (url.pathname === "/api/player-save/daily-reward") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerDailyRewardClaim(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not claim this daily activity reward. Your previous Player Save was preserved.", code: "DAILY_REWARD_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/social") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);

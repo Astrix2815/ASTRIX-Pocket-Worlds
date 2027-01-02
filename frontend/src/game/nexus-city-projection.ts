@@ -1,20 +1,29 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { getNexusCityDistrict } from './nexus-city-block-plan';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
 export const NEXUS_2_5D_STYLE = Object.freeze({
   id: 'astrix-soft-isometric-2.5d',
-  navigationTilePx: 32,
-  tileWidth: 64,
-  tileHeight: 32,
-  pixelStep: 2,
-  elevationStepPx: 12,
-  maximumElevationLevels: 2,
-  foundationDepthPx: 12,
-  lighting: Object.freeze({ direction: 'upper-left', shadowOffsetX: 6, shadowOffsetY: 8 }),
-  desktopZoom: 1.2,
-  mobileZoom: 0.7
+  navigationTilePx: NEXUS_CITY_VISUAL_SCALE.navigationTilePx,
+  tileWidth: NEXUS_CITY_VISUAL_SCALE.isoTileWidthPx,
+  tileHeight: NEXUS_CITY_VISUAL_SCALE.isoTileHeightPx,
+  pixelStep: NEXUS_CITY_VISUAL_SCALE.pixelSnapPx,
+  elevationStepPx: NEXUS_CITY_VISUAL_SCALE.elevationStepPx,
+  maximumElevationLevels: NEXUS_CITY_VISUAL_SCALE.maximumElevationLevels,
+  foundationDepthPx: NEXUS_CITY_VISUAL_SCALE.foundationDepthPx,
+  lighting: Object.freeze({ direction: NEXUS_CITY_VISUAL_SCALE.lightDirection, shadowOffsetX: NEXUS_CITY_VISUAL_SCALE.shadowOffsetX, shadowOffsetY: NEXUS_CITY_VISUAL_SCALE.shadowOffsetY }),
+  desktopZoom: NEXUS_CITY_VISUAL_SCALE.desktopCameraZoom,
+  mobileZoom: NEXUS_CITY_VISUAL_SCALE.mobileCameraZoom
 } as const);
+
+export type WorldProjectionMode = 'isometric' | 'orthographic';
+
+/** Gameplay and world editing share one 2.5D display projection; saved cells remain orthographic logical coordinates. */
+export function getWorldProjectionMode(_surface: 'play' | 'editor'): WorldProjectionMode {
+  return 'isometric';
+}
 
 export interface NexusIsoPoint { x: number; y: number; }
 export interface NexusIsoRect { x: number; y: number; width: number; height: number; }
@@ -40,16 +49,16 @@ export type NexusIsoDistrictGroundAccent =
 
 /** Display regions follow the existing 120×120 district plan; they never edit tiles. */
 export function getNexusIsoDistrictArtZone(cellX:number,cellY:number):NexusIsoDistrictArtZone|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
-  if(cellX>=80&&cellY>=80)return 'whispering-woods';
-  if(cellX<40&&cellY>=80)return 'riverside-district';
-  if(cellX>=80)return 'observatory-hill';
-  if(cellX>=40&&cellX<80&&cellY<40)return 'market-street';
-  if(cellX>=40&&cellX<80)return 'central-atrium';
-  return 'meadow-homes';
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY))return undefined;
+  const district=getNexusCityDistrict(cellX,cellY);
+  const zones:Record<NonNullable<typeof district>,NexusIsoDistrictArtZone>={
+    residential:'meadow-homes',commercial:'market-street',creative:'observatory-hill',
+    nature:'whispering-woods',community:'riverside-district',heartroot:'central-atrium'
+  };
+  return district?zones[district]:undefined;
 }
 
-/** Stable, low-density ground motifs. Reeds are eligible only beside existing water. */
+/** Stable district motifs use deliberate cluster rates; reeds stay beside existing water. */
 export function getNexusIsoDistrictGroundAccent(
   cellX:number,
   cellY:number,
@@ -59,14 +68,12 @@ export function getNexusIsoDistrictGroundAccent(
   if(!zone)return undefined;
   const seed=hashCell(cellX,cellY);
   switch(zone){
-    // Roughly double the old one-in-64 frequency so each identity motif is
-    // visible in a normal camera view without carpeting the entire district.
-    case 'meadow-homes': return (seed&31)===9?'meadow-clover':undefined;
-    case 'market-street': return (seed&31)===27?'market-leaf':undefined;
-    case 'central-atrium': return (seed&31)===19?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&31)===9?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&7)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&15)===1?'woods-moss':undefined;
+    case 'meadow-homes': return (seed&7)===5?'meadow-clover':undefined;
+    case 'market-street': return (seed&7)===3?'market-leaf':undefined;
+    case 'central-atrium': return (seed&7)===3?'atrium-crystal':undefined;
+    case 'observatory-hill': return (seed&7)===5?'observatory-star':undefined;
+    case 'riverside-district': return hasWaterEdge&&(seed&1)===1?'riverside-reeds':undefined;
+    case 'whispering-woods': return (seed&3)===1?'woods-moss':undefined;
   }
 }
 
@@ -97,7 +104,11 @@ export function nexusGridToIso(
   };
 }
 
-/** Observatory Hill is the only raised district; the five town districts stay on a calm shared meadow plane. */
+/**
+ * Six distinct soft-isometric terraces give every district readable height.
+ * They affect rendering only: navigation, walkability and saved cell positions
+ * remain on the original 32px grid. Water always stays at level zero.
+ */
 export function getNexusCityElevationLevel(
   cellX: number,
   cellY: number,
@@ -105,12 +116,64 @@ export function getNexusCityElevationLevel(
 ): number {
   if (!Number.isFinite(cellX) || !Number.isFinite(cellY) || tile === 'water') return 0;
 
-  // Keep the observatory as a compact raised landmark, not a broad plateau:
-  // two small terraces frame the orrery while preserving the surrounding meadow.
-  // A 12px step keeps the exposed faces readable without forming tall green walls.
-  const distance = Math.hypot((cellX - 100) / 12, (cellY - 20) / 12);
-  if (distance <= 0.22) return 2;
-  if (distance <= 0.55) return 1;
+  const terraces = [
+    { centerX: 100, centerY: 20, radiusX: 12, radiusY: 12, crown: 0.24, edge: 0.78 }, // Observatory
+    { centerX: 68, centerY: 68, radiusX: 12, radiusY: 10, crown: 0.22, edge: 0.88 }, // Central Atrium
+    { centerX: 60, centerY: 20, radiusX: 13, radiusY: 9, crown: 0.20, edge: 0.82 }, // Market
+    { centerX: 20, centerY: 22, radiusX: 13, radiusY: 11, crown: 0.22, edge: 0.82 }, // Meadow
+    { centerX: 100, centerY: 100, radiusX: 13, radiusY: 13, crown: 0.24, edge: 0.90 }, // Woods
+    // Riverside rises gently behind the floodplain; the river and pond stay low.
+    { centerX: 28, centerY: 88, radiusX: 10, radiusY: 12, crown: 0.18, edge: 0.78 } // Riverside bluff
+  ] as const;
+
+  for (const terrace of terraces) {
+    const distance = Math.hypot(
+      (cellX - terrace.centerX) / terrace.radiusX,
+      (cellY - terrace.centerY) / terrace.radiusY
+    );
+    if (distance <= terrace.crown) return 2;
+    if (distance <= terrace.edge) return 1;
+  }
+
+  // The Riverside pond has a shallow raised natural bank; its water cells
+  // remain level zero so the shoreline and creek read as lower terrain.
+  const riverbank = Math.hypot((cellX - 8.5) / 6.2, (cellY - 102) / 9.0);
+  if (riverbank <= 1.15) return 1;
+  return 0;
+}
+
+/** Continuous city terrain for ramps between district terraces. */
+export function getNexusCitySurfaceElevation(x: number, y: number, tile?: TileType): number {
+  if (!Number.isFinite(x) || !Number.isFinite(y) || tile === 'water') return 0;
+  const terraces = [
+    [100, 20, 12, 12, 0.24, 1.04], [68, 68, 12, 10, 0.22, 1.14],
+    [60, 20, 13, 9, 0.20, 1.08], [20, 22, 13, 11, 0.22, 1.08],
+    [100, 100, 13, 13, 0.24, 1.16], [28, 88, 10, 12, 0.18, 1.04]
+  ] as const;
+  let height = 0;
+  for (const [cx, cy, rx, ry, crown, edge] of terraces) {
+    const distance = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    const t = Math.max(0, Math.min(1, (distance - crown) / (edge - crown)));
+    height = Math.max(height, 2 * (1 - t * t * (3 - 2 * t)));
+  }
+  const bank = Math.hypot((x - 8.5) / 6.2, (y - 102) / 9);
+  const bankT = Math.max(0, Math.min(1, (bank - 0.7) / 0.7));
+  return Math.max(height, 1 - bankT * bankT * (3 - 2 * bankT));
+}
+
+/** Generic authored worlds gain subtle raised stone platforms without adding saved elevation fields. */
+export function getWorldTerrainElevationLevel(
+  cellX:number,
+  cellY:number,
+  tile:TileType|undefined,
+  cityStyle=false
+):number {
+  if(cityStyle)return getNexusCitySurfaceElevation(cellX,cellY,tile);
+  if(tile==='water')return 0;
+  // Generic universes share the same elevation language without inheriting the
+  // six Nexus City terrace masks: stone is a raised platform, sand a low bank.
+  if(tile==='stone')return 1;
+  if(tile==='sand')return 0.5;
   return 0;
 }
 
@@ -120,17 +183,44 @@ export function nexusWorldToIso(
   tiles?: readonly (readonly TileType[])[],
   mapHeight = 120
 ): NexusIsoPoint {
-  const cellX = Math.max(0, Math.min(119, Math.floor(worldX / 32)));
-  const cellY = Math.max(0, Math.min(119, Math.floor(worldY / 32)));
+  const mapHeightCells = Math.max(1, tiles?.length ?? mapHeight);
+  const mapWidthCells = Math.max(1, tiles?.[0]?.length ?? mapHeight);
+  const cellX = Math.max(0, Math.min(mapWidthCells - 1, Math.floor(worldX / 32)));
+  const cellY = Math.max(0, Math.min(mapHeightCells - 1, Math.floor(worldY / 32)));
   return nexusGridToIso(
     worldX / 32,
     worldY / 32,
-    getNexusCityElevationLevel(cellX, cellY, tiles?.[cellY]?.[cellX]),
-    mapHeight
+    getNexusCitySurfaceElevation(worldX / 32, worldY / 32, tiles?.[cellY]?.[cellX]),
+    mapHeightCells
   );
 }
 
+/** Inverse of nexusGridToIso for editor hit-testing; elevation is supplied by the caller. */
+export function nexusIsoToGrid(
+  screenX: number,
+  screenY: number,
+  mapHeight = 120,
+  elevationLevel = 0
+): NexusIsoPoint {
+  const projectedX = (screenX - mapHeight * HALF_W) / HALF_W;
+  const projectedY = (screenY + elevationLevel * NEXUS_2_5D_STYLE.elevationStepPx) / HALF_H;
+  return {
+    x: (projectedX + projectedY) / 2,
+    y: (projectedY - projectedX) / 2
+  };
+}
+
 /** Painter order follows the ground-plane diagonal, not sprite top Y. */
+/** Limit cell-to-cell height changes so actors cannot walk through a cliff face. */
+export function canTraverseNexusIsoSlope(
+  fromElevation:number,
+  toElevation:number,
+  maximumStep=0.55
+):boolean{
+  if(![fromElevation,toElevation,maximumStep].every(Number.isFinite)||maximumStep<0)return false;
+  return Math.abs(toElevation-fromElevation)<=maximumStep;
+}
+
 export function nexusIsoDepth(worldX: number, worldY: number): number {
   return snap(((worldX + worldY) / 32) * HALF_H);
 }
@@ -302,12 +392,18 @@ export function getNexusIsoGrassGroundDetail(
   cellX:number,
   cellY:number
 ):NexusIsoGrassGroundDetail|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
-  const seed=hashCell(cellX,cellY);
-  if((seed&63)===0x25)return 'wildflower-bed'; // 1/64 cells: connected flower groups
-  if((seed&31)===0x13)return 'fern-patch';     // 1/32 cells: broad fern fans
-  if((seed&31)===0x07)return 'moss-patch';     // 1/32 cells: low moss islands
-  if((seed&7)===0x03)return 'meadow-tuft';     // 1/8 cells: short, sparse meadow blades
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0)return undefined;
+  // 8×8 macro-cells create connected beds instead of independent scattered pixels.
+  const blockX=Math.floor(cellX/8),blockY=Math.floor(cellY/8);
+  const patchSeed=hashCell(blockX,blockY);
+  const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
+  const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
+  const roll=patchSeed%100;
+  if(roll<12&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=12&&roll<27&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=27&&roll<45&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  const tuftSeed=hashCell(cellX+509,cellY+701);
+  if((tuftSeed&15)===0)return 'meadow-tuft';
   return undefined;
 }
 
@@ -395,7 +491,7 @@ export type NexusIsoWaterDetail = 'lily-pad' | 'small-fish';
 
 /** Stable low-density life motifs for existing water cells only. */
 export function getNexusIsoWaterDetail(cellX:number,cellY:number):NexusIsoWaterDetail|undefined{
-  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0||cellX>=120||cellY>=120)return undefined;
+  if(!Number.isInteger(cellX)||!Number.isInteger(cellY)||cellX<0||cellY<0)return undefined;
   const seed=hashCell(cellX,cellY);
   if((seed&63)===0x2b)return 'small-fish';
   if((seed&31)===0x13)return 'lily-pad';
@@ -576,34 +672,42 @@ export function drawNexusIsoTileTop(
   cellX: number,
   cellY: number,
   neighbours?: NexusIsoTileNeighbours,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=true
 ): void {
   const seed = hashCell(cellX, cellY);
-  const points = [
-    { x: centerX, y: centerY - HALF_H },
-    { x: centerX + HALF_W, y: centerY },
-    { x: centerX, y: centerY + HALF_H },
-    { x: centerX - HALF_W, y: centerY }
+  const surfaceElevation = (x:number,y:number):number => cityStyle
+    ? getNexusCitySurfaceElevation(x,y,tile)
+    : getWorldTerrainElevationLevel(x,y,tile,false);
+  const elevation = surfaceElevation(cellX + 0.5, cellY + 0.5);
+  const corner = (dx: number, dy: number, px: number, py: number): NexusIsoPoint => ({
+    x: centerX + px,
+    y: centerY + py + snap((elevation - surfaceElevation(cellX + dx, cellY + dy)) * NEXUS_2_5D_STYLE.elevationStepPx)
+  });
+  const points = cityStyle ? [
+    corner(0, 0, 0, -HALF_H), corner(1, 0, HALF_W, 0),
+    corner(1, 1, 0, HALF_H), corner(0, 1, -HALF_W, 0)
+  ] : [
+    { x: centerX, y: centerY - HALF_H }, { x: centerX + HALF_W, y: centerY },
+    { x: centerX, y: centerY + HALF_H }, { x: centerX - HALF_W, y: centerY }
   ];
-  const trimmedCourt = tile === 'sand' && isNexusCityRiversideCourtTrimCell(cellX, cellY);
-  const trimmedPlaza = tile === 'stone' && isNexusCityCivicPlazaTrimCell(cellX, cellY);
-  const visualTile: TileType = trimmedCourt || trimmedPlaza ? 'grass' : tile;
-  const openSandSurface = tile === 'sand' && isNexusCityOpenSandSurface(cellX, cellY);
-  const narrowSandPath = tile === 'sand' && !openSandSurface && !trimmedCourt;
-  const groundTile: TileType = narrowSandPath ? 'grass' : visualTile;
+  // The city street plan is the shared source of truth for rendering and
+  // navigation. Draw its full surfaces, including branch streets and courts.
+  const visualTile: TileType = tile;
+  const groundTile: TileType = visualTile;
   const patchSeed = getNexusIsoTerrainPatchSeed(groundTile, cellX, cellY);
   const base = terrainColor(groundTile, patchSeed, season);
   pixelPolygon(graphics, points, base);
   // Sand and stone court margins fade into planted meadow while logical map
   // cells remain untouched and walkable. Narrow road cells are a meadow underlay;
   // the shared Catmull–Rom route overlay paints their sole visible road ribbon.
-  if (neighbours && !narrowSandPath && !trimmedCourt && !trimmedPlaza) {
+  if (neighbours) {
     drawIsoTerrainTransitions(graphics, points, visualTile, neighbours, season);
   }
 
   // Keep the meadow continuous at play zoom; tile-edge lighting is reserved for
   // harder materials so a visible 64×32 checker pattern does not form on grass.
-  if (visualTile !== 'grass' && !narrowSandPath) {
+  if (visualTile !== 'grass') {
     pixel(graphics, visualTile === 'water' ? 0x79bdc5 : 0xe2c58d,
       centerX - 20, centerY - 11, 24, 2, visualTile === 'water' ? 0.30 : 0.20);
     pixel(graphics, visualTile === 'water' ? 0x286a83 : 0x746d60,
@@ -623,10 +727,8 @@ export function drawNexusIsoTileTop(
       pixel(graphics, 0xa8b39f, paver.x, paver.y+2, paver.w, 2, 0.44);
     }
     if ((seed & 15) === 3) pixel(graphics, 0xd4d4bd, centerX-18, centerY+5, 4, 2, 0.28);
-  } else if (visualTile === 'sand' && !narrowSandPath) {
-    // Only broad Riverside court/shore sand is painted per tile. Narrow route
-    // cells are intentionally omitted here so the spline overlay has one
-    // continuous, non-duplicated surface instead of chunky tile joins.
+  } else if (visualTile === 'sand') {
+    // Sand texture follows the navigable street surface.
     const grains = [
       [centerX-18+(seed&7)*2,centerY-2],
       [centerX-5+((seed>>>4)&7)*2,centerY+5],
@@ -644,7 +746,7 @@ export function drawNexusIsoTileTop(
     const seasonalPlantPalette:readonly [number,number,number]=season==='autumn'
       ? [0x75583b,0xa77e3e,0xd7aa5c]
       : season==='winter'
-        ? [0x657d63,0x9aa889,0xd0d9c4]
+        ? [0x657d63,0x9aa889,0xb7c5a8]
         : season==='spring'
           ? [0x46734a,0x77a95f,0xc1d78a]
           : [0x436f43,0x6d9b52,0xa5c978];
@@ -654,15 +756,17 @@ export function drawNexusIsoTileTop(
 
     if(detail==='meadow-tuft'){
       // A wider, irregular five-blade clump reads as grass at gameplay zoom.
-      const x=centerX-13+offsetX,y=centerY-6+offsetY;
-      pixel(graphics,dark,x+2,y+8,18,2,0.52);
-      pixel(graphics,mid,x,y+4,4,6,0.86);
-      pixel(graphics,mid,x+4,y+1,4,9,0.90);
-      pixel(graphics,light,x+8,y-2,4,12,0.92);
-      pixel(graphics,mid,x+12,y+1,4,9,0.90);
-      pixel(graphics,light,x+16,y+4,4,6,0.82);
-      pixel(graphics,leafLight,x+6,y,2,4,0.90);
-      pixel(graphics,leafLight,x+14,y+2,2,4,0.86);
+      const x=centerX-20+offsetX,y=centerY-7+offsetY;
+      // A broad low clump with uneven leaf heights and connected ground cover.
+      pixel(graphics,dark,x+2,y+11,26,4,0.50);
+      pixel(graphics,mid,x,y+7,6,7,0.88);
+      pixel(graphics,leaf,x+4,y+3,6,11,0.92);
+      pixel(graphics,light,x+9,y+1,5,13,0.92);
+      pixel(graphics,mid,x+14,y+4,6,10,0.90);
+      pixel(graphics,leafLight,x+19,y+7,5,7,0.84);
+      pixel(graphics,leaf,x+23,y+9,5,5,0.86);
+      pixel(graphics,leafLight,x+8,y+5,2,4,0.86);
+      pixel(graphics,leafLight,x+17,y+7,2,4,0.82);
     }else if(detail==='fern-patch'){
       // Two layered fern fans share a dark root and broad, stepped leaflets.
       const x=centerX-16+offsetX,y=centerY-7+offsetY;
@@ -713,7 +817,7 @@ export function drawNexusIsoTileTop(
     const hasHardEdge=Boolean(neighbours&&[
       neighbours.north,neighbours.east,neighbours.south,neighbours.west
     ].some(value=>value==='sand'||value==='stone'));
-    const districtAccent=!hasHardEdge
+    const districtAccent=cityStyle&&!hasHardEdge
       ? getNexusIsoDistrictGroundAccent(cellX,cellY,hasWaterEdge)
       : undefined;
     if(districtAccent){
@@ -848,12 +952,32 @@ export function drawNexusIsoTileCliffs(
   eastTile: TileType | undefined,
   southTile: TileType | undefined,
   mapHeight = 120,
-  season:NexusIsoSeason='summer'
+  season:NexusIsoSeason='summer',
+  cityStyle=false
 ): void {
-  const level = getNexusCityElevationLevel(cellX, cellY, tile);
+  if (cityStyle) {
+    // Land is a continuous slope. Only the exposed banks meet the water plane.
+    if (tile === 'water') return;
+    const a = nexusGridToIso(cellX + 1, cellY, getNexusCitySurfaceElevation(cellX + 1, cellY), mapHeight);
+    const b = nexusGridToIso(cellX + 1, cellY + 1, getNexusCitySurfaceElevation(cellX + 1, cellY + 1), mapHeight);
+    const c = nexusGridToIso(cellX, cellY + 1, getNexusCitySurfaceElevation(cellX, cellY + 1), mapHeight);
+    const bankColor = shade(terrainColor(tile, 1, season), -22);
+    if (eastTile === 'water') {
+      const lowA = nexusGridToIso(cellX + 1, cellY, 0, mapHeight);
+      const lowB = nexusGridToIso(cellX + 1, cellY + 1, 0, mapHeight);
+      pixelPolygon(graphics, [a, b, lowB, lowA], bankColor);
+    }
+    if (southTile === 'water') {
+      const lowB = nexusGridToIso(cellX + 1, cellY + 1, 0, mapHeight);
+      const lowC = nexusGridToIso(cellX, cellY + 1, 0, mapHeight);
+      pixelPolygon(graphics, [b, c, lowC, lowB], shade(bankColor, -5));
+    }
+    return;
+  }
+  const level = getWorldTerrainElevationLevel(cellX,cellY,tile,cityStyle);
   if (level <= 0.015) return;
-  const eastLevel = eastTile === undefined ? 0 : getNexusCityElevationLevel(cellX + 1, cellY, eastTile);
-  const southLevel = southTile === undefined ? 0 : getNexusCityElevationLevel(cellX, cellY + 1, southTile);
+  const eastLevel = eastTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX+1,cellY,eastTile,cityStyle);
+  const southLevel = southTile === undefined ? 0 : getWorldTerrainElevationLevel(cellX,cellY+1,southTile,cityStyle);
   const top = [
     nexusGridToIso(cellX + 0.5, cellY, level, mapHeight),
     nexusGridToIso(cellX + 1, cellY + 0.5, level, mapHeight),

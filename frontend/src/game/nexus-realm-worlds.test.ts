@@ -38,7 +38,7 @@ describe('Nexus internal realm worlds', () => {
     }
   });
 
-  it('assigns approved Nexus City raster buildings and valid, non-overlapping footprints to every realm building', () => {
+  it('assigns approved Nexus City code-drawn buildings and valid, non-overlapping footprints to every realm building', () => {
     for (const realmId of REALM_IDS) {
       const world = createNexusRealmWorld(realmId);
       const buildings = world.decorations.filter((item) => item.type === 'house');
@@ -49,7 +49,7 @@ describe('Nexus internal realm worlds', () => {
       for (const id of assignedIds) {
         const building = buildings.find((item) => item.id === id)!;
         const footprint = getNexusBuildingFootprint(id);
-        expect(getNexusCityBuildingArtMode(id)).toBe('raster');
+        expect(getNexusCityBuildingArtMode(id)).toBe('code');
         expect(footprint).toBeDefined();
         const [width, height] = footprint!;
         expect(building.x).toBeGreaterThanOrEqual(1);

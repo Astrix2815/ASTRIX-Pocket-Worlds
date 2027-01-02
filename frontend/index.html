@@ -167,6 +167,7 @@
                 <button id="play-minimap-toggle" class="play-minimap-toggle" type="button" aria-expanded="false" aria-controls="play-minimap-panel">🗺 Map</button>
                 <div id="play-minimap-panel" class="play-minimap-panel" hidden>
                   <canvas id="play-minimap-canvas" width="192" height="144" aria-label="Mini map of the current world"></canvas>
+                    <button id="play-city-overview" class="play-minimap-toggle" type="button" aria-pressed="false" hidden>City overview</button>
                   <small>Current position · Nexus City</small>
                 </div>
               </section>
@@ -208,6 +209,17 @@
                 <button type="button" data-npc-interaction="joke" aria-label="Tell a joke">😂</button>
                 <button type="button" data-npc-interaction="story" aria-label="Hear a story">📖</button>
                 <button type="button" data-npc-interaction="details" aria-label="View character details"><span>🔎</span><span>Details</span></button>
+                <details class="play-npc-group-actions">
+                  <summary>Invite nearby residents</summary>
+                  <div class="play-npc-group-actions-list">
+                    <button type="button" data-npc-interaction="group-picnic" aria-label="Group picnic">🧺</button>
+                    <button type="button" data-npc-interaction="group-stargazing" aria-label="Group stargazing">🌌</button>
+                    <button type="button" data-npc-interaction="group-photo" aria-label="Group photo walk">📸</button>
+                    <button type="button" data-npc-interaction="group-stroll" aria-label="Group stroll">🚶</button>
+                    <button type="button" data-npc-interaction="group-tea-date" aria-label="Group tea">☕</button>
+                    <button type="button" data-npc-interaction="group-dance" aria-label="Group dance">💃</button>
+                  </div>
+                </details>
               </div>
               
               <div class="play-hud-copy">
@@ -770,11 +782,13 @@
             <label><span data-creator-copy="caption">Caption / moment</span><textarea id="creator-memory-caption" maxlength="240"></textarea></label>
             <button id="creator-save-memory" class="button button-primary" type="button" data-creator-copy="saveMemory">Save private memory note</button>
             <div id="creator-memories" class="play-creator-list"></div>
+            <div id="creator-albums" class="play-creator-list"></div>
           </section>
           <section class="play-creator-card">
             <h3 data-creator-copy="clips">Storyboards</h3>
             <label><span data-creator-copy="clipTitle">Short-clip storyboard</span><input id="creator-clip-title" maxlength="64" placeholder="A day in Nexus City" /></label>
             <button id="creator-save-clip" class="button button-primary" type="button" data-creator-copy="makeClip">Create storyboard</button>
+            <button id="creator-record-clip" class="button button-quiet" type="button" data-creator-copy="recordClip">Record 8-second clip</button>
             <div id="creator-storyboards" class="play-creator-list"></div>
           </section>
           <section class="play-creator-card">

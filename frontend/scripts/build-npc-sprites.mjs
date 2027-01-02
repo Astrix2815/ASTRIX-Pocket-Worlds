@@ -1,13 +1,17 @@
 import sharp from 'sharp';
 import { extrudeIsoActorFrame, NEXUS_ISO_ACTOR_FRAME_INDICES } from './npc-iso-extrusion.mjs';
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(process.cwd(), '..');
 const sourceDir = path.join(root, 'images');
 const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
 const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
-const legacyOutputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sheets');
+const npcSourceManifest = JSON.parse(await readFile(path.join(sourceDir, 'npc-character-sheets', 'production-source-manifest.json'), 'utf8'));
+const nativeFallbackCharacterIds = npcSourceManifest.nativeFallbackIds;
+if (!Array.isArray(nativeFallbackCharacterIds) || nativeFallbackCharacterIds.length !== 16 || new Set(nativeFallbackCharacterIds).size !== 16) {
+  throw new Error('NPC native fallback manifest must list sixteen unique retired resident IDs.');
+}
 const paletteDocument = JSON.parse(await readFile(path.join(process.cwd(), 'src', 'game', 'pixel-art-palette.json'), 'utf8'));
 const pixelPalette = paletteDocument.colors.map((value) => Number.parseInt(value.slice(1), 16));
 const pixelPaletteLookup = new Map();
@@ -24,14 +28,7 @@ function nearestPaletteColor(red, green, blue) {
   pixelPaletteLookup.set(key, best);
   return best;
 }
-const legacySheets = [
-  'npc_fern-character-sheet.jpg','npc_bram-character-sheet.jpg','npc_nori-character-sheet.jpg',
-  'npc_tofu-character-sheet.jpg','npc_kiko-character-sheet.jpg','npc_puddle-character-sheet.jpg',
-  'npc_wisp-character-sheet.jpg','npc_sunny-character-sheet.jpg','npc_biscuit-character-sheet.jpg',
-  'npc_pebble-character-sheet.jpg','npc_berry-character-sheet.jpg','npc_clover-character-sheet.jpg',
-  'npc_miso-character-sheet.jpg','npc_button-character-sheet.jpg','npc_sprout-character-sheet.jpg',
-  'npc_bubbles-character-sheet.jpg'
-];
+
 const sources = [
   ['npc_mira','npc-magnific-sheets/npc_mira.jpg','standard'],
   ['npc_pip','npc-magnific-sheets/npc_pip.jpg','standard'],
@@ -81,108 +78,28 @@ const sources = [
   ['npc_moth','npc_sheet_46_input_file_45.png','standard'],
   ['npc_bloop','npc_sheet_47_input_file_46.png','standard'],
   ['npc_kumo','npc_sheet_48_input_file_47.png','standard'],
-  ['npc_aster','npc_sheet_49_input_file_48.png','petite'],
-  ['npc_velvet','npc_sheet_50_input_file_49.png','standard'],
-  ['npc_saffron','npc_sheet_51_input_file_50.png','tall'],
+  ['npc_velvet','npc_sheet_61_input_file_60.png','standard'],
+  ['npc_saffron','npc_sheet_62_input_file_61.png','tall'],
   ['npc_quill','npc_sheet_52_input_file_51.png','standard'],
   ['npc_iris','npc_sheet_53_input_file_52.png','standard'],
   ['npc_orbit','npc_sheet_54_input_file_53.png','tall'],
-  ['npc_marina','npc_sheet_55_input_file_54.png','tall'],
-  ['npc_thistle','npc_sheet_56_input_file_55.png','tall'],
-  ['npc_cinder','npc_sheet_57_input_file_56.png','tall'],
-  ['npc_postmark','npc_sheet_58_input_file_57.png','standard'],
-  ['npc_echo','npc_sheet_59_input_file_58.png','standard'],
-  ['npc_fennel','npc_sheet_60_input_file_59.png','tall'],
+  ['npc_marina','npc_sheet_72_input_file_71.png','tall'],
+  ['npc_thistle','npc_sheet_57_input_file_56.png','tall'],
+  ['npc_cinder','npc_sheet_50_input_file_49.png','standard'],
+  ['npc_echo','npc_sheet_51_input_file_50.png','standard'],
+  ['npc_fennel','npc_sheet_71_input_file_70.png','standard'],
   ['npc_sol','npc_sol-character-sheet.png','tall'],
   ['npc_mistral','npc_mistral-character-sheet.png','tall'],
   ['npc_peri','npc_peri-character-sheet.png','standard'],
   ['npc_emberly','npc_emberly-character-sheet.png','standard']
 ];
 
-// Every resident is reduced to the same 16×32 source-pixel sprite. This is the
-// native game grid: at 2× render scale, one 16px tile becomes the existing 32px
-// movement cell. The original sheets remain untouched in /images.
+// Every retained source is normalized to the shared 16×32 source-pixel sprite.
+// Retired legacy character boards are not copied or rebuilt; their residents use
+// the native identity redraw / procedural fallback path in Nexus City.
 const legacySources = [
-  [
-    "npc_fern",
-    "npc-magnific-sheets/npc_fern.jpg",
-    "standard"
-  ],
-  [
-    "npc_bram",
-    "npc-magnific-sheets/npc_bram.jpg",
-    "tall"
-  ],
-  [
-    "npc_nori",
-    "npc-magnific-sheets/npc_nori.jpg",
-    "standard"
-  ],
-  [
-    "npc_tofu",
-    "npc-magnific-sheets/npc_tofu.jpg",
-    "petite"
-  ],
-  [
-    "npc_kiko",
-    "npc-magnific-sheets/npc_kiko.jpg",
-    "standard"
-  ],
-  [
-    "npc_puddle",
-    "npc-magnific-sheets/npc_puddle.jpg",
-    "petite"
-  ],
-  [
-    "npc_wisp",
-    "npc-magnific-sheets/npc_wisp.jpg",
-    "petite"
-  ],
-  [
-    "npc_sunny",
-    "npc-magnific-sheets/npc_sunny.jpg",
-    "standard"
-  ],
-  [
-    "npc_biscuit",
-    "npc-magnific-sheets/npc_biscuit.jpg",
-    "tall"
-  ],
-  [
-    "npc_pebble",
-    "npc-magnific-sheets/npc_pebble.jpg",
-    "petite"
-  ],
-  [
-    "npc_berry",
-    "npc-magnific-sheets/npc_berry.jpg",
-    "standard"
-  ],
-  [
-    "npc_clover",
-    "npc-magnific-sheets/npc_clover.jpg",
-    "standard"
-  ],
-  [
-    "npc_miso",
-    "npc-magnific-sheets/npc_miso.jpg",
-    "standard"
-  ],
-  [
-    "npc_button",
-    "npc-magnific-sheets/npc_button.jpg",
-    "standard"
-  ],
-  [
-    "npc_sprout",
-    "npc-magnific-sheets/npc_sprout.jpg",
-    "standard"
-  ],
-  [
-    "npc_bubbles",
-    "npc-magnific-sheets/npc_bubbles.jpg",
-    "standard"
-  ]
+  ["npc_aster","npc-magnific-sheets/npc_aster.jpg","petite"],
+  ["npc_postmark","npc-magnific-sheets/npc_postmark.jpg","standard"]
 ];
 
 function detectTitleBand(data, width, height, channels) {
@@ -744,28 +661,72 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_pip:    {expression:[0,1,2,3,4,5], action:[]},
   npc_mochi:  {expression:[0,1,3], action:[2,5]},
   npc_lumi:   {expression:[], action:[0,1,2,3,4]},
-  npc_fern:   {expression:[0,1,2,4], action:[3,5]},
-  npc_bram:   {expression:[0,1,2], action:[3,5], detail:[4]},
-  npc_nori:   {expression:[], action:[0,1,2,3,4,5,6]},
-  npc_tofu:   {expression:[], action:[0,1,2,3,4]},
-  npc_kiko:   {expression:[], action:[0,1,2,4,5]},
-  // Puddle's lower-row frog-like poses conflict with the canonical humanoid
-  // pond-sprite turnaround. Keep the umbrella close-up as a detail, but never
-  // feed those alternate species poses into the 26-frame actor rig.
-  npc_puddle: {expression:[], action:[], detail:[1], ignore:[0,2,3,5,6]},
-  // Only two Wisp action panels preserve the pale lavender-haired night-light
-  // identity. Three costume/face-drift panels are explicitly excluded.
-  npc_wisp:   {expression:[], action:[0,3], ignore:[1,2,4]},
-  npc_sunny:  {expression:[], action:[0,1,2,3,4,5]},
-  npc_biscuit:{expression:[0,1,2,3,4,5], action:[], detail:[6]},
-  npc_pebble: {expression:[0,1,2,3], action:[], detail:[4]},
-  npc_berry:  {expression:[0,1,2,3], action:[4]},
-  npc_clover: {expression:[0,1,2,3], action:[], detail:[4,5,6,7]},
-  npc_miso:   {expression:[], action:[0,1,2,3,4]},
-  npc_button: {expression:[], action:[0,1,2,3,4]},
-  // Panel 1 contains two characters; keep it out of Sprout's identity rig.
-  npc_sprout: {expression:[], action:[0,2,3,4], ignore:[1]},
-  npc_bubbles:{expression:[], action:[0,1,2,3,4]}
+  // Aster's replacement sheet uses one chart pose, three expressions, and two telescope actions.
+  npc_aster:  {expression:[1,2,3], action:[0,4,5]}
+});
+
+const RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(["npc_lumi","npc_mira","npc_mochi","npc_pip"]);
+const LEGACY_CHARACTER_SHEET_SUPPLEMENT_SOURCES=Object.freeze(Object.fromEntries(
+  RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS.map(id=>[id,[{
+    file:'npc-character-sheets/'+id+'-character-sheet.jpg',
+    // The reviewed legacy boards share a five-view turnaround above a lower
+    // eight-panel strip. Panels 0–3 are identity-matched expressions, panel 4
+    // is detached role art, and panels 5–7 are full-body actions.
+    columns:8,
+    expressionPanels:[0,1,2,3],
+    actionPanels:[5,6,7],
+    expressionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+    actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+    expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.22,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055},
+    actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.38,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+  }]]))
+);
+
+const MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES = Object.freeze({
+  ...LEGACY_CHARACTER_SHEET_SUPPLEMENT_SOURCES,
+  npc_aster: [
+    {
+      file:'npc-magnific-sheets/npc_aster-expanded.jpg',
+      // This board has seven expression and seven action panels beneath the
+      // five-view turnaround; an eighth column split the edge panels in half.
+      columns:7,
+      expressionPanels:[0,1,2,3,4,5,6],
+      actionPanels:[0,1,2,3,4,5,6],
+      expressionRegion:{left:0.012,right:0.988,top:0.375,bottom:0.645},
+      actionRegion:{left:0.012,right:0.988,top:0.645,bottom:0.988}
+    },
+    {
+      file:'npc-magnific-sheets/npc_aster-agent-supplement.jpg',
+      columns:6,
+      expressionPanels:[0,1,2,3,4,5],
+      actionPanels:[0,1,2,3,4,5],
+      expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
+      actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+      expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.22,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055},
+      actionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.38,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+    }
+  ],
+  npc_postmark: [
+    {
+      file:'npc-magnific-sheets/npc_postmark-expanded.jpg',
+      columns:8,
+      expressionPanels:[0,1,2,3,4,5,6,7],
+      actionPanels:[0,1,2,3,4,5,6],
+      expressionRegion:{left:0.012,right:0.988,top:0.375,bottom:0.645},
+      actionRegion:{left:0.012,right:0.988,top:0.645,bottom:0.988}
+    },
+    {
+      file:'npc-magnific-sheets/npc_postmark-agent-supplement.jpg',
+      columns:6,
+      expressionPanels:[0,1,2,3,4,5],
+      // The lower six courier scenes are full-body, role-specific delivery
+      // actions (letters, mailbox and pigeon post), not decorative props.
+      actionPanels:[0,1,2,3,4,5],
+      expressionRegion:{left:0.012,right:0.988,top:0.01,bottom:0.49},
+      actionRegion:{left:0.012,right:0.988,top:0.50,bottom:0.988},
+      expressionOptions:{minAreaRatio:0.000014,minWidthRatio:0.08,minHeightRatio:0.30,maxWidthRatio:0.92,maxHeightRatio:0.99,padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.03,insetBottom:0.055}
+    }
+  ]
 });
 
 async function buildOne(id,file,archetype) {
@@ -1015,6 +976,68 @@ async function buildOne(id,file,archetype) {
     }
   }
 
+  // Some approved identity sheets need a second, role-specific board to fill
+  // the full 8-expression + 8-action rig. The main source still owns the
+  // five-view turnaround; these supplemental boards feed only vacant frame slots.
+  const supplementalFrameConfigs=MAGNIFIC_SUPPLEMENTAL_FRAME_SOURCES[id]??[];
+  const supplementalFrameSourceFiles=[];
+  const supplementalPanelClassifications=[];
+  const supplementalEmotionSlotsUsed=[];
+  const supplementalActionSlotsUsed=[];
+  if(isMagnificSheet){
+    for(const supplementalFrameConfig of supplementalFrameConfigs){
+      const supplementalInput=path.join(sourceDir,supplementalFrameConfig.file);
+      const supplementalMeta=await sharp(supplementalInput).metadata();
+      if(!supplementalMeta.width||!supplementalMeta.height)throw new Error('Invalid supplemental NPC sheet for '+id+': '+supplementalFrameConfig.file);
+      const supplementalExtracted=await sharp(supplementalInput).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+      const sw=supplementalExtracted.info.width,sh=supplementalExtracted.info.height,sch=supplementalExtracted.info.channels;
+      const spixels=supplementalExtracted.data;
+      const supplementalPaperRemoved=removeBorderPaper(spixels,sw,sh,sch);
+      if(supplementalPaperRemoved/(sw*sh)<0.12)throw new Error('Could not isolate supplemental paper background for '+id+'.');
+      supplementalFrameSourceFiles.push(supplementalFrameConfig.file);
+      const defaultPanelOptions={
+        minAreaRatio:0.000014,minWidthRatio:0.12,minHeightRatio:0.48,
+        maxWidthRatio:0.90,maxHeightRatio:0.99,
+        padXRatio:0.035,padYRatio:0.025,insetX:0.025,insetTop:0.035,insetBottom:0.055
+      };
+      const expressionGrid=supplementalFrameConfig.expressionPanels.length
+        ? chooseGrid(spixels,sw,sh,sch,[supplementalFrameConfig.expressionRegion],supplementalFrameConfig.columns,1,{
+            ...defaultPanelOptions,...(supplementalFrameConfig.expressionOptions??{})
+          })
+        : {cells:[]};
+      const actionGrid=supplementalFrameConfig.actionPanels.length
+        ? chooseGrid(spixels,sw,sh,sch,[supplementalFrameConfig.actionRegion],supplementalFrameConfig.columns,1,{
+            ...defaultPanelOptions,...(supplementalFrameConfig.actionOptions??{})
+          })
+        : {cells:[]};
+      for(const panelIndex of supplementalFrameConfig.expressionPanels){
+        const bounds=expressionGrid.cells[panelIndex]??null;
+        if(!bounds)continue;
+        const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'expression');
+        if(!frame||!hasOpaquePixels(frame,140))continue;
+        const slot=emotions.findIndex((existing)=>!existing);
+        if(slot<0)break;
+        emotions[slot]=frame;
+        supplementalEmotionSlotsUsed.push(slot);
+        supplementalPanelClassifications.push({kind:'expression',sourceFile:supplementalFrameConfig.file,panelIndex,frameIndex:slot,sourceBounds:bounds});
+      }
+      for(const panelIndex of supplementalFrameConfig.actionPanels){
+        const bounds=actionGrid.cells[panelIndex]??null;
+        if(!bounds)continue;
+        const frame=await create128RigFrame(spixels,sw,sh,sch,bounds,archetype,'action');
+        if(!frame||!hasOpaquePixels(frame,280))continue;
+        const slot=actions.findIndex((existing)=>!existing);
+        if(slot<0)break;
+        actions[slot]=frame;
+        supplementalActionSlotsUsed.push(slot);
+        supplementalPanelClassifications.push({kind:'action',sourceFile:supplementalFrameConfig.file,panelIndex,frameIndex:slot,sourceBounds:bounds});
+      }
+    }
+    if(supplementalEmotionSlotsUsed.length||supplementalActionSlotsUsed.length){
+      sourceLayout=sourceLayout+'+supplemental-expression-action-board';
+    }
+  }
+
   // Preserve explicit native detail quadrants first. Magnific sheets have no
   // fixed detail strip, so discover only detached items outside character crops.
   const details=[];
@@ -1127,6 +1150,10 @@ async function buildOne(id,file,archetype) {
     runtimeActionFramesPopulated,
     emotionFallbackSource:portraitEmotionFrames.length?'same-character-portrait-panel':emotions.some(Boolean)?'authored-expression':headFallback?'same-character-front-head':'none',
     actionFallbackSource:actions[0]?'authored-action':frontView?'same-character-front-view':'same-character-showcase',
+    supplementalFrameSourceFiles,
+    supplementalExpressionFramesUsed:supplementalEmotionSlotsUsed,
+    supplementalActionFramesUsed:supplementalActionSlotsUsed,
+    supplementalPanelClassifications,
     detailCalloutsFound:details.filter(Boolean).length,
     detailCalloutSources,
     fallbackDetailFrames:details.map((frame,index)=>frame?-1:index).filter(index=>index>=0),
@@ -1135,7 +1162,6 @@ async function buildOne(id,file,archetype) {
 }
 
 await mkdir(outputDir,{recursive:true});
-await mkdir(legacyOutputDir,{recursive:true});
 const buildFailures = [];
 const buildReports = [];
 for (const source of [...sources,...legacySources]) {
@@ -1150,11 +1176,12 @@ for (const source of [...sources,...legacySources]) {
 if (buildFailures.length) {
   throw new Error('NPC artwork build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validation:\\n'+buildFailures.join('\\n'));
 }
-for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
     schemaVersion:8,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    runtimeResidentCount:buildReports.length+nativeFallbackCharacterIds.length,
+    nativeFallbackCharacterIds,
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),

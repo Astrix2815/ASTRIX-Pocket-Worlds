@@ -7,7 +7,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - **72 numbered PNG sheets** are preserved as the original production source library.
 - **Eight dedicated named PNG sheets** (Marsh, Tinsel, Ginger, Peko, Sol, Mistral, Peri and Emberly) override their provisional numbered-sheet matches and bind to those existing NPC IDs.
 - **Sixteen named JPEG review sheets** are retained as legacy visual references for the remaining residents. Berry, Bram, Puddle, Sprout and Wisp keep explicit approximation/review notes.
-- **Twenty separate Magnific NPC sheets** live in `images/npc-magnific-sheets/`. They use their own multi-view/action-expression extraction path; they are not treated as another set of 20 NPC records.
+- **Twenty-two separate Magnific NPC sheets** live in `images/npc-magnific-sheets/`. They use their own multi-view/action-expression extraction path; they are not treated as another set of 20 NPC records.
 
 ## Numbered-sheet mapping
 
@@ -16,7 +16,7 @@ This folder is the preserved source library for the canonical 80 ASTRIX resident
 - The eight dedicated named PNG files replace provisional numbered-sheet matches for the eight residents listed above.
 - Sheets 61–72 remain unassigned alternates. Do not attach them to a resident by sequence guess.
 
-The nine explicit mapping-review IDs are `npc_aster`, `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_postmark`, `npc_echo` and `npc_fennel`. Their source-sheet themes visibly differ from the current roster roles; keep their review notes until the owner confirms the intended likeness.
+The seven remaining explicit identity-mapping review IDs are `npc_velvet`, `npc_saffron`, `npc_orbit`, `npc_thistle`, `npc_cinder`, `npc_echo` and `npc_fennel`. Aster and Postmark have role-aligned primary and supplemental boards; supplemental boards are parsed only into vacant expression/action slots, and runtime remains blocked until exact-head CI proves all 8/8 authored expressions and 8/8 authored actions for each.
 
 ## Runtime art contract
 
@@ -36,4 +36,4 @@ See `production-source-manifest.json`, `frontend/src/game/npc-character-art.ts` 
 
 ## Magnific multi-view extraction safeguards
 
-Magnific sheets use per-sheet 5–8 panel lower-row detection; the build no longer assumes that every board contains ten lower cells. Portrait panels feed the emotion lane, while action slots require a tall full-character silhouette and a successful foot-rig validation. Missing or ambiguous source panels are recorded as same-character fallbacks rather than accepted as unique animation frames. Review the CI artifact nexus-city-magnific-26-frame-audit.png with npc-art-build-report.json before approving all 20 Magnific sheets.
+Magnific sheets use per-sheet lower-row and supplemental-board detection. Supplemental boards now support independent 6- or 8-column grids and can fill only vacant expression/action slots, while the primary source keeps ownership of the five-view turnaround. Portrait panels feed the emotion lane; action slots require a tall full-character silhouette and a successful foot-rig validation. Missing or ambiguous source panels are recorded as same-character fallbacks rather than accepted as unique animation frames. Review the CI artifact nexus-city-magnific-26-frame-audit.png with npc-art-build-report.json before approving all 20 Magnific sheets.

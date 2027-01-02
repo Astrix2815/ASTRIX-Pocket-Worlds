@@ -6,12 +6,15 @@ import {
 import { getNexusCityTownCalendar, type NexusTownCalendarEvent } from './nexus-city-town-calendar';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { createNexusCityUiIcon } from './nexus-city-ui-icons';
+import { NEXUS_CITY_DISTRICTS, getNexusCityResidentPositions } from './nexus-city-life';
 
 interface TownCalendarUiCopy {
   toggle: string;
   birthday: string;
   festival: string;
   gathering: string;
+  visit: string;
+  hostMeetup: string;
   note: string;
 }
 
@@ -21,6 +24,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: 'Birthday',
     festival: 'Festival',
     gathering: 'Gathering',
+    visit: 'Visit area',
+    hostMeetup: 'Host meetup',
     note: 'Dates follow the shared Nexus City UTC+7 town clock.'
   },
   vi: {
@@ -28,6 +33,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: 'Sinh nhật',
     festival: 'Lễ hội',
     gathering: 'Hoạt động',
+    visit: 'Đi tới khu vực',
+    hostMeetup: 'Tạo buổi gặp',
     note: 'Ngày tháng theo đồng hồ chung UTC+7 của Nexus City.'
   },
   ja: {
@@ -35,6 +42,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: '誕生日',
     festival: 'お祭り',
     gathering: 'イベント',
+    visit: 'エリアへ移動',
+    hostMeetup: '集まりを主催',
     note: '日付はNexus City共通のUTC+7の街時計に基づきます。'
   },
   'zh-CN': {
@@ -42,6 +51,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: '生日',
     festival: '庆典',
     gathering: '活动',
+    visit: '前往区域',
+    hostMeetup: '发起聚会',
     note: '日期遵循Nexus City共用的UTC+7城镇时钟。'
   },
   hi: {
@@ -49,6 +60,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: 'जन्मदिन',
     festival: 'उत्सव',
     gathering: 'आयोजन',
+    visit: 'क्षेत्र में जाएँ',
+    hostMeetup: 'मुलाक़ात आयोजित करें',
     note: 'तारीखें Nexus City की साझा UTC+7 नगर घड़ी के अनुसार हैं।'
   },
   ko: {
@@ -56,6 +69,8 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     birthday: '생일',
     festival: '축제',
     gathering: '모임',
+    visit: '지역으로 이동',
+    hostMeetup: '모임 만들기',
     note: '날짜는 Nexus City 공용 UTC+7 마을 시계를 따릅니다.'
   }
 };
@@ -69,6 +84,15 @@ function createTextElement<K extends keyof HTMLElementTagNameMap>(
   element.className = className;
   element.textContent = value;
   return element;
+}
+
+function getTownEventWaypoint(event: NexusTownCalendarEvent): {x:number;y:number}|null {
+  if(event.residentId){
+    const resident=getNexusCityResidentPositions().find(item=>item.id===event.residentId);
+    if(resident)return {x:resident.x,y:resident.y};
+  }
+  const district=NEXUS_CITY_DISTRICTS.find(item=>item.id===event.districtId);
+  return district?{...district.socialPoint}:null;
 }
 
 function eventTypeLabel(event: NexusTownCalendarEvent, copy: TownCalendarUiCopy): string {
@@ -152,6 +176,23 @@ function renderTownCalendar(force = false): void {
         event.district
       );
       card.append(top, createTextElement('p', 'play-town-calendar-event-description', event.description), meta, location);
+      const waypoint=getTownEventWaypoint(event);
+      if(waypoint){
+        const visit=createTextElement('button','button button-quiet play-town-calendar-visit',copy.visit);
+        visit.type='button';
+        visit.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:play-navigate-waypoint',{
+          detail:{...waypoint,radius:1,label:event.title,residentId:event.residentId,arrivalMessage:'You reached '+event.district+'.'}
+        })));
+        card.append(visit);
+      }
+      if((event.type==='gathering'||event.type==='festival')&&event.eventId){
+        const host=createTextElement('button','button button-quiet play-town-calendar-host',copy.hostMeetup);
+        host.type='button';
+        host.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-open',{
+          detail:{eventId:event.eventId,eventTitle:event.title,date:event.date,districtId:event.districtId}
+        })));
+        card.append(host);
+      }
       fragment.append(card);
     }
   }

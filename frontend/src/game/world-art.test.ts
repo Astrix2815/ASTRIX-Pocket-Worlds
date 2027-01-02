@@ -1,20 +1,75 @@
 import { describe, expect, it } from 'vitest';
-import { quantizePixelColor } from './pixel-art-palette';
-import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
+import { TERRAIN_COLORS, WORLD_ART_STYLE, WORLD_TREE_HERO_ART_BOUNDS, WORLD_TREE_HERO_DISPLAY_SCALE, WORLD_TERRAIN_CHUNK_SIZE, drawCityFixture, drawWorldDecoration, drawWorldTile, getAutoTileEdgeMask, getTileVariationIndex, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, drawTreeCanopyForeground, getCityFixtureAmbientMotion } from './world-art';
 
 describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
+  it('uses only shared palette colours for the four core terrain materials',()=>{
+    expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
+    for(const color of Object.values(TERRAIN_COLORS))expect(ASTRIX_PIXEL_PALETTE).toContain(color);
+    expect(TERRAIN_COLORS).toEqual({
+      grass:0x719a54,water:0x377f8d,stone:0xa0ab91,sand:0xe1af72
+    });
+  });
+
+  it('keeps every terrain transition inside the 32-colour palette and 2px pixel grid',()=>{
+    const colors=new Set<number>();
+    const rectangles:Array<[number,number,number,number]>=[];
+    const graphics={
+      fillStyle:(color:number)=>{colors.add(color);},
+      fillRect:(x:number,y:number,width:number,height:number)=>{
+        rectangles.push([x,y,width,height]);
+      }
+    } as unknown as import('phaser').GameObjects.Graphics;
+    const tiles=['grass','water','stone','sand'] as const;
+    const masks=[
+      {north:'water' as const,east:'stone' as const,south:'sand' as const,west:'grass' as const},
+      {north:'grass' as const,east:'grass' as const,south:'grass' as const,west:'grass' as const},
+      {north:'stone' as const,east:'stone' as const,south:'stone' as const,west:'stone' as const}
+    ];
+    tiles.forEach((tile,index)=>{
+      masks.forEach((neighbours,maskIndex)=>{
+        drawWorldTile(graphics,index*96,maskIndex*40,tile,index*3+maskIndex,maskIndex*7,neighbours);
+      });
+    });
+    expect(colors.size).toBeGreaterThan(8);
+    expect([...colors].every(color=>ASTRIX_PIXEL_PALETTE.includes(color))).toBe(true);
+    expect(rectangles.length).toBeGreaterThan(250);
+    expect(rectangles.every(([x,y,width,height])=>
+      [x,y,width,height].every(value=>Number.isInteger(value)&&value%2===0)&&width>0&&height>0
+    )).toBe(true);
+  });
+
   it('keeps the Heartroot at landmark scale rather than ordinary tree-prop scale',()=>{
     expect(WORLD_TREE_HERO_ART_BOUNDS.width).toBeGreaterThan(9*WORLD_ART_STYLE.renderTileWidth);
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.3);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds).toEqual({left:648,top:176,right:1352,bottom:896});
-    expect(bounds.right-bounds.left).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth);
-    expect(bounds.bottom-bounds.top).toBeGreaterThanOrEqual(WORLD_TREE_HERO_ART_BOUNDS.height);
+    expect(bounds.left).toBeCloseTo(894.4,8);
+    expect(bounds.top).toBeCloseTo(612.8,8);
+    expect(bounds.right).toBeCloseTo(1105.6,8);
+    expect(bounds.bottom).toBeCloseTo(828.8,8);
+    expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
+    expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
+  });
+
+  it('uses the exact Heartroot display scale for alternate camera-culling bounds',()=>{
+    expect(getWorldTreeHeroRenderBounds(1000,800,0.25))
+      .toEqual({left:912,top:644,right:1088,bottom:824});
+    // A larger caller value cannot expand the landmark beyond its source-art bounds.
+    expect(getWorldTreeHeroRenderBounds(1000,800,2))
+      .toEqual({left:648,top:176,right:1352,bottom:896});
+    // Invalid scales fall back to the same 0.30× bounds used by the renderer.
+    const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
+    expect(fallback.left).toBeCloseTo(894.4,8);
+    expect(fallback.top).toBeCloseTo(612.8,8);
+    expect(fallback.right).toBeCloseTo(1105.6,8);
+    expect(fallback.bottom).toBeCloseTo(828.8,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {
@@ -31,8 +86,8 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_ART_STYLE.renderTileWidth).toBe(64);
     expect(WORLD_ART_STYLE.renderTileHeight).toBe(32);
     expect(WORLD_ART_STYLE.depthSortAnchor).toBe('projected-ground-contact');
-    expect(WORLD_ART_STYLE.elevationStepPx).toBe(18);
-    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(36);
+    expect(WORLD_ART_STYLE.elevationStepPx).toBe(20);
+    expect(WORLD_ART_STYLE.maximumVisualElevationPx).toBe(40);
     expect(WORLD_ART_STYLE.structureSideFacePx).toBe(12);
     expect(WORLD_ART_STYLE.tileBevelPx).toBe(2);
     expect(WORLD_ART_STYLE.lighting).toMatchObject({
@@ -418,6 +473,23 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(plotWidth).toBeGreaterThanOrEqual(180);
   });
 
+  it('renders the full new outdoor dressing set with deterministic 2px geometry and no vector ellipses', () => {
+    const types = ['fern','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','shrub','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','astral-orrery'] as const;
+    for (const type of types) {
+      let color=0,alpha=1,ellipses=0;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,w:number,h:number)=>pixels.push([color,x,y,w,h,alpha]),
+        fillEllipse:()=>{ellipses+=1;}
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,type,128,96,'district-fixture-'+type);
+      expect(pixels.length,type).toBeGreaterThan(12);
+      expect(ellipses,type).toBe(0);
+      expect(pixels.every(([c,x,y,w,h,a])=>Number.isInteger(c)&&[x,y,w,h].every(v=>Number.isInteger(v)&&v%2===0)&&w>0&&h>0&&a>=0&&a<=1),type).toBe(true);
+    }
+  });
+
   it('renders the expanded botanical and four-season festival fixture family', () => {
     const types = ['fern','mushroom-cluster','flower-arch','festival-bunting','pumpkin-crate','snowman','star-map-table','harvest-crate','herb-patch','wildflower-island','cattails','fallen-log','mossy-stone','clover-patch','lily-pad','berry-bush','world-tree','songbird','butterfly','rabbit','squirrel','pond-fish','bird-nest','firefly-cluster'] as const;
     for (const type of types) {
@@ -434,6 +506,48 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   });
 
 
+  it('derives character raster dimensions and pivots from the shared pixel contract',()=>{
+    expect(WORLD_ART_STYLE.characterWidth).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx);
+    expect(WORLD_ART_STYLE.characterHeight).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx*2);
+    expect(WORLD_ART_STYLE.characterPivotX).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx/2);
+    expect(WORLD_ART_STYLE.characterPivotY).toBe(NEXUS_CITY_VISUAL_SCALE.sourcePixelTilePx*2-1);
+  });
+
+  it('changes botanical pixel palettes across all four seasons',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'fern',128,96,'seasonal-fern:'+season);
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>12)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    const dominantColors=seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','));
+    expect(new Set(dominantColors).size).toBe(4);
+  });
+
+
+  it('uses the live world atmosphere season for fixed city fixtures, not only identity suffixes',()=>{
+    const render=(season:'spring'|'summer'|'autumn'|'winter')=>{
+      let color=0,alpha=1;
+      const pixels:Array<[number,number,number,number,number,number]>=[];
+      const graphics={
+        fillStyle:(next:number,nextAlpha=1)=>{color=next;alpha=nextAlpha;},
+        fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([color,x,y,width,height,alpha])
+      } as unknown as import('phaser').GameObjects.Graphics;
+      drawCityFixture(graphics,'fern',128,96,'fixed-riverside-fern',{season});
+      return pixels;
+    };
+    const seasons=(['spring','summer','autumn','winter'] as const).map(render);
+    expect(seasons.every(pixels=>pixels.length>12)).toBe(true);
+    expect(new Set(seasons.map(pixels=>JSON.stringify(pixels))).size).toBe(4);
+    expect(new Set(seasons.map(pixels=>[...new Set(pixels.map(pixel=>pixel[0]))].sort((a,b)=>a-b).join(','))).size).toBe(4);
+  });
   it('renders distinct pixel-art wayfinding signs for each Nexus City district', () => {
     const render = (identity: string) => {
       const pixels: Array<{ color:number; x:number; y:number; width:number; height:number; alpha:number }> = [];

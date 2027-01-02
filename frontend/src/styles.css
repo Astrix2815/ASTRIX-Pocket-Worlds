@@ -540,6 +540,9 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .npc-chat-message-npc { justify-self:start; background:rgba(58,74,57,.62); }
 .npc-chat-message strong { color:#e6edda; font-size:9px; }
 .npc-chat-message p { margin:0; color:#f2f3e9; font-size:10px; line-height:1.45; overflow-wrap:anywhere; }
+.npc-chat-resident-memories { display:grid; gap:5px; margin:8px 0 0; padding:8px 9px; border:1px solid rgba(139,184,204,.2); border-radius:9px; background:rgba(10,22,35,.55); }
+.npc-chat-resident-memories strong { color:#b9d6db; font-size:9px; letter-spacing:.05em; text-transform:uppercase; }
+.npc-chat-resident-memories p { margin:0; color:#aab9cb; font-size:9px; line-height:1.4; }
 .play-npc-chat-prompts { display:flex; flex-wrap:wrap; gap:5px; }
 .play-npc-chat-prompts button { min-height:27px; padding:4px 7px; border:1px solid rgba(185,211,170,.25); border-radius:999px; color:#dbe7d1; background:#2a3c2d; font:inherit; font-size:9px; cursor:pointer; }
 .play-npc-chat-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
@@ -567,6 +570,13 @@ html[data-play-mode="true"] .top-actions #player-name-button { display: inline-f
 .play-npc-actions { position:relative; z-index:31; display:grid; grid-template-columns:repeat(6,34px); gap:5px; align-items:center; justify-content:center; padding:5px 7px; border:1px solid rgba(190,218,166,.22); border-radius:10px; background:rgba(16,25,27,.94); pointer-events:auto; }
 .play-npc-actions[hidden] { display:none !important; }
 .play-npc-actions button { min-width:34px; min-height:32px; }
+.play-npc-group-actions { grid-column:1/-1; width:100%; min-width:0; color:#e7efd9; font-size:10px; }
+.play-npc-group-actions summary { cursor:pointer; padding:5px 7px; border:1px solid rgba(190,218,166,.22); border-radius:7px; background:rgba(47,67,48,.72); text-align:center; }
+.play-npc-group-actions-list { display:grid; grid-template-columns:repeat(6, minmax(28px,1fr)); gap:4px; padding-top:5px; }
+.play-npc-group-actions-list button { width:100%; font-size:15px; }
+@media (max-width:560px) {
+  .play-npc-group-actions-list { grid-template-columns:repeat(3, minmax(28px,1fr)); }
+}
 @media (max-width:560px) {
   .play-social-emotes { gap:6px; }
   .play-social-emotes button { min-height:32px; font-size:10px; }
@@ -1590,12 +1600,18 @@ html[data-preview-mode="city"] .topbar #play-mode-button {
   pointer-events:auto;
 }
 html[data-preview-mode="city"] .workspace {
+  /* The fullscreen city preview must not inherit the editor's mobile
+     intrinsic/min-content sizing. Anchor the game surface to the viewport. */
+  position:fixed;
+  inset:0;
+  z-index:0;
   display:grid !important;
   grid-template-columns:minmax(0,1fr);
-  width:100%;
-  height:100%;
+  grid-template-rows:minmax(0,1fr);
+  width:100vw;
+  height:100dvh;
   min-height:0;
-  flex:1;
+  margin:0;
   gap:0;
   padding:0;
 }
@@ -1607,19 +1623,29 @@ html[data-preview-mode="city"] .canvas-help {
   display:none !important;
 }
 html[data-preview-mode="city"] .editor {
-  grid-column:1;
-  width:100%;
-  height:100%;
+  position:fixed;
+  inset:0;
+  z-index:0;
+  width:100vw;
+  height:100dvh;
   min-height:0;
+  display:flex;
+  flex-direction:column;
   border:0;
   border-radius:0;
   box-shadow:none;
+  overflow:hidden;
 }
 html[data-preview-mode="city"] .canvas-wrap {
-  width:100%;
-  height:100%;
+  /* Give Phaser's RESIZE parent the real portrait viewport, not the old
+     editor flex row's intrinsic height. The HUD remains an overlay here. */
+  position:fixed;
+  inset:0;
+  z-index:0;
+  width:100vw;
+  height:100dvh;
   min-height:0 !important;
-  flex:1;
+  flex:none;
 }
 html[data-preview-mode="city"] .play-hud {
   inset:0;
@@ -2365,6 +2391,13 @@ html[data-preview-mode="city"] .play-minimap-widget {
 .play-daily-board-card p { margin: 0; color: #b8b6cd; font-size: 8px; line-height: 1.4; }
 .play-daily-board-goal { color: #9dd9ed; font-size: 8px; }
 .play-daily-board-note { color: #8e91ac; font-size: 8px; line-height: 1.4; }
+.play-daily-board-visit,
+.play-town-calendar-visit,
+.play-town-calendar-host,
+.play-daily-board-retry,
+.play-life-progress-retry { justify-self:start; min-height:26px; padding:4px 8px; font-size:8px; line-height:1.2; }
+.play-daily-board-retry { grid-column:1 / -1; }
+.play-life-progress-retry { grid-column:1 / -1; }
 @media (max-width: 620px) {
   .play-daily-board-widget { padding: 6px; }
   .play-daily-board-card { padding: 7px; }
@@ -2708,7 +2741,10 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([
 .play-coop-session-objectives { display:grid; gap:6px; }
 .play-coop-objective { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 8px; border:1px solid rgba(167,169,194,.14); border-radius:8px; background:rgba(10,12,25,.25); }
 .play-coop-objective span { color:#d8d8eb; font-size:9px; line-height:1.4; }
-.play-coop-objective button { width:auto; min-width:96px; min-height:30px; font-size:9px; }
+.play-coop-objective-station { grid-column:1; color:#91c9d5; font-size:8px; line-height:1.4; }
+.play-coop-objective button { grid-column:2; grid-row:1 / span 2; width:auto; min-width:96px; min-height:30px; font-size:9px; }
+.play-coop-objective .play-coop-navigate-station { grid-row:1; }
+.play-coop-objective .play-coop-check-objective { grid-row:2; }
 .play-coop-footnote { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
 #play-coop-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:540px) { .play-coop-actions { grid-template-columns:1fr; } .play-coop-shell { padding:14px; } }
@@ -2835,3 +2871,37 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([
   .play-connected-systems button { min-width:0; width:100%; }
   .play-connected-systems #play-museum-open { grid-column:1 / -1; }
 }
+
+#play-city-overview[hidden] { display: none !important; }
+#play-city-overview[aria-pressed="true"] { border-color: #55c8e8; }
+
+/* Keep the map toggle clear of the scrollable play controls in custom worlds. */
+html:not([data-preview-mode="city"]) .play-minimap-widget {
+  top: 0;
+  left: auto;
+  right: 0;
+}
+
+/* Creator Studio real screenshot gallery */
+.creator-photo-card { display:grid; grid-template-columns:minmax(100px,34%) minmax(0,1fr); gap:10px; margin-top:10px; padding:9px; border:1px solid rgba(126,211,190,.2); border-radius:11px; background:rgba(11,24,27,.55); }
+.creator-photo-preview { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:7px; background:linear-gradient(135deg,#183d3a,#29304b); }
+.creator-photo-copy { display:grid; align-content:start; gap:7px; min-width:0; }
+.creator-photo-caption { width:100%; min-height:52px; resize:vertical; }
+.creator-photo-audience { width:100%; min-height:30px; color:inherit; background:#172b30; border:1px solid rgba(126,211,190,.25); border-radius:7px; padding:5px; }
+.creator-photo-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.creator-photo-actions button,.creator-album-order-item button { min-height:28px; padding:4px 9px; font-size:10px; }
+.creator-photo-meta { color:#9aabb0; font-size:9px; overflow-wrap:anywhere; }
+.creator-album-card { display:grid; gap:8px; margin-top:9px; padding:9px; border:1px solid rgba(126,211,190,.18); border-radius:10px; }
+.creator-album-heading { display:grid; grid-template-columns:minmax(0,1fr) minmax(95px,120px); gap:8px; align-items:center; }
+.creator-album-order { display:grid; gap:5px; }
+.creator-album-order-item { display:grid; grid-template-columns:minmax(0,1fr) 30px 30px; gap:5px; align-items:center; color:#c4d6d5; font-size:10px; }
+.creator-album-order-item span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media(max-width:620px) {
+  .creator-photo-card { grid-template-columns:1fr; }
+  .creator-photo-preview { max-height:210px; }
+}
+
+/* Creator Studio local video clips */
+.creator-clip-card { display:grid; gap:7px; margin-top:10px; padding:9px; border:1px solid rgba(126,211,190,.2); border-radius:11px; background:rgba(11,24,27,.55); }
+.creator-clip-preview { display:block; width:100%; max-height:240px; aspect-ratio:16/9; object-fit:contain; border-radius:7px; background:#071416; }
+.creator-clip-preview[hidden] { display:none; }

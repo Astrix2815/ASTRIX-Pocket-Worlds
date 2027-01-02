@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
 import { WORLD_CHARACTERS } from './world-characters';
 import { NEXUS_PLAYABLE_SOURCE_ART_IDS } from './fine-voxel-character';
 import {
   NPC_CHARACTER_ART_FOOT_PIVOT,
+  NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y,
   NPC_CHARACTER_ART_DISPLAY_SCALE,
   NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE,
   getNpcCharacterArtEmotionAnchorY,
@@ -20,6 +23,8 @@ import {
   getNpcCharacterArtMotionFrameIndex,
   getNpcCharacterArtMappingReview,
   NPC_CHARACTER_ART_MAPPING_REVIEW_IDS,
+  NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS,
+  NPC_CHARACTER_ART_RETIRED_LEGACY_IDS,
   getNpcCharacterEmotionFrameIndex,
   getNpcCharacterAuthoredEmotionFrameIndex,
   getNpcCharacterRoutineEmotion,
@@ -33,27 +38,90 @@ import {
   npcCharacterArtFacesLeft
 } from './npc-character-art';
 
+const npcProductionManifest=JSON.parse(readFileSync(new URL('../../../images/npc-character-sheets/production-source-manifest.json',import.meta.url),'utf8')) as {
+  sourceCount:number;nativeFallbackIds:string[];confirmedMappings:Array<{id:string;sourceFile:string;bodyArchetype:string;status:string;supplementalFrameFiles?:string[]}>;
+  supplementalMagnificMappings:Array<{id:string;sourceFile:string}>;unmappedCount:number;unmappedSourceFiles:string[];
+};
+const npcSpriteBuildScript=readFileSync(new URL('../../scripts/build-npc-sprites.mjs',import.meta.url),'utf8');
+const npcSpriteBuildMappings=[...npcSpriteBuildScript.matchAll(/\['(npc_[^']+)','([^']+)','(standard|petite|tall)'\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
+const legacySpriteSourceBlock=npcSpriteBuildScript.match(/const legacySources = \[([\s\S]*?)\n\];/)?.[1] ?? '';
+const npcLegacySpriteBuildMappings=[...legacySpriteSourceBlock.matchAll(/\[\s*"(npc_[^"]+)"\s*,\s*"([^"]+)"\s*,\s*"(standard|petite|tall)"\s*\]/g)].map(match=>({id:match[1]!,sourceFile:match[2]!,bodyArchetype:match[3]!}));
+
 describe('NPC character-sheet runtime art', () => {
   it('maps all eighty canonical NPC sheets to canonical roster IDs', () => {
     expect(NPC_CHARACTER_ART_SHEETS).toHaveLength(80);
     expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(80);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
-      expect(sheet.file.endsWith('.jpg') || sheet.file.endsWith('.webp')).toBe(true);
+      if(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS.includes(sheet.id)){
+        expect(sheet.file).toBeUndefined();
+      }else{
+        expect(typeof sheet.file).toBe('string');
+        expect(sheet.file!.endsWith('.jpg') || sheet.file!.endsWith('.webp')).toBe(true);
+      }
       expect(['standard', 'petite', 'tall']).toContain(sheet.bodyArchetype);
     }
   });
 
-  it('loads all eighty eligible production art sources', () => {
+  it('keeps the 80-resident source manifest, build script and unresolved identity audit in sync',()=>{
+    const primary=npcProductionManifest.confirmedMappings;
+    const supplemental=npcProductionManifest.supplementalMagnificMappings;
+    expect(npcProductionManifest.sourceCount).toBe(64);
+    expect(primary).toHaveLength(64);
+    expect(new Set(primary.map(item=>item.id)).size).toBe(64);
+    expect(new Set(primary.map(item=>item.sourceFile)).size).toBe(64);
+    expect(supplemental).toHaveLength(0);
+    expect(new Set(primary.map(item=>item.id)).size).toBe(64);
+    expect(npcProductionManifest.nativeFallbackIds).toEqual(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS);
+    expect(npcProductionManifest.nativeFallbackIds).toHaveLength(16);
+    expect(new Set([...primary.map(item=>item.id),...npcProductionManifest.nativeFallbackIds]).size).toBe(80);
+    expect(npcProductionManifest.unmappedCount).toBe(16);
+    expect(npcProductionManifest.unmappedSourceFiles).toHaveLength(16);
+    expect(npcSpriteBuildScript).toContain(".resize(drawWidth,drawHeight,{fit:'fill',kernel:'nearest'})");
+    expect(npcSpriteBuildScript).toContain(".resize(78,76,{fit:'inside',kernel:'nearest'");
+    expect(npcSpriteBuildScript).toContain("const RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(");
+    for(const id of NPC_CHARACTER_ART_RETIRED_LEGACY_IDS){
+      expect(npcSpriteBuildScript,id+' must not be rebuilt from the retired source sheet').not.toContain('npc-magnific-sheets/'+id+'.jpg');
+    }
+    expect(npcSpriteBuildScript).toContain("file:'npc-character-sheets/'+id+'-character-sheet.jpg'");
+    expect(npcSpriteBuildScript).toContain("expressionPanels:[0,1,2,3]");
+    expect(npcSpriteBuildScript).toContain("actionPanels:[5,6,7]");
+    expect(npcSpriteBuildScript).toContain("file:'npc-magnific-sheets/npc_aster-expanded.jpg',\n      // This board has seven expression and seven action panels beneath the\n      // five-view turnaround; an eighth column split the edge panels in half.\n      columns:7");
+    expect(npcSpriteBuildScript).toContain("file:'npc-magnific-sheets/npc_postmark-agent-supplement.jpg'");
+    expect(npcSpriteBuildScript).toContain("actionPanels:[0,1,2,3,4,5]");
+    expect(new Set([...primary.map(item=>item.sourceFile),...npcProductionManifest.unmappedSourceFiles]).size).toBe(80);
+    expect(npcSpriteBuildMappings).toHaveLength(62);
+    expect(npcLegacySpriteBuildMappings).toHaveLength(2);
+    expect(new Set([...npcSpriteBuildMappings,...npcLegacySpriteBuildMappings].map(item=>item.id)).size).toBe(64);
+    for(const source of npcSpriteBuildMappings){
+      const mapping=primary.find(item=>item.id===source.id);
+      expect(mapping?.sourceFile).toBe(source.sourceFile);
+      expect(mapping?.bodyArchetype).toBe(source.bodyArchetype);
+    }
+    for(const source of npcLegacySpriteBuildMappings){
+      const mapping=primary.find(item=>item.id===source.id);
+      expect(mapping?.sourceFile).toBe(source.sourceFile);
+    }
+    expect(primary.filter(item=>item.status==='visual-qa-reviewed-runtime-map')).toHaveLength(49);
+    expect(primary.filter(item=>item.status==='provisional-runtime-blocked').map(item=>item.id).sort()).toEqual(['npc_orbit']);
+  });
+  it('loads role-aligned replacement sheets and excludes the remaining provisional mapping', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(80);
-    expect(flagged).toHaveLength(0);
-    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(80);
+    expect(eligible).toHaveLength(61);
+    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual([...NPC_CHARACTER_ART_RETIRED_LEGACY_IDS,'npc_aster','npc_orbit','npc_postmark'].sort());
+    expect(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS).toHaveLength(16);
+    for(const sheet of flagged){
+      expect(sheet.reviewNote).toBeTruthy();
+      expect(getNpcCharacterArtSheet(sheet.id)).toBeUndefined();
+      expect(getNpcCharacterArtTextureKey(sheet.id)).toBeUndefined();
+      expect(getNpcCharacterArtSources([sheet.id])).toHaveLength(0);
+    }
+    expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(eligible.length);
   });
 
-  it('restricts Nexus City source-rig loading to the 35 preview-cleared prebuilt identities',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(35);
+  it('restricts Nexus City source-rig loading to the 24 retained prebuilt identities',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
     for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
       const sheet=getNpcCharacterArtSheet(id);
       expect(sheet?.id).toBe(id);
@@ -68,7 +136,7 @@ describe('NPC character-sheet runtime art', () => {
     }
   });
 
-  it('loads only the requested, mapped NPC files and exposes stable texture keys', () => {
+  it('loads only the requested, retained NPC files and rejects a retired legacy sheet', () => {
     const requested = ['npc_mira', 'npc_pip', 'npc_berry', 'npc_unknown'];
     expect(getNpcCharacterArtSources(requested)).toEqual([
       {
@@ -84,36 +152,37 @@ describe('NPC character-sheet runtime art', () => {
         file: '/images/npc-character-sprites/npc_pip-production.webp',
         bodyArchetype: 'standard',
         prebuiltRig: true
-      },
-      {
-        id: 'npc_berry',
-        key: 'npc-art-source-npc_berry',
-        file: '/images/npc-character-sprites/npc_berry-production.webp',
-        bodyArchetype: 'standard',
-        prebuiltRig: true
       }
     ]);
     expect(getNpcCharacterArtTextureKey('npc_mira')).toBe('npc-art-npc_mira');
     expect(getNpcCharacterArtTextureKey('npc_comet')).toBe('npc-art-npc_comet');
-    expect(getNpcCharacterArtTextureKey('npc_berry')).toBe('npc-art-npc_berry');
+    expect(getNpcCharacterArtTextureKey('npc_berry')).toBeUndefined();
     expect(getNpcCharacterArtSheet('npc_unknown')).toBeUndefined();
   });
 
   it('maps the forty-four additional production identities, including eight dedicated named sheets, to canonical NPCs', () => {
     const ids = ["npc_kiwi","npc_snowdrop","npc_taffy","npc_rocket","npc_mint","npc_doodle","npc_pancake","npc_ripple","npc_fable","npc_coral","npc_waffle","npc_finch","npc_ember","npc_mallow","npc_sushi","npc_tulip","npc_zuzu","npc_bean","npc_captain","npc_locket","npc_fizz","npc_sable","npc_momo","npc_peep","npc_acorn","npc_moth","npc_bloop","npc_kumo","npc_aster","npc_velvet","npc_saffron","npc_quill","npc_iris","npc_orbit","npc_marina","npc_thistle","npc_cinder","npc_postmark","npc_echo","npc_fennel","npc_sol","npc_mistral","npc_peri","npc_emberly"];
     for (const id of ids) {
-      expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
-      expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+      if(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS.includes(id) || NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS.includes(id)){
+        expect(getNpcCharacterArtSheet(id)).toBeUndefined();
+        expect(getNpcCharacterArtSources([id])).toHaveLength(0);
+      }else{
+        expect(getNpcCharacterArtSheet(id)?.prebuiltRig).toBe(true);
+        expect(getNpcCharacterArtSources([id])).toHaveLength(1);
+      }
     }
   });
 
-  it('compiles all sixteen legacy review sheets into the same clean runtime sprite rig', () => {
+  it('keeps all sixteen retired legacy sheets out of every runtime art loader', () => {
     const ids = ['npc_fern','npc_bram','npc_nori','npc_tofu','npc_kiko','npc_puddle','npc_wisp','npc_sunny','npc_biscuit','npc_pebble','npc_berry','npc_clover','npc_miso','npc_button','npc_sprout','npc_bubbles'];
+    expect(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS).toEqual(ids);
     for (const id of ids) {
-      const sheet = getNpcCharacterArtSheet(id);
-      expect(sheet?.prebuiltRig).toBe(true);
-      expect(sheet?.file).toBe(id.replace('npc_', 'npc_') + '-production.webp');
-      expect(getNpcCharacterArtSources([id])[0]?.file).toBe('/images/npc-character-sprites/' + id + '-production.webp');
+      const sheet = NPC_CHARACTER_ART_SHEETS.find((item) => item.id === id);
+      expect(sheet?.runtimePreviewEligible).toBe(false);
+      expect(sheet?.reviewNote).toContain('retired from runtime');
+      expect(getNpcCharacterArtSheet(id)).toBeUndefined();
+      expect(getNpcCharacterArtTextureKey(id)).toBeUndefined();
+      expect(getNpcCharacterArtSources([id])).toHaveLength(0);
     }
   });
 
@@ -148,8 +217,9 @@ describe('NPC character-sheet runtime art', () => {
 
   it('keeps non-city source sheets on their compact shared scale',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
-    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE * NPC_CHARACTER_ART_FOOT_PIVOT.y).toBeCloseTo(64,8);
-    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-64,8);
+    expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE *
+      (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y)).toBeCloseTo(110,8);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-125.098,3);
     expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.78,5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y).toBe(116);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);
@@ -171,17 +241,11 @@ describe('NPC character-sheet runtime art', () => {
     expect(NPC_CHARACTER_ART_EMOTION_ANCHOR_Y).toBeCloseTo(-90.48,2);
     expect(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).toHaveLength(11);
     expect(new Set(NPC_CHARACTER_ART_EMOTION_FALLBACK_IDS).size).toBe(11);
-    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(9);
+    expect(Object.keys(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES)).toHaveLength(3);
     const expectedFaces:Record<string,Partial<Record<NpcCharacterEmotion,number>>> = {
       npc_mira:{happy:6,excited:7},
       npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
       npc_mochi:{happy:6,excited:7},
-      npc_fern:{happy:7},
-      npc_bram:{neutral:6},
-      npc_biscuit:{sleepy:6,happy:7,sad:10},
-      npc_pebble:{neutral:6,surprised:8},
-      npc_berry:{happy:6,excited:9},
-      npc_clover:{neutral:6}
     };
     for(const [id,frames] of Object.entries(expectedFaces)){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
@@ -194,13 +258,13 @@ describe('NPC character-sheet runtime art', () => {
       }
     }
     // No frame is treated as an authored expression merely because the
-    // generated 26-frame atlas contains pixels there. Only nine identities have
+    // generated 26-frame atlas contains pixels there. Only three identities have
     // explicitly reviewed face/mood mappings; all other residents use native
     // pixel-rendered facial expressions or an emotion bubble.
     const unreviewed=NPC_CHARACTER_ART_SHEETS.filter(sheet=>
       !Object.hasOwn(NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES,sheet.id)
     );
-    expect(unreviewed).toHaveLength(71);
+    expect(unreviewed).toHaveLength(77);
     for(const sheet of unreviewed){
       for(const emotion of ['neutral','happy','excited','sad','surprised','angry','curious','sleepy'] as const){
         expect(getNpcCharacterAuthoredEmotionFrameIndex(sheet.id,emotion)).toBeUndefined();
@@ -234,9 +298,26 @@ describe('NPC character-sheet runtime art', () => {
   });
 
   it('flags visual source-to-roster mismatches without changing stable NPC identifiers', () => {
-    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toHaveLength(9);
+    expect(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS).toEqual(['npc_orbit']);
+    expect(NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS).toEqual(['npc_aster','npc_postmark']);
+    for(const id of ['npc_aster','npc_postmark']){
+      const mapping=npcProductionManifest.confirmedMappings.find(item=>item.id===id);
+      expect(mapping?.supplementalFrameFiles).toHaveLength(2);
+      for(const file of mapping!.supplementalFrameFiles!){
+        const bytes=readFileSync(new URL('../../../images/'+file,import.meta.url));
+        expect(bytes.byteLength).toBeGreaterThan(10000);
+      }
+    }
+    for(const id of NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS){
+      const sheet=NPC_CHARACTER_ART_SHEETS.find((item)=>item.id===id);
+      expect(sheet?.runtimePreviewEligible).toBe(false);
+      expect(sheet?.reviewNote).toContain('authored');
+    }
     for(const id of NPC_CHARACTER_ART_MAPPING_REVIEW_IDS){
-      expect(getNpcCharacterArtSheet(id)?.id).toBe(id);
+      const mapping=NPC_CHARACTER_ART_SHEETS.find((sheet)=>sheet.id===id);
+      expect(mapping?.id).toBe(id);
+      expect(mapping?.runtimePreviewEligible).toBe(false);
+      expect(getNpcCharacterArtSheet(id)).toBeUndefined();
       expect(getNpcCharacterArtMappingReview(id)).toContain('owner confirmation');
     }
     expect(getNpcCharacterArtSheet('npc_quill')?.reviewNote).toBeUndefined();

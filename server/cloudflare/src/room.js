@@ -30,7 +30,81 @@ const COOP_OBJECTIVES = Object.freeze({
   "photo-expedition": ["landmark-shot", "wildlife-shot", "group-photo"],
   "scavenger-relay": ["find-first-clue", "find-second-clue", "return-relic"],
   "arcade-party": ["choose-arcade-game", "complete-round", "share-result"],
-  "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"]
+  "community-cleanup": ["collect-litter", "sort-recycling", "restore-square"],
+  "open-mic": ["choose-song", "perform-set", "cheer-performer"],
+  "book-club": ["pick-story", "share-thought", "recommend-book"]
+});
+export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
+  "festival-parade": Object.freeze({ "route-markers": { type: "move" }, "float-ready": { type: "emote", emote: "dance" }, "crowd-cheer": { type: "emote", emote: "cheer" } }),
+  // These objectives require interacting with a real, stable Nexus City fixture.
+  // The server validates the fixture ID and its authored map coordinate.
+  "garden-tending": Object.freeze({
+    "prepare-soil": { type: "object", objectId: "heartroot-planter-west", objectType: "planter" },
+    "water-plots": { type: "object", objectId: "heartroot-planter-east", objectType: "planter" },
+    "collect-seeds": { type: "object", objectId: "heartroot-flower-bed-west", objectType: "flower-bed" }
+  }),
+  "photo-expedition": Object.freeze({
+    "landmark-shot": { type: "object", objectId: "nexus-world-tree", objectType: "world-tree" },
+    "wildlife-shot": { type: "object", objectId: "world-tree-songbird", objectType: "songbird" },
+    "group-photo": { type: "object", objectId: "world-tree-bird-nest", objectType: "bird-nest" }
+  }),
+  "scavenger-relay": Object.freeze({
+    "find-first-clue": { type: "object", objectId: "heartroot-wish-sign", objectType: "sign" },
+    "find-second-clue": { type: "object", objectId: "meadow-east-stone-garden", objectType: "rock" },
+    "return-relic": { type: "object", objectId: "heartroot-garden-rock", objectType: "mossy-stone" }
+  }),
+  "arcade-party": Object.freeze({ "choose-arcade-game": { type: "move" }, "complete-round": { type: "emote", emote: "dance" }, "share-result": { type: "emote", emote: "cheer" } }),
+  "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } }),
+  "open-mic": Object.freeze({ "choose-song": { type: "move" }, "perform-set": { type: "emote", emote: "dance" }, "cheer-performer": { type: "emote", emote: "cheer" } }),
+  "book-club": Object.freeze({ "pick-story": { type: "move" }, "share-thought": { type: "emote", emote: "heart" }, "recommend-book": { type: "emote", emote: "wave" } })
+});
+/**
+ * Server-owned meetup stations are placed around Central Atrium. A check-in
+ * is valid only when the participant is physically at its station, performs
+ * the activity-specific lobby action there, and has another unblocked
+ * participant within eight tiles. Coordinates are zero-based world tiles.
+ */
+export const COOP_OBJECTIVE_STATIONS = Object.freeze({
+  "festival-parade": Object.freeze({
+    "route-markers": Object.freeze({ x: 61, y: 64, radius: 1 }),
+    "float-ready": Object.freeze({ x: 65, y: 61, radius: 1 }),
+    "crowd-cheer": Object.freeze({ x: 69, y: 64, radius: 1 })
+  }),
+  "garden-tending": Object.freeze({
+    "prepare-soil": Object.freeze({ x: 56, y: 76, radius: 1, actionType: "object", objectId: "heartroot-planter-west", objectType: "planter" }),
+    "water-plots": Object.freeze({ x: 72, y: 78, radius: 1, actionType: "object", objectId: "heartroot-planter-east", objectType: "planter" }),
+    "collect-seeds": Object.freeze({ x: 56, y: 56, radius: 1, actionType: "object", objectId: "heartroot-flower-bed-west", objectType: "flower-bed" })
+  }),
+  "photo-expedition": Object.freeze({
+    "landmark-shot": Object.freeze({ x: 68, y: 68, radius: 1, actionType: "object", objectId: "nexus-world-tree", objectType: "world-tree" }),
+    "wildlife-shot": Object.freeze({ x: 68, y: 56, radius: 1, actionType: "object", objectId: "world-tree-songbird", objectType: "songbird" }),
+    "group-photo": Object.freeze({ x: 74, y: 60, radius: 1, actionType: "object", objectId: "world-tree-bird-nest", objectType: "bird-nest" })
+  }),
+  "scavenger-relay": Object.freeze({
+    "find-first-clue": Object.freeze({ x: 68, y: 78, radius: 1, actionType: "object", objectId: "heartroot-wish-sign", objectType: "sign" }),
+    "find-second-clue": Object.freeze({ x: 36, y: 30, radius: 1, actionType: "object", objectId: "meadow-east-stone-garden", objectType: "rock" }),
+    "return-relic": Object.freeze({ x: 52, y: 76, radius: 1, actionType: "object", objectId: "heartroot-garden-rock", objectType: "mossy-stone" })
+  }),
+  "arcade-party": Object.freeze({
+    "choose-arcade-game": Object.freeze({ x: 61, y: 62, radius: 1 }),
+    "complete-round": Object.freeze({ x: 69, y: 62, radius: 1 }),
+    "share-result": Object.freeze({ x: 65, y: 70, radius: 1 })
+  }),
+  "community-cleanup": Object.freeze({
+    "collect-litter": Object.freeze({ x: 61, y: 68, radius: 1 }),
+    "sort-recycling": Object.freeze({ x: 65, y: 72, radius: 1 }),
+    "restore-square": Object.freeze({ x: 69, y: 68, radius: 1 })
+  }),
+  "open-mic": Object.freeze({
+    "choose-song": Object.freeze({ x: 58, y: 60, radius: 1 }),
+    "perform-set": Object.freeze({ x: 65, y: 57, radius: 1 }),
+    "cheer-performer": Object.freeze({ x: 72, y: 60, radius: 1 })
+  }),
+  "book-club": Object.freeze({
+    "pick-story": Object.freeze({ x: 58, y: 72, radius: 1 }),
+    "share-thought": Object.freeze({ x: 65, y: 75, radius: 1 }),
+    "recommend-book": Object.freeze({ x: 72, y: 72, radius: 1 })
+  })
 });
 
 function normalizeBlockedAccountIds(value) {
@@ -43,9 +117,14 @@ function normalizeBlockedAccountIds(value) {
 }
 
 function playersAreBlocked(left, right) {
-  if (!left?.publicAccountId || !right?.publicAccountId) return false;
-  return (Array.isArray(left.blockedAccountIds) && left.blockedAccountIds.includes(right.publicAccountId)) ||
-    (Array.isArray(right.blockedAccountIds) && right.blockedAccountIds.includes(left.publicAccountId));
+  // Lobby socket metadata uses publicAccountId; persisted co-op participants
+  // use accountId. Normalize both shapes so the same safety rule applies to
+  // live presence, restored sessions and reconnect attempts.
+  const leftAccountId = left?.publicAccountId ?? left?.accountId;
+  const rightAccountId = right?.publicAccountId ?? right?.accountId;
+  if (!leftAccountId || !rightAccountId) return false;
+  return (Array.isArray(left.blockedAccountIds) && left.blockedAccountIds.includes(rightAccountId)) ||
+    (Array.isArray(right.blockedAccountIds) && right.blockedAccountIds.includes(leftAccountId));
 }
 
 export function normalizeRoomId(value) {
@@ -318,7 +397,7 @@ export class PocketWorldRoom {
       for (const peer of this.joinedPeers("lobby", socket)) {
         if (peer.meta.publicAccountId === ownerAccountId) continue;
         sendJson(peer.socket, { type: "error", code: "ROOM_BECAME_PRIVATE", message: "The room owner made this lobby private. Join again with a valid invitation." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation required");
       }
     }
@@ -365,10 +444,11 @@ export class PocketWorldRoom {
     for (const peer of this.joinedPeers("lobby", socket)) {
       if (revoked.includes(peer.meta.publicAccountId)) {
         sendJson(peer.socket, { type: "error", code: "INVITE_REVOKED", message: "Your invitation to this private lobby was revoked." });
-        this.removeConnection(peer.socket, peer.meta);
+        await this.removeConnection(peer.socket, peer.meta);
         peer.socket.close(1008, "Private lobby invitation revoked");
       }
     }
+    await this.removeCoopParticipants(revoked);
     sendJson(socket, { type: "invite-revoked" });
   }
 
@@ -527,6 +607,12 @@ export class PocketWorldRoom {
       );
       const next = { ...meta, blockedAccountIds };
       updateAttachment(socket, next);
+      if (meta.channel === "lobby") {
+        // Persist the updated block list in the account-bound co-op participant
+        // record as well as removing any newly blocked participants. This keeps
+        // the safety decision effective while the blocker is temporarily offline.
+        await this.updateCoopParticipantBlockList(meta.publicAccountId, blockedAccountIds);
+      }
       for (const peer of this.joinedPeers(meta.channel, socket)) {
         const peerAccountId = peer.meta.publicAccountId;
         if (!peerAccountId) continue;
@@ -576,7 +662,7 @@ export class PocketWorldRoom {
     }
 
     if (message.type === "leave") {
-      this.removeConnection(socket, meta);
+      await this.removeConnection(socket, meta);
       sendJson(socket, { type: "left" });
       return;
     }
@@ -633,7 +719,7 @@ export class PocketWorldRoom {
       }
 
       if (Number.isFinite(meta.authExpiresAt) && meta.authExpiresAt <= now) {
-        if (meta.joined) this.removeConnection(socket, meta);
+        if (meta.joined) await this.removeConnection(socket, meta);
         socket.close(1008, "Authentication expired");
       }
     }
@@ -642,13 +728,13 @@ export class PocketWorldRoom {
 
   async webSocketClose(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta, true);
     await this.scheduleAuthenticationDeadline();
   }
 
   async webSocketError(socket) {
     const meta = attachment(socket);
-    if (meta?.joined) this.removeConnection(socket, meta);
+    if (meta?.joined) await this.removeConnection(socket, meta, true);
     await this.scheduleAuthenticationDeadline();
   }
 
@@ -705,16 +791,99 @@ export class PocketWorldRoom {
           displayName: item.displayName,
           ready: Boolean(item.ready)
         })),
-        objectives: (COOP_OBJECTIVES[session.activityId] ?? []).map((id) => ({
-          id,
-          contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
-          required: 2,
-          complete: (session.contributions?.[id]?.length ?? 0) >= 2,
-          selfContributed: Array.isArray(session.contributions?.[id]) &&
-            session.contributions[id].includes(recipient.publicAccountId)
-        }))
+        objectives: (COOP_OBJECTIVES[session.activityId] ?? []).map((id) => {
+          const station = COOP_OBJECTIVE_STATIONS[session.activityId]?.[id];
+          const requirement = COOP_OBJECTIVE_ACTIONS[session.activityId]?.[id];
+          return {
+            id,
+            contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
+            required: 2,
+            complete: (session.contributions?.[id]?.length ?? 0) >= 2,
+            selfContributed: Array.isArray(session.contributions?.[id]) &&
+              session.contributions[id].includes(recipient.publicAccountId),
+            station: station && requirement ? {
+              x: station.x, y: station.y, radius: station.radius,
+              actionType: requirement.type,
+              ...(requirement.type === "emote" ? { emote: requirement.emote } : {}),
+              ...(requirement.type === "object" ? {
+                objectId: requirement.objectId,
+                objectType: requirement.objectType
+              } : {})
+            } : null
+          };
+        })
       }
     });
+  }
+
+  async updateCoopParticipantBlockList(accountId, blockedAccountIds) {
+    const nextSession = await this.state.storage.transaction(async (txn) => {
+      const session = await txn.get(COOP_SESSION_KEY);
+      if (!session || !Array.isArray(session.participants)) return null;
+      const participants = session.participants.map((participant) =>
+        participant.accountId === accountId
+          ? { ...participant, blockedAccountIds: [...blockedAccountIds] }
+          : participant
+      ).filter((participant) => !playersAreBlocked(
+        { publicAccountId: accountId, blockedAccountIds },
+        participant
+      ) || participant.accountId === accountId);
+      if (participants.length === session.participants.length &&
+          session.participants.every((participant, index) =>
+            participant.blockedAccountIds?.join("|") === participants[index]?.blockedAccountIds?.join("|")
+          )) return null;
+      const hostRemoved = !participants.some((participant) => participant.accountId === session.hostAccountId);
+      const updated = {
+        ...session,
+        participants,
+        state: hostRemoved
+          ? "cancelled"
+          : participants.length >= 2 && participants.every((participant) => participant.ready)
+            ? "active"
+            : "waiting"
+      };
+      await txn.put(COOP_SESSION_KEY, updated);
+      return updated;
+    });
+    if (nextSession) await this.broadcastCoopSession(nextSession);
+  }
+
+  async removeCoopParticipants(accountIds) {
+    const revoked = new Set(Array.isArray(accountIds)
+      ? accountIds.filter((id) => typeof id === "string" && id.length > 0)
+      : []);
+    if (!revoked.size) return;
+    // Co-op messages also update this key inside a storage transaction. Apply
+    // revocation transactionally so a concurrent ready/objective action cannot
+    // overwrite the participant removal with an older session snapshot.
+    const nextSession = await this.state.storage.transaction(async (txn) => {
+      const session = await txn.get(COOP_SESSION_KEY);
+      if (!session || !Array.isArray(session.participants)) return null;
+      const participants = session.participants.filter((item) => !revoked.has(item.accountId));
+      if (participants.length === session.participants.length) return null;
+      const hostRemoved = revoked.has(session.hostAccountId);
+      const contributions = Object.fromEntries(
+        Object.entries(session.contributions ?? {}).map(([objectiveId, accountIds]) => [
+          objectiveId,
+          Array.isArray(accountIds) ? accountIds.filter((accountId) => !revoked.has(accountId)) : []
+        ])
+      );
+      const updated = {
+        ...session,
+        participants,
+        contributions,
+        state: session.state === "completed" || session.state === "cancelled"
+          ? session.state
+          : hostRemoved
+            ? "cancelled"
+            : participants.length >= 2 && participants.every((item) => item.ready)
+              ? "active"
+              : "waiting"
+      };
+      await txn.put(COOP_SESSION_KEY, updated);
+      return updated;
+    });
+    if (nextSession) await this.broadcastCoopSession(nextSession);
   }
 
   async broadcastCoopSession(session) {
@@ -759,6 +928,8 @@ export class PocketWorldRoom {
             displayName: meta.displayName,
             blockedAccountIds: meta.blockedAccountIds ?? [],
             ready: false,
+            readyAt: null,
+            lastObjectiveActionAt: 0,
             joinedAt: now
           }],
           contributions: Object.fromEntries(COOP_OBJECTIVES[message.activityId].map((id) => [id, []]))
@@ -776,6 +947,15 @@ export class PocketWorldRoom {
 
       const participantIndex = session.participants.findIndex((item) => item.accountId === meta.publicAccountId);
       if (message.type === "coop-join") {
+        const blockedParticipant = session.participants.find((participant) => {
+          if (participant.accountId === meta.publicAccountId) return false;
+          const connectedPeer = this.joinedPeers("lobby")
+            .find((peer) => peer.meta.publicAccountId === participant.accountId);
+          return playersAreBlocked(meta, connectedPeer?.meta ?? participant);
+        });
+        if (blockedParticipant) {
+          return { error: "COOP_PLAYER_BLOCKED", message: "A player in this activity is blocked by you or has blocked you." };
+        }
         if (participantIndex >= 0) {
           session.participants[participantIndex] = {
             ...session.participants[participantIndex],
@@ -793,6 +973,8 @@ export class PocketWorldRoom {
             displayName: meta.displayName,
             blockedAccountIds: meta.blockedAccountIds ?? [],
             ready: false,
+            readyAt: null,
+            lastObjectiveActionAt: 0,
             joinedAt: now
           });
         }
@@ -804,7 +986,10 @@ export class PocketWorldRoom {
           return { error: "COOP_NOT_PARTICIPANT", message: "Join this co-op activity before changing its state." };
         }
         if (message.type === "coop-ready") {
-          session.participants[participantIndex].ready = message.ready === true;
+          const ready = message.ready === true;
+          session.participants[participantIndex].ready = ready;
+          session.participants[participantIndex].readyAt = ready ? now : null;
+          session.participants[participantIndex].lastObjectiveActionAt = 0;
           session.participants[participantIndex].playerId = meta.id;
           session.state = session.participants.length >= 2 && session.participants.every((item) => item.ready)
             ? "active"
@@ -820,7 +1005,62 @@ export class PocketWorldRoom {
           const contributors = Array.isArray(session.contributions?.[message.objectiveId])
             ? session.contributions[message.objectiveId]
             : [];
-          if (!contributors.includes(meta.publicAccountId)) contributors.push(meta.publicAccountId);
+          if (!contributors.includes(meta.publicAccountId)) {
+            const requirement = COOP_OBJECTIVE_ACTIONS[session.activityId]?.[message.objectiveId];
+            const station = COOP_OBJECTIVE_STATIONS[session.activityId]?.[message.objectiveId];
+            const participant = session.participants[participantIndex];
+            const action = meta.lastCoopAction;
+            const lastObjectiveActionAt = Number.isFinite(participant.lastObjectiveActionAt)
+              ? participant.lastObjectiveActionAt : 0;
+            if (!requirement || !station) {
+              return { error: "COOP_OBJECTIVE_UNCONFIGURED", message: "This activity station is not configured. Choose another group activity." };
+            }
+            const stationDistance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+            if (stationDistance > station.radius) {
+              return {
+                error: "COOP_STATION_REQUIRED",
+                message: "Reach the marked activity station before checking in."
+              };
+            }
+            const readyPartnerAccounts = new Set(
+              session.participants
+                .filter((entry) => entry.ready && entry.accountId !== meta.publicAccountId)
+                .map((entry) => entry.accountId)
+            );
+            const nearbyPartner = this.joinedPeers("lobby").some(({ meta: peer }) =>
+              peer.id !== meta.id && peer.roomId === meta.roomId &&
+              peer.publicAccountId && readyPartnerAccounts.has(peer.publicAccountId) &&
+              !playersAreBlocked(meta, peer) &&
+              Math.abs(peer.x - meta.x) + Math.abs(peer.y - meta.y) <= 8
+            );
+            if (!nearbyPartner) {
+              return {
+                error: "COOP_PARTNER_REQUIRED",
+                message: "A second unblocked participant must be within eight tiles at the activity station."
+              };
+            }
+            const actionDistance = action && Number.isInteger(action.x) && Number.isInteger(action.y)
+              ? Math.abs(action.x - station.x) + Math.abs(action.y - station.y)
+              : Number.POSITIVE_INFINITY;
+            if (!action || !Number.isFinite(action.at) ||
+                !Number.isFinite(participant.readyAt) || action.at <= participant.readyAt ||
+                action.at <= lastObjectiveActionAt || action.type !== requirement.type ||
+                actionDistance > station.radius ||
+                (requirement.type === "emote" && action.emote !== requirement.emote) ||
+                (requirement.type === "object" &&
+                  (action.objectId !== requirement.objectId || action.objectType !== requirement.objectType))) {
+              return {
+                error: "COOP_ACTION_REQUIRED",
+                message: requirement.type === "object"
+                  ? "Interact with the exact marked town object after becoming ready."
+                  : requirement.type === "emote"
+                    ? "Perform the required emote at the marked station after becoming ready."
+                    : "Walk into the marked station after becoming ready before checking in."
+              };
+            }
+            participant.lastObjectiveActionAt = action.at;
+            contributors.push(meta.publicAccountId);
+          }
           session.contributions[message.objectiveId] = contributors;
           if (objectiveIds.every((id) => (session.contributions?.[id]?.length ?? 0) >= 2)) {
             session.state = "completed";
@@ -828,6 +1068,12 @@ export class PocketWorldRoom {
         } else if (message.type === "coop-leave") {
           const leavingHost = meta.publicAccountId === session.hostAccountId;
           session.participants.splice(participantIndex, 1);
+          session.contributions = Object.fromEntries(
+            Object.entries(session.contributions ?? {}).map(([objectiveId, accountIds]) => [
+              objectiveId,
+              Array.isArray(accountIds) ? accountIds.filter((accountId) => accountId !== meta.publicAccountId) : []
+            ])
+          );
           if (leavingHost) {
             session.state = "cancelled";
           } else {
@@ -933,15 +1179,74 @@ export class PocketWorldRoom {
         return;
       }
       if (meta.x === message.x && meta.y === message.y) return;
-      const next = { ...meta, x: message.x, y: message.y };
+      const coopSession = await this.state.storage.get(COOP_SESSION_KEY);
+      const isCoopParticipant = coopSession &&
+        !["cancelled", "completed"].includes(coopSession.state) &&
+        Array.isArray(coopSession.participants) &&
+        coopSession.participants.some((participant) => participant.accountId === meta.publicAccountId);
+      const stepDistance = Math.max(Math.abs(meta.x - message.x), Math.abs(meta.y - message.y));
+      if (isCoopParticipant && stepDistance !== 1) {
+        sendJson(socket, {
+          type: "error",
+          code: "COOP_STEP_REQUIRED",
+          message: "Move one tile at a time while participating in a shared activity."
+        });
+        return;
+      }
+      const next = {
+        ...meta, x: message.x, y: message.y,
+        lastCoopAction: {
+          type: "move", x: message.x, y: message.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
+      };
       updateAttachment(socket, next);
       this.broadcast("lobby", { type: "player-moved", playerId: meta.id, accountId: meta.publicAccountId ?? null, x: next.x, y: next.y }, socket);
       return;
     }
 
+    if (message.type === "coop-interact") {
+      const session = await this.state.storage.get(COOP_SESSION_KEY);
+      const participant = session?.participants?.find((item) => item.accountId === meta.publicAccountId);
+      if (!session || session.state !== "active" || !participant?.ready) {
+        sendJson(socket, { type: "error", code: "COOP_NOT_ACTIVE", message: "Join and ready for an active co-op activity before interacting with its objective." });
+        return;
+      }
+      const requirements = COOP_OBJECTIVE_ACTIONS[session.activityId] ?? {};
+      const match = Object.values(requirements).find((item) =>
+        item.type === "object" && item.objectId === message.objectId
+      );
+      const station = match && Object.values(COOP_OBJECTIVE_STATIONS[session.activityId] ?? {})
+        .find((item) => item.objectId === match.objectId);
+      if (!match || !station || typeof message.objectId !== "string") {
+        sendJson(socket, { type: "error", code: "INVALID_COOP_OBJECT", message: "That object is not an objective in this co-op activity." });
+        return;
+      }
+      const distance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+      if (distance > station.radius) {
+        sendJson(socket, { type: "error", code: "COOP_OBJECT_REQUIRED", message: "Move next to the exact objective object and interact with it." });
+        return;
+      }
+      updateAttachment(socket, {
+        ...meta,
+        lastCoopAction: {
+          type: "object", objectId: match.objectId, objectType: match.objectType,
+          x: meta.x, y: meta.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
+      });
+      return;
+    }
     if (message.type === "emote") {
       const allowed = ["wave", "heart", "dance", "cheer"];
       if (!allowed.includes(message.emote)) return;
+      updateAttachment(socket, {
+        ...meta,
+        lastCoopAction: {
+          type: "emote", emote: message.emote, x: meta.x, y: meta.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
+      });
       this.broadcast("lobby", { type: "player-emote", playerId: meta.id, accountId: meta.publicAccountId ?? null, emote: message.emote }, socket);
       return;
     }
@@ -1025,7 +1330,7 @@ export class PocketWorldRoom {
     sendJson(socket, { type: "error", code: "UNKNOWN_MESSAGE", message: "Unsupported signaling message." });
   }
 
-  removeConnection(socket, meta) {
+  async removeConnection(socket, meta, preserveCoopParticipantsForReconnect = false) {
     if (!meta?.joined) return;
     if (meta.channel === "lobby") {
       this.broadcast("lobby", { type: "player-left", playerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
@@ -1033,5 +1338,22 @@ export class PocketWorldRoom {
       this.broadcast("voice", { type: "peer-left", peerId: meta.id, accountId: meta.publicAccountId ?? null }, socket);
     }
     updateAttachment(socket, { ...meta, joined: false });
+    // Co-op tracks accounts, while lobby presence tracks sockets. Only remove
+    // the participant after their final joined lobby connection has left.
+    if (meta.channel === "lobby" && meta.publicAccountId) {
+      const stillConnected = this.joinedPeers("lobby").some(
+        (peer) => peer.meta.publicAccountId === meta.publicAccountId
+      );
+      if (!stillConnected) {
+        // A socket close/error is not an explicit co-op leave. Preserve every
+        // participant's account-bound readiness and contributions so a guest
+        // can rejoin the same active session after a transient network loss or
+        // Durable Object restart. Explicit Lobby leave, invite revocation and
+        // authentication expiry still remove participants through their own paths.
+        if (!preserveCoopParticipantsForReconnect) {
+          await this.removeCoopParticipants([meta.publicAccountId]);
+        }
+      }
+    }
   }
 }

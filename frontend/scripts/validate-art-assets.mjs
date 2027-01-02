@@ -61,6 +61,7 @@ function isSafeAssetId(value) {
 const buildingManifest = await readJson('public/images/nexus-city/buildings/manifest.json');
 const sourceManifest = await readJson('public/images/nexus-city/source-atlases/source-manifest.json');
 const npcReport = await readJson('public/images/npc-character-sprites/npc-art-build-report.json');
+const npcSourceManifest = await readJson('../images/npc-character-sheets/production-source-manifest.json');
 
 if (buildingManifest) {
   const assets = buildingManifest.assets;
@@ -68,7 +69,8 @@ if (buildingManifest) {
     fail('Building manifest must describe exactly 20 stable building assets.');
   } else {
     if (!unique(assets.map((asset) => asset.id))) fail('Building IDs must be unique.');
-    const sourceSlots=assets.map((asset)=>{
+    const sourceAssets=assets.filter(asset=>asset.outputKind!=='phaser-graphics-code-blueprint');
+    const sourceSlots=sourceAssets.map((asset)=>{
       const source=asset.source;
       if(!source||typeof source.file!=='string')return 'invalid:'+String(asset.id);
       return source.file+'#'+(source.layout==='2x2'
@@ -87,13 +89,14 @@ if (buildingManifest) {
         fail('Building ' + (asset.id || '<unknown>') + ' must declare a supported runtime raster, source-cropped or Phaser code-blueprint output kind.');
       }
       if (isCodeBlueprint) {
-        if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null) {
+        if (asset.status !== 'runtime-code-drawn' || asset.renderer !== 'drawNexusBuilding' || asset.runtimeTextureKey !== null || asset.source !== null) {
           fail('Building ' + asset.id + ' must declare its code renderer and must not claim a runtime raster texture key.');
         }
         const blueprintSource = await readFile(path.join(frontendRoot, 'src/game/nexus-building-art.ts'), 'utf8').catch(() => '');
         if (!blueprintSource || !blueprintSource.includes("id: '" + asset.id + "'")) {
           fail('Building ' + asset.id + ' has no matching hand-authored NexusBuildingBlueprint.');
         }
+        continue;
       }
       if (isSourceCrop) {
         if (asset.status !== 'runtime-source-cropped' || asset.renderer !== 'registerNexusCityArtTextures' || asset.runtimeTextureKey !== 'nexus-city-building-' + asset.id) {
@@ -110,6 +113,12 @@ if (buildingManifest) {
         continue;
       }
       const [columns, rows] = source.layout.split('x').map(Number);
+      if(source.background!==undefined&&!['paper','black','charcoal','transparent','checkerboard','magenta'].includes(source.background)){
+        fail('Building ' + asset.id + ' has an unsupported source background-removal mode.');
+      }
+      if(source.background==='magenta'&&(source.layout!=='1x1'||source.cellIndex!==0)){
+        fail('Building ' + asset.id + ' must use a dedicated 1×1 source image for magenta removal.');
+      }
       if(source.layout==='2x2'){
         if(!Number.isInteger(source.quadrant)||source.quadrant<0||source.quadrant>=4||
            Object.prototype.hasOwnProperty.call(source,'cellIndex')){
@@ -165,15 +174,63 @@ if (sourceManifest) {
   }
 }
 
+if (npcSourceManifest) {
+  const primary=Array.isArray(npcSourceManifest.confirmedMappings)?npcSourceManifest.confirmedMappings:[];
+  const supplemental=Array.isArray(npcSourceManifest.supplementalMagnificMappings)?npcSourceManifest.supplementalMagnificMappings:[];
+  const nativeFallback=Array.isArray(npcSourceManifest.nativeFallbackIds)?npcSourceManifest.nativeFallbackIds:[];
+  const sourceResidents=[...primary,...supplemental];
+  const allResidents=[...sourceResidents,...nativeFallback];
+  if(npcSourceManifest.sourceCount!==64||primary.length!==64||supplemental.length!==0||nativeFallback.length!==16){
+    fail('NPC production manifest must define 64 retained source rigs and 16 native identity fallbacks.');
+  }
+  const allResidentIds=[...sourceResidents.map(item=>item.id),...nativeFallback];
+  if(allResidentIds.length!==80||!unique(allResidentIds)){
+    fail('NPC production manifest must resolve exactly 80 unique canonical resident IDs across source rigs and native fallbacks.');
+  }
+  if(!unique(sourceResidents.map(item=>item.id)))fail('NPC retained source manifest contains duplicate source resident IDs.');
+  if(!unique(sourceResidents.map(item=>item.name)))fail('NPC retained source manifest contains duplicate resident names.');
+  if(nativeFallback.some(id=>sourceResidents.some(item=>item.id===id)))fail('A native fallback NPC must not also be counted as a retained source rig.');
+  for(const resident of sourceResidents){
+    if(!/^npc_[a-z0-9_]+$/.test(resident.id||''))fail('NPC source manifest contains an invalid stable resident ID.');
+    if(resident.bodyArchetype!==undefined&&!['standard','petite','tall'].includes(resident.bodyArchetype))fail('NPC '+resident.id+' has an unsupported body archetype.');
+    const sourcePath=path.resolve(frontendRoot,'..','images',resident.sourceFile||'');
+    try{await stat(sourcePath);}catch{fail('NPC '+resident.id+' source sheet is missing: '+String(resident.sourceFile));}
+  }
+  const fineVoxelSource = await readFile(path.join(frontendRoot,'src/game/fine-voxel-character.ts'),'utf8').catch(()=> '');
+  const nativeRedrawStart=fineVoxelSource.indexOf('export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS');
+  const nativeRedrawEnd=fineVoxelSource.indexOf(']);',nativeRedrawStart);
+  const nativeRedrawBlock=nativeRedrawStart>=0&&nativeRedrawEnd>nativeRedrawStart
+    ? fineVoxelSource.slice(nativeRedrawStart,nativeRedrawEnd)
+    : '';
+  if(!nativeRedrawBlock)fail('Could not locate the native pixel-art resident renderer identity registry.');
+  for(const id of nativeFallback){
+    if(!/^npc_[a-z0-9_]+$/.test(id)||!nativeRedrawBlock.includes("'"+id+"'")){
+      fail('NPC '+id+' is marked as a native fallback but has no hand-authored native identity renderer entry.');
+    }
+  }
+  const blocked=primary.filter(item=>item.status==='provisional-runtime-blocked'||item.runtimePreviewEligible===false);
+  if(blocked.length)warn(blocked.length+' NPC source mappings remain blocked from preview pending exact-head frame/identity review: '+blocked.map(item=>item.id).join(', '));
+  const pendingOwner=primary.filter(item=>item.visualQa?.ownerSignOff==='pending').length;
+  if(pendingOwner)warn(pendingOwner+' NPC source mappings have source-to-roster QA recorded but still await owner visual sign-off.');
+  warn(nativeFallback.length+' residents intentionally use native pixel identity redraws instead of the retired low-quality source sheets.');
+}
 if (npcReport) {
   const characters = npcReport.characters;
   if (npcReport.schemaVersion !== 8 || npcReport.rigSize !== 128 || npcReport.frameCount !== 26 || npcReport.paletteColorCount !== 32) {
     fail('NPC build report does not match the 128px / 26-frame / 32-colour production contract.');
   }
-  if (!Array.isArray(characters) || characters.length !== 80) {
-    fail('NPC build report must contain exactly 80 generated character rigs.');
+  if (!Array.isArray(characters) || characters.length !== 64) {
+    fail('NPC build report must contain exactly 64 retained source character rigs.');
   } else {
     if (!unique(characters.map((character) => character.id))) fail('NPC generated character IDs must be unique.');
+    const fallbackIds=Array.isArray(npcReport.nativeFallbackCharacterIds)?npcReport.nativeFallbackCharacterIds:[];
+    const manifestFallbackIds=Array.isArray(npcSourceManifest?.nativeFallbackIds)?npcSourceManifest.nativeFallbackIds:[];
+    const runtimeIds=[...characters.map(character=>character.id),...fallbackIds];
+    if(npcReport.runtimeResidentCount!==80||fallbackIds.length!==16||
+       JSON.stringify(fallbackIds)!==JSON.stringify(manifestFallbackIds)||
+       runtimeIds.length!==80||!unique(runtimeIds)){
+      fail('NPC build report must account for 64 source rigs plus the same 16 unique native fallbacks in the 80-resident roster.');
+    }
     for (const character of characters) {
       if (!isSafeAssetId(character.id)) {
         fail('NPC ID must be a safe lowercase slug: ' + String(character.id));
@@ -190,12 +247,14 @@ if (npcReport) {
     }
     const incomplete = Array.isArray(npcReport.incompleteCharacters) ? npcReport.incompleteCharacters : [];
     if (incomplete.length) {
-      warn(incomplete.length + '/80 NPCs contain generated fallback emotion/action frames. They are runtime-safe but are not fully authored animation sets.');
+      warn(incomplete.length + '/64 retained source rigs contain generated fallback emotion/action frames. They are runtime-safe but are not fully authored animation sets.');
     }
     const authoredExpressions = characters.reduce((total, character) => total + (character.expressionsFound || 0), 0);
     const authoredActions = characters.reduce((total, character) => total + (character.actionsFound || 0), 0);
     console.log('NPC_ART_SUMMARY ' + JSON.stringify({
       characters: characters.length,
+      runtimeResidents: npcReport.runtimeResidentCount,
+      nativeFallbacks: npcReport.nativeFallbackCharacterIds.length,
       authoredExpressions,
       authoredActions,
       charactersWithFallbacks: incomplete.length

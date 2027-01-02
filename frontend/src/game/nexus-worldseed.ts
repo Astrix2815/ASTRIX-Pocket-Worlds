@@ -1,4 +1,5 @@
 import type { WorldClockSeason } from '../core/world-clock';
+import { addInventoryItem, type InventoryItemId, type InventoryState } from './inventory';
 
 export const WORLDSEED_SCHEMA_VERSION = 1 as const;
 export const WORLDSEED_PLOT_IDS = Object.freeze([
@@ -28,7 +29,7 @@ export interface WorldseedSpecies {
   growthMinutes: number;
   waterEveryMinutes: number;
   parentSpecies?: readonly [string, string];
-  harvestItemId: string;
+  harvestItemId: InventoryItemId;
 }
 export interface WorldseedPlot {
   id: string;
@@ -48,7 +49,7 @@ export const WORLDSEED_SPECIES: readonly WorldseedSpecies[] = Object.freeze([
   { id: 'moon-bloom', name: 'Moon Bloom', seasons: ['autumn', 'winter'], growthMinutes: 1080, waterEveryMinutes: 360, harvestItemId: 'moon-bloom' },
   { id: 'resonance-vine', name: 'Resonance Vine', seasons: ['summer', 'autumn'], growthMinutes: 1440, waterEveryMinutes: 300, harvestItemId: 'resonance-shard' },
   { id: 'stardust-orchid', name: 'Stardust Orchid', seasons: ['spring', 'winter'], growthMinutes: 1800, waterEveryMinutes: 420, harvestItemId: 'stardust' },
-  { id: 'glass-daisy', name: 'Glass Daisy', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 900, waterEveryMinutes: 300, harvestItemId: 'glass-bead' },
+  { id: 'glass-daisy', name: 'Glass Daisy', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 900, waterEveryMinutes: 300, harvestItemId: 'glass_bead' },
   { id: 'aurora-bloom', name: 'Aurora Bloom', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 1500, waterEveryMinutes: 300, harvestItemId: 'aurora-pollen' },
   { id: 'echo-orchid', name: 'Echo Orchid', seasons: ['spring', 'summer', 'autumn', 'winter'], growthMinutes: 1800, waterEveryMinutes: 360, harvestItemId: 'echo-seed' }
 ]);
@@ -88,6 +89,45 @@ export function getWorldseedGrowthStage(plot: WorldseedPlot, now: string): World
   if (progress >= species.growthMinutes * 0.15) return 'sprout';
   return 'seed';
 }
+export type WorldseedHarvestStatus = 'harvested' | 'not-ready' | 'bag-full';
+export interface WorldseedHarvestResult {
+  status: WorldseedHarvestStatus;
+  garden: WorldseedGardenState;
+  journal: WorldseedJournalEntry[];
+  inventory: InventoryState;
+  itemId?: InventoryItemId;
+  added: number;
+}
+
+/** Harvest is atomic: a full bag leaves the crop, journal and inventory untouched. */
+export function harvestWorldseed(
+  state:WorldseedGardenState,
+  plotId:string,
+  harvestedAt:string,
+  journal:readonly WorldseedJournalEntry[],
+  inventory:InventoryState
+):WorldseedHarvestResult{
+  const plot=state.plots[plotId];
+  const species=plot?.speciesId?WORLDSEED_SPECIES.find(item=>item.id===plot.speciesId):undefined;
+  if(!plot||!species||!isValidWorldseedTimestamp(harvestedAt)||
+     getWorldseedGrowthStage(plot,harvestedAt)!=='harvestable'){
+    return {status:'not-ready',garden:state,journal:[...journal],inventory,added:0};
+  }
+  const added=addInventoryItem(inventory,species.harvestItemId,1);
+  if(added.remaining>0){
+    return {status:'bag-full',garden:state,journal:[...journal],inventory,added:0};
+  }
+  const garden:WorldseedGardenState={
+    ...state,
+    plots:{
+      ...state.plots,
+      [plotId]:{...plot,speciesId:null,plantedAt:null,lastWateredAt:null,growthMinutesAccrued:0,hybridParents:undefined}
+    }
+  };
+  const nextJournal=[...journal,{speciesId:species.id,harvestedAt,count:1}].slice(-WORLDSEED_JOURNAL_LIMIT);
+  return {status:'harvested',garden,journal:nextJournal,inventory:added.inventory,itemId:species.harvestItemId,added:added.added};
+}
+
 export function crossbreedWorldseed(state: WorldseedGardenState, plotId: string, firstParent: string, secondParent: string, createdAt: string): WorldseedGardenState {
   const plot = state.plots[plotId];
   const recipe = WORLDSEED_HYBRIDS.find((item) => item.parents.includes(firstParent as never) && item.parents.includes(secondParent as never));

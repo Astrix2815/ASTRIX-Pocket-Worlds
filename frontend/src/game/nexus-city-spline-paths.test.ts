@@ -24,11 +24,11 @@ describe('Nexus City continuous display paths',()=>{
       expect(distance).toBeLessThan(1.5);
     }
   });
-  it('keeps road splines continuous across meadow and sand while protecting water and stone',()=>{
+  it('keeps road splines continuous across meadow, sand and stone while protecting water',()=>{
     expect(canDrawNexusCitySplineOnSurface('sand','grass')).toBe(true);
     expect(canDrawNexusCitySplineOnSurface('sand','sand')).toBe(true);
     expect(canDrawNexusCitySplineOnSurface('sand','water')).toBe(false);
-    expect(canDrawNexusCitySplineOnSurface('sand','stone')).toBe(false);
+    expect(canDrawNexusCitySplineOnSurface('sand','stone')).toBe(true);
     expect(canDrawNexusCitySplineOnSurface('sand',undefined)).toBe(false);
   });
   it('limits river highlights to water cells only',()=>{

@@ -1,6 +1,10 @@
 import type Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
 import type { WorldAtmosphere } from './world-atmosphere';
+import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
+import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
+import { getNexusCityDistrictAccent } from './nexus-city-ecosystem-artwork';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 export interface NexusBuildingBlueprint {
   id: string;
@@ -34,6 +38,13 @@ export const NEXUS_BUILDING_BLUEPRINTS: readonly NexusBuildingBlueprint[] = Obje
   { id: 'city-building-garden-house-19', name: 'Sunroom Garden House', family: 'sunroom-garden-house', footprint: [5, 5], silhouette: 'stone-cottage-with-curved-glass-wing', signature: ['stone cottage core', 'curved conservatory wing', 'copper roof ribs', 'raised planting beds'] },
   { id: 'city-building-cottage-20', name: 'Whisperwood Cottage', family: 'whisperwood-cottage', footprint: [4, 4], silhouette: 'low-mossed-hip-roof', signature: ['low broad hip roof', 'moss and vine edging', 'deep-set round door', 'woodland path'] }
 ] as const);
+
+/** Convert a saved building center to the top-left corner of its grid footprint. */
+export function getNexusBuildingGridOrigin(
+  center: { x: number; y: number }, footprint: readonly [number, number]
+): { x: number; y: number } {
+  return { x: center.x - Math.floor(footprint[0] / 2), y: center.y - Math.floor(footprint[1] / 2) };
+}
 
 export function getNexusBuildingBlueprint(identity: string): NexusBuildingBlueprint | undefined {
   return NEXUS_BUILDING_BLUEPRINTS.find((blueprint) => blueprint.id === identity);
@@ -85,8 +96,13 @@ interface Painter {
   polygon(color: number, points: readonly (readonly [number, number])[], outline: number, alpha?: number): void;
 }
 
+export const NEXUS_BUILDING_ART_STYLE = Object.freeze({ referenceFootprintCells: 5, navigationTilePx: NEXUS_CITY_VISUAL_SCALE.navigationTilePx, pixelStep: NEXUS_CITY_VISUAL_SCALE.pixelSnapPx, fit: NEXUS_CITY_VISUAL_SCALE.buildingFit } as const);
+
 function createPainter(g: Phaser.GameObjects.Graphics, cx: number, cy: number, footprint: readonly [number, number]): Painter {
-  const sx = footprint[0] * 32 / 160, sy = footprint[1] * 32 / 160, block = 2;
+  const referenceSizePx = NEXUS_BUILDING_ART_STYLE.referenceFootprintCells * NEXUS_BUILDING_ART_STYLE.navigationTilePx;
+  const sx = footprint[0] * NEXUS_BUILDING_ART_STYLE.navigationTilePx / referenceSizePx * NEXUS_BUILDING_ART_STYLE.fit;
+  const sy = footprint[1] * NEXUS_BUILDING_ART_STYLE.navigationTilePx / referenceSizePx * NEXUS_BUILDING_ART_STYLE.fit;
+  const block = NEXUS_BUILDING_ART_STYLE.pixelStep;
   const snap = (value: number): number => Math.round(value / block) * block;
   const x = (value: number): number => snap(cx + value * sx);
   const y = (value: number): number => snap(cy + value * sy);
@@ -303,6 +319,48 @@ function flowerBox(p: Painter, c: Palette, x: number, y: number): void {
   p.oval(0xe49aae, x + 12, y - 6, 6, 6);
 }
 
+/** Exact pixel-sign copy for the three public Market Street storefronts. */
+export const NEXUS_BUILDING_SIGN_LABELS = Object.freeze({
+  'city-building-market-workshop-05': ['MARKET HALL'],
+  'city-building-market-workshop-06': ['CLOCKWORK', 'WORKSHOP'],
+  'city-building-market-workshop-07': ['VILLAGE', 'BAKERY']
+} as const);
+const PIXEL_SIGN_GLYPHS:Readonly<Record<string,readonly string[]>>=Object.freeze({
+  A:['010','101','111','101','101'],B:['110','101','110','101','110'],
+  C:['011','100','100','100','011'],D:['110','101','101','101','110'],
+  E:['111','100','110','100','111'],F:['111','100','110','100','100'],
+  G:['011','100','101','101','011'],H:['101','101','111','101','101'],
+  I:['111','010','010','010','111'],K:['101','101','110','101','101'],
+  L:['100','100','100','100','111'],M:['101','111','111','101','101'],
+  N:['101','111','111','111','101'],O:['010','101','101','101','010'],
+  P:['110','101','110','100','100'],R:['110','101','110','101','101'],
+  S:['011','100','010','001','110'],T:['111','010','010','010','010'],
+  U:['101','101','101','101','111'],V:['101','101','101','101','010'],
+  W:['101','101','111','111','101'],Y:['101','101','010','010','010'],
+  ' ':['000','000','000','000','000']
+});
+function wordSign(p:Painter,c:Palette,x:number,y:number,lines:readonly string[]):void{
+  const widest=Math.max(...lines.map(line=>line.length));
+  const width=widest*8+8,height=lines.length*12+12;
+  p.line(c.timber,3,x,y-height-2,x,y+16);
+  p.round(c.outline,x-width/2,y-height-4,width,height,2);
+  p.round(c.timber,x-width/2+2,y-height-2,width-4,height-4,1);
+  p.rect(c.plasterLight,x-width/2+4,y-height,width-8,height-8);
+  lines.forEach((line,lineIndex)=>{
+    const lineWidth=line.length*8;
+    const left=x-lineWidth/2;
+    [...line].forEach((character,charIndex)=>{
+      const glyph=PIXEL_SIGN_GLYPHS[character]??PIXEL_SIGN_GLYPHS[' ']!;
+      glyph.forEach((row,rowIndex)=>{
+        [...row].forEach((pixel,columnIndex)=>{
+          if(pixel==='1')p.rect(c.outline,left+charIndex*8+columnIndex*2,
+            y-height+6+lineIndex*12+rowIndex*2,2,2);
+        });
+      });
+    });
+  });
+}
+
 function sign(p: Painter, c: Palette, x: number, y: number, kind: 'star' | 'bread' | 'gear' | 'leaf' | 'wave' | 'gallery'): void {
   p.line(c.timber, 3, x, y - 4, x, y + 14);
   p.round(c.outline, x - 15, y - 18, 30, 22, 4);
@@ -462,7 +520,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       shadow(p, 170); mainFacade(p, c, 69, -45, 28, 14);
       roofGable(p, c, 47, -95, -42, -35, 8); roofGable(p, c, 47, -92, -42, 35, 8);
       windowArch(p, c, -55, -20, 21, 32); windowArch(p, c, -17, -20, 24, 32); windowArch(p, c, 30, -20, 21, 32);
-      awning(p, c, -64, -7, 128, 8); sign(p, c, 0, -56, 'leaf');
+      awning(p, c, -64, -7, 128, 8); wordSign(p, c, 0, -56, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-05']);
       marketGoods(p, -43, 15); marketGoods(p, 4, 15); marketGoods(p, 52, 15);
       p.line(c.timber, 3, -64, -42, -64, 22); p.line(c.timber, 3, 64, -42, 64, 22);
       lantern(p, c, -58, -30); lantern(p, c, 57, -30); porch(p, c, 132, 25, 10, false);
@@ -480,7 +538,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       p.round(c.outline, -29, -12, 58, 42, 4); p.round(c.timber, -25, -9, 50, 36, 3);
       p.line(c.timberLight, 1.5, 0, -6, 0, 25); p.line(c.timber, 2, -20, -5, -20, 25); p.line(c.timber, 2, 20, -5, 20, 25);
       p.round(c.metal, -3, 7, 6, 8, 2); windowArch(p, c, -54, -28, 17, 23);
-      sign(p, c, 49, -53, 'gear'); p.round(c.stone, 40, 15, 25, 8, 2); p.round(c.metal, 45, 11, 15, 6, 2);
+      wordSign(p, c, 0, -53, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-06']); p.round(c.stone, 40, 15, 25, 8, 2); p.round(c.metal, 45, 11, 15, 6, 2);
       p.line(c.timber, 2, 43, 13, 43, -3); p.oval(c.warm, 0, 5, 19, 13, 0.15);
       break;
     case 'village-bakery':
@@ -490,7 +548,7 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
       for (let x = -62; x < 64; x += 11) p.line(c.roofDark, 1, x, -48, x + 4, -40, 0.74);
       chimney(p, c, 42, -42, 55, true); awning(p, c, -47, -6, 95, 6);
       windowArch(p, c, -49, -29, 25, 30); windowArch(p, c, 21, -29, 25, 30);
-      doorArch(p, c, -9, -10, 18, 30); sign(p, c, 48, -47, 'bread'); marketGoods(p, -43, 15); lantern(p, c, -55, -23);
+      doorArch(p, c, -9, -10, 18, 30); wordSign(p, c, 0, -47, NEXUS_BUILDING_SIGN_LABELS['city-building-market-workshop-07']); marketGoods(p, -43, 15); lantern(p, c, -55, -23);
       break;
     case 'guildhall':
       shadow(p, 180); mainFacade(p, c, 66, -51, 28, 18); timberGable(p, c, 67, -50, -109); roofGable(p, c, 79, -120, -45, 0, 11);
@@ -646,12 +704,105 @@ function drawFamily(p: Painter, c: Palette, family: string, atmosphere?: Pick<Wo
   }
 }
 
+/**
+ * Stable per-frontage ornament selection. Secondary houses intentionally reuse
+ * the twenty authored architectural families for collision/interior parity, but
+ * their street-facing trim must not look like repeated cloned buildings.
+ */
+export interface NexusBuildingFrontageVariant {
+  readonly style: number;
+  readonly accent: number;
+  readonly mirrored: boolean;
+  readonly districtAccent: number | undefined;
+}
+export function getNexusBuildingFrontageVariant(identity:string):NexusBuildingFrontageVariant {
+  let hash=2166136261;
+  for(let index=0;index<identity.length;index++){
+    hash^=identity.charCodeAt(index);
+    hash=Math.imul(hash,16777619);
+  }
+  const value=hash>>>0;
+  return Object.freeze({style:value%8,accent:(value>>>8)%5,mirrored:(value&0x10000)!==0,districtAccent:getNexusCityDistrictAccent(identity)});
+}
+function drawNexusBuildingFrontageVariant(p:Painter,c:Palette,identity:string):void {
+  const variant=getNexusBuildingFrontageVariant(identity);
+  const accent=[c.accent,c.metal,c.warm,c.glass,c.moss][variant.accent]!;
+  const districtAccent=variant.districtAccent;
+  const side=variant.mirrored?1:-1;
+  // All ornaments stay on the lower facade band, use the same snapped painter,
+  // and leave the canonical entrance/roof silhouette untouched.
+  if(districtAccent!==undefined)p.round(districtAccent,side*48,-43,9,5,1);
+  switch(variant.style){
+    case 0:
+      p.round(c.timberDark,side*48-8,-17,18,28,2);
+      p.round(accent,side*48-6,-14,14,18,2);
+      p.line(c.timberLight,2,side*48-2,-11,side*48-2,-1);
+      p.round(c.moss,side*53,12,22,9,2);
+      p.round(c.moss,side*53-3,8,8,7,3);
+      p.round(c.moss,side*53+4,7,9,8,3);
+      break;
+    case 1:
+      p.round(c.timberDark,side*37,-39,28,13,2);
+      p.round(c.timber,side*37,-37,24,9,2);
+      p.round(accent,side*37,-35,14,5,1);
+      p.line(c.metal,2,side*37,-26,side*37,-20);
+      p.round(c.warm,side*37,-19,6,6,3);
+      break;
+    case 2:
+      for(const offset of [-1,1]){
+        const x=side*offset*34;
+        p.round(c.timberDark,x,-24,9,25,1);
+        p.rect(accent,x,-22,5,19);
+        p.line(c.timberLight,2,x+2,-20,x+2,-5);
+      }
+      p.round(c.stone,side*45,13,27,7,2);
+      break;
+    case 3:
+      p.polygon(c.timber,[[side*10,-18],[side*48,-18],[side*54,-9],[side*15,-9]],c.timberDark);
+      for(let stripe=0;stripe<4;stripe++){
+        const x=side*(17+stripe*9);
+        p.line(accent,3,x,-17,x+2,-10);
+      }
+      p.line(c.timberDark,2,side*13,-8,side*51,-8);
+      break;
+    case 4:
+      p.round(c.timberDark,side*25,8,35,10,2);
+      p.round(c.moss,side*25,5,31,8,2);
+      for(let flower=0;flower<4;flower++){
+        p.round(flower%2?c.warm:accent,side*(13+flower*8),2,5,5,2);
+        p.rect(c.moss,side*(15+flower*8),7,2,5);
+      }
+      break;
+    case 5:
+      p.round(c.timberDark,side*53,-28,12,18,2);
+      p.round(c.metal,side*53,-26,8,13,2);
+      p.round(c.warm,side*53,-24,4,8,1);
+      p.line(c.timberDark,2,side*53,-29,side*53,-34);
+      p.round(c.stone,side*42,14,26,8,2);
+      break;
+    case 6:
+      p.round(c.stoneDark,side*48,8,30,12,2);
+      p.round(c.stoneLight,side*48,5,26,8,2);
+      p.round(accent,side*48,3,10,5,1);
+      p.line(c.timberDark,2,side*35,10,side*61,10);
+      break;
+    default:
+      p.round(c.timberDark,side*32,-31,18,25,2);
+      p.round(c.glass,side*32,-28,12,17,1);
+      p.line(accent,2,side*32,-26,side*32,-12);
+      p.round(c.warm,side*49,13,10,8,2);
+      p.round(c.moss,side*53,8,18,7,3);
+      break;
+  }
+}
+
 export function drawNexusBuilding(
   graphics: Phaser.GameObjects.Graphics,
   centerX: number,
   centerY: number,
   identity: string,
-  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>
+  atmosphere?: Pick<WorldAtmosphere, 'dayPart' | 'weather' | 'season'>,
+  frontageVariantId?: string
 ): void {
   const blueprint = getNexusBuildingBlueprint(identity);
   if (!blueprint) return;
@@ -680,8 +831,12 @@ export function drawNexusBuilding(
   const palette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
   const painter = createPainter(graphics, Math.round(centerX), Math.round(centerY), blueprint.footprint);
   drawFamily(painter, palette, blueprint.family, atmosphere);
+  if(frontageVariantId)drawNexusBuildingFrontageVariant(painter,palette,frontageVariantId);
 }
 
 export function getNexusBuildingFootprint(identity: string): readonly [number, number] | undefined {
-  return getNexusBuildingBlueprint(identity)?.footprint;
+  const templateId = getNexusEstateHouseTemplateId(identity)
+    ?? getNexusSecondaryBuilding(identity)?.templateId
+    ?? identity;
+  return getNexusBuildingBlueprint(templateId)?.footprint;
 }

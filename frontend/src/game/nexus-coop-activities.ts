@@ -1,5 +1,5 @@
 import { CENTRAL_LOBBY_MAX_PLAYERS, CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS, normalizeLobbyRoomId } from './lobby-presence';
-export type NexusCoopActivityId = 'festival-parade' | 'garden-tending' | 'photo-expedition' | 'scavenger-relay' | 'arcade-party' | 'community-cleanup';
+export type NexusCoopActivityId = 'festival-parade' | 'garden-tending' | 'photo-expedition' | 'scavenger-relay' | 'arcade-party' | 'community-cleanup' | 'open-mic' | 'book-club';
 export interface NexusCoopActivityDefinition {
   id: NexusCoopActivityId;
   title: string;
@@ -23,7 +23,9 @@ export const NEXUS_COOP_ACTIVITIES: readonly NexusCoopActivityDefinition[] = Obj
   { id: 'photo-expedition', title: 'Photo Expedition', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'creative' },
   { id: 'scavenger-relay', title: 'Scavenger Relay', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'game' },
   { id: 'arcade-party', title: 'Astral Arcade Party', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'game' },
-  { id: 'community-cleanup', title: 'Community Cleanup', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'social' }
+  { id: 'community-cleanup', title: 'Community Cleanup', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'social' },
+  { id: 'open-mic', title: 'Riverside Open Mic', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'creative' },
+  { id: 'book-club', title: 'Companion Book Club', minPlayers: 2, maxPlayers: 8, voiceOptional: true, lobbyZone: 'social' }
 ]);
 export function createNexusCoopSession(activityId: NexusCoopActivityId, roomId: string, hostPlayerId: string, participantIds: readonly string[], startedAt: string): NexusCoopActivitySession {
   const definition = NEXUS_COOP_ACTIVITIES.find((item) => item.id === activityId);
@@ -39,6 +41,25 @@ export function createNexusCoopSession(activityId: NexusCoopActivityId, roomId: 
     startedAt, state: 'active'
   };
 }
+/** Map recurring town gatherings to a playable shared activity without guessing from translated titles. */
+export function getNexusCoopActivityForTownEvent(eventId: string): NexusCoopActivityId | null {
+  const mapping: Readonly<Record<string, NexusCoopActivityId>> = {
+    'midweek-market': 'scavenger-relay',
+    'gardeners-circle': 'garden-tending',
+    'riverside-open-mic': 'open-mic',
+    'stargazing-circle': 'photo-expedition',
+    'city-photo-walk': 'photo-expedition',
+    'arcade-social-night': 'arcade-party',
+    'community-cleanup': 'community-cleanup',
+    'companion-book-club': 'book-club',
+    bloomlight: 'garden-tending',
+    starfall: 'photo-expedition',
+    harvest: 'scavenger-relay',
+    snowglow: 'festival-parade'
+  };
+  return mapping[eventId] ?? null;
+}
+
 export function isNexusCoopLobbyCompatible(participantCount: number): boolean {
   return Number.isInteger(participantCount) && participantCount >= 2 && participantCount <= CENTRAL_LOBBY_MAX_PLAYERS;
 }

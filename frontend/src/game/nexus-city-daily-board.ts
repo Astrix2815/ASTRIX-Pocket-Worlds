@@ -4,7 +4,13 @@ import {
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
-import { getNexusCityBirthdaysOnDate, getNexusCityFestival } from './nexus-city-life';
+import {
+  getNexusCityBirthdaysOnDate,
+  getNexusCityFestival,
+  getNexusCityResidentPositions,
+  NEXUS_CITY_DISTRICTS,
+  type NexusDistrictId
+} from './nexus-city-life';
 import { getWorldCharacter } from './world-characters';
 import { NEXUS_CITY_RESIDENT_IDS } from './nexus-city-life';
 
@@ -21,10 +27,18 @@ export type NexusDailyActivityId =
   | 'tea-date'
   | 'stargazing'
   | 'photo'
+  | 'browse-shops'
   | 'dance'
   | 'tend-garden'
+  | 'workshop-production'
   | 'celebrate-birthday'
   | 'attend-festival';
+
+export interface NexusDailyActivityWaypoint {
+  x: number;
+  y: number;
+  districtId: NexusDistrictId;
+}
 
 export interface NexusDailyActivity {
   id: string;
@@ -38,7 +52,7 @@ export interface NexusDailyActivity {
   eventId?: string;
 }
 
-type CoreActivityId = Exclude<NexusDailyActivityId, 'celebrate-birthday' | 'attend-festival'>;
+type CoreActivityId = Exclude<NexusDailyActivityId, 'celebrate-birthday' | 'attend-festival' | 'photo'>;
 
 export interface NexusDailyActivityBoard {
   schemaVersion: 1;
@@ -46,8 +60,8 @@ export interface NexusDailyActivityBoard {
   title: string;
   subtitle: string;
   activities: NexusDailyActivity[];
-  /** Suggestions are not reward claims. Rewards require a server-authoritative clock and claim endpoint. */
-  rewardClaimsEnabled: false;
+  /** Only rotating suggestions backed by server-recorded actions can be claimed. */
+  rewardClaimsEnabled: true;
 }
 
 interface ActivityTemplate {
@@ -74,9 +88,10 @@ const COZY_ACTIVITIES: readonly ActivityTemplate[] = [
   { id: 'picnic', category: 'cozy', goal: 1 },
   { id: 'tea-date', category: 'cozy', goal: 1 },
   { id: 'stargazing', category: 'cozy', goal: 1 },
-  { id: 'photo', category: 'cozy', goal: 1 },
+  { id: 'browse-shops', category: 'cozy', goal: 2 },
   { id: 'dance', category: 'cozy', goal: 1 },
-  { id: 'tend-garden', category: 'cozy', goal: 1 }
+  { id: 'tend-garden', category: 'cozy', goal: 1 },
+  { id: 'workshop-production', category: 'cozy', goal: 1 }
 ];
 
 type ActivityCopy = { title: (name: string) => string; description: (name: string) => string };
@@ -104,9 +119,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'Enjoy a little picnic', description: () => 'Share a picnic and take a quiet break outdoors.' },
       'tea-date': { title: () => 'Share a tea date', description: () => 'Invite a friend for a warm cup of tea and a chat.' },
       stargazing: { title: () => 'Watch the stars', description: () => 'Find a peaceful spot and enjoy the night sky.' },
-      photo: { title: () => 'Capture a town memory', description: () => 'Take a photo of a place or moment you would like to remember.' },
+      'browse-shops': { title: () => 'Visit a couple of shops', description: () => 'Browse two different town shops and see what is in stock.' },
       dance: { title: () => 'Dance to a favorite tune', description: () => 'Share a dance and let the town feel a little livelier.' },
-      'tend-garden': { title: () => 'Care for something growing', description: () => 'Spend a moment tending a garden or checking on a planter.' }
+      'tend-garden': { title: () => 'Care for something growing', description: () => 'Spend a moment tending a garden or checking on a planter.' },
+      'workshop-production': { title: () => 'Make something at a workshop', description: () => 'Make one item at a town workshop.' }
     },
     birthday: { title: (name) => 'Celebrate ' + name + "'s birthday", description: (name) => 'Find ' + name + ' and share a birthday wish.' },
     festival: { title: () => 'Join today’s town festival', description: () => 'Visit the festival district and enjoy the seasonal gathering.' }
@@ -125,9 +141,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'Cùng đi picnic', description: () => 'Chia sẻ một buổi picnic và nghỉ ngơi ngoài trời.' },
       'tea-date': { title: () => 'Cùng hẹn hò uống trà', description: () => 'Mời một người bạn uống trà ấm và trò chuyện nhé.' },
       stargazing: { title: () => 'Cùng ngắm sao', description: () => 'Tìm một nơi yên bình và tận hưởng bầu trời đêm.' },
-      photo: { title: () => 'Lưu giữ một khoảnh khắc', description: () => 'Chụp ảnh một nơi chốn hoặc khoảnh khắc bạn muốn ghi nhớ.' },
+      'browse-shops': { title: () => 'Ghé thăm hai cửa hàng', description: () => 'Ghé hai cửa hàng khác nhau và xem các mặt hàng trong ngày.' },
       dance: { title: () => 'Cùng nhảy theo điệu nhạc', description: () => 'Chia sẻ một điệu nhảy để thị trấn thêm rộn ràng.' },
-      'tend-garden': { title: () => 'Chăm sóc mầm cây', description: () => 'Dành chút thời gian chăm vườn hoặc kiểm tra chậu cây.' }
+      'tend-garden': { title: () => 'Chăm sóc mầm cây', description: () => 'Dành chút thời gian chăm vườn hoặc kiểm tra chậu cây.' },
+      'workshop-production': { title: () => 'Chế tạo tại xưởng', description: () => 'Chế tạo một món đồ tại xưởng của thị trấn nhé.' }
     },
     birthday: { title: (name) => 'Mừng sinh nhật ' + name, description: (name) => 'Tìm ' + name + ' và gửi một lời chúc sinh nhật nhé.' },
     festival: { title: () => 'Tham gia lễ hội hôm nay', description: () => 'Ghé khu vực lễ hội và tận hưởng buổi gặp gỡ theo mùa.' }
@@ -146,9 +163,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '小さなピクニック', description: () => 'ピクニックを楽しみ、外でゆっくり休もう。' },
       'tea-date': { title: () => 'お茶デートをする', description: () => '友だちを誘って温かいお茶を飲みながら話そう。' },
       stargazing: { title: () => '星空を眺める', description: () => '静かな場所を見つけて夜空を楽しもう。' },
-      photo: { title: () => '街の思い出を撮る', description: () => '覚えておきたい場所や瞬間を写真に残そう。' },
+      'browse-shops': { title: () => 'お店を二軒見て回る', description: () => '街の異なる二軒のお店を訪れて、品ぞろえを見てみよう。' },
       dance: { title: () => '好きな曲に合わせて踊る', description: () => '一緒に踊って、街を少し賑やかにしよう。' },
-      'tend-garden': { title: () => '植物の世話をする', description: () => '庭の手入れをしたり、プランターを確認したりしよう。' }
+      'tend-garden': { title: () => '植物の世話をする', description: () => '庭の手入れをしたり、プランターを確認したりしよう。' },
+      'workshop-production': { title: () => '工房でものづくり', description: () => '街の工房でアイテムを一つ作ろう。' }
     },
     birthday: { title: (name) => name + 'の誕生日を祝う', description: (name) => name + 'を探して誕生日のお祝いを伝えよう。' },
     festival: { title: () => '今日の街のお祭りに参加する', description: () => 'お祭りの地区を訪れて、季節の集まりを楽しもう。' }
@@ -167,9 +185,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '来一场小野餐', description: () => '一起分享野餐，在户外放松片刻。' },
       'tea-date': { title: () => '约朋友喝茶', description: () => '邀请一位朋友喝杯热茶，聊聊天吧。' },
       stargazing: { title: () => '一起看星星', description: () => '找个安静的地方，好好欣赏夜空。' },
-      photo: { title: () => '记录城镇回忆', description: () => '为想要记住的地点或瞬间拍一张照片。' },
+      'browse-shops': { title: () => '逛逛两家商店', description: () => '去镇上两家不同的商店看看今日的商品。' },
       dance: { title: () => '随着喜欢的旋律起舞', description: () => '一起跳支舞，让城镇变得更热闹。' },
-      'tend-garden': { title: () => '照料正在生长的植物', description: () => '花点时间打理花园或看看种植箱。' }
+      'tend-garden': { title: () => '照料正在生长的植物', description: () => '花点时间打理花园或看看种植箱。' },
+      'workshop-production': { title: () => '在工坊制作物品', description: () => '在城镇工坊制作一件物品。' }
     },
     birthday: { title: (name) => '庆祝' + name + '的生日', description: (name) => '找到' + name + '，送上一句生日祝福。' },
     festival: { title: () => '参加今天的城镇庆典', description: () => '前往庆典所在的区域，享受季节聚会。' }
@@ -188,9 +207,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => 'छोटी-सी पिकनिक करें', description: () => 'मिलकर पिकनिक मनाएँ और बाहर थोड़ा आराम करें।' },
       'tea-date': { title: () => 'चाय पर मिलें', description: () => 'किसी दोस्त को गर्म चाय और बातचीत के लिए बुलाएँ।' },
       stargazing: { title: () => 'तारे देखें', description: () => 'कोई शांत जगह ढूँढ़ें और रात के आकाश का आनंद लें।' },
-      photo: { title: () => 'शहर की याद सँजोएँ', description: () => 'किसी पसंदीदा जगह या पल की तस्वीर लें।' },
+      'browse-shops': { title: () => 'दो दुकानों पर जाएँ', description: () => 'शहर की दो अलग-अलग दुकानों पर जाकर उपलब्ध सामान देखें।' },
       dance: { title: () => 'पसंदीदा धुन पर नाचें', description: () => 'साथ में नाचें और शहर को थोड़ा और जीवंत बनाएँ।' },
-      'tend-garden': { title: () => 'पौधों की देखभाल करें', description: () => 'बगीचे को सँवारें या पौधों के गमले देखें।' }
+      'tend-garden': { title: () => 'पौधों की देखभाल करें', description: () => 'बगीचे को सँवारें या पौधों के गमले देखें।' },
+      'workshop-production': { title: () => 'कार्यशाला में कुछ बनाएँ', description: () => 'शहर की कार्यशाला में एक वस्तु बनाएँ।' }
     },
     birthday: { title: (name) => name + ' का जन्मदिन मनाएँ', description: (name) => name + ' को ढूँढ़ें और जन्मदिन की शुभकामनाएँ दें।' },
     festival: { title: () => 'आज के नगर उत्सव में शामिल हों', description: () => 'उत्सव वाले इलाके में जाएँ और मौसम का जश्न मनाएँ।' }
@@ -209,9 +229,10 @@ const COPY: Readonly<Record<AppLanguage, DailyBoardCopy>> = {
       picnic: { title: () => '작은 소풍 즐기기', description: () => '함께 피크닉을 즐기며 야외에서 잠시 쉬어 보세요.' },
       'tea-date': { title: () => '차 데이트 즐기기', description: () => '친구를 초대해 따뜻한 차를 마시며 이야기해 보세요.' },
       stargazing: { title: () => '별 바라보기', description: () => '조용한 장소를 찾아 밤하늘을 즐겨 보세요.' },
-      photo: { title: () => '마을의 추억 남기기', description: () => '기억하고 싶은 장소나 순간을 사진으로 남겨 보세요.' },
+      'browse-shops': { title: () => '상점 두 곳 둘러보기', description: () => '마을의 서로 다른 상점 두 곳을 방문해 오늘의 상품을 살펴보세요.' },
       dance: { title: () => '좋아하는 음악에 맞춰 춤추기', description: () => '함께 춤추며 마을에 활기를 더해 보세요.' },
-      'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' }
+      'tend-garden': { title: () => '자라는 식물 돌보기', description: () => '정원을 가꾸거나 화분을 살펴보는 시간을 가져 보세요.' },
+      'workshop-production': { title: () => '공방에서 제작하기', description: () => '마을 작업장에서 아이템 하나를 제작해 보세요.' }
     },
     birthday: { title: (name) => name + '의 생일 축하하기', description: (name) => name + '을(를) 찾아 생일 인사를 전해 보세요.' },
     festival: { title: () => '오늘의 마을 축제에 참여하기', description: () => '축제 구역을 찾아 계절 모임을 즐겨 보세요.' }
@@ -305,8 +326,8 @@ function buildFestivalActivity(townDate: string, language: AppLanguage, festival
 
 /**
  * Build three optional suggestions from the simulated UTC+7 town date.
- * The output deliberately contains no rewards or completion state; online
- * claims must wait for a server-authoritative WorldClock transaction.
+ * The output contains no client-authored rewards. The three rotating
+ * suggestions are claimable through the versioned server reward endpoint.
  */
 export function getNexusCityDailyActivityBoard(
   clock: WorldClockState,
@@ -333,6 +354,47 @@ export function getNexusCityDailyActivityBoard(
     title: copy.title,
     subtitle: copy.subtitle,
     activities,
-    rewardClaimsEnabled: false
+    rewardClaimsEnabled: true
   };
+}
+
+/** Resolve a daily suggestion to a real, district-owned city waypoint. */
+export function getNexusDailyActivityWaypoint(
+  activity: NexusDailyActivity,
+  clock: WorldClockState
+): NexusDailyActivityWaypoint | null {
+  if (activity.targetNpcId) {
+    const resident = getNexusCityResidentPositions().find((item) => item.id === activity.targetNpcId);
+    if (resident) return { x: resident.x, y: resident.y, districtId: resident.district };
+  }
+
+  if (activity.activityId === 'attend-festival') {
+    const festival = getNexusCityFestival(getWorldClockDate(clock));
+    if (festival) {
+      const district = NEXUS_CITY_DISTRICTS.find((item) => item.id === festival.district);
+      if (district) return { ...district.socialPoint, districtId: district.id };
+    }
+  }
+
+  const destination: Partial<Record<NexusDailyActivityId, NexusDistrictId>> = {
+    'greet-resident': 'central-atrium',
+    'share-hangout': 'central-atrium',
+    'kind-reply': 'central-atrium',
+    'visit-districts': 'whispering-woods',
+    stroll: 'riverside-district',
+    'visit-homes': 'meadow-homes',
+    'gather-materials': 'whispering-woods',
+    picnic: 'riverside-district',
+    'tea-date': 'market-street',
+    stargazing: 'observatory-hill',
+    photo: 'riverside-district',
+    'browse-shops': 'market-street',
+    dance: 'central-atrium',
+    'tend-garden': 'meadow-homes',
+    'workshop-production': 'market-street',
+    'celebrate-birthday': 'central-atrium'
+  };
+  const districtId = destination[activity.activityId] ?? 'central-atrium';
+  const district = NEXUS_CITY_DISTRICTS.find((item) => item.id === districtId);
+  return district ? { ...district.socialPoint, districtId } : null;
 }

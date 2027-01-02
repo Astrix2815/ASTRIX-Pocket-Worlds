@@ -8,6 +8,10 @@ export interface NexusPhotoAsset {
   outfitId: string;
   caption: string;
   visibility: 'private' | 'friends' | 'public';
+  /** UUID of the private cloud image copy; absent for local-only/legacy photos. */
+  cloudAssetId?: string;
+  /** UTC timestamp of the successful explicit cloud backup/import. */
+  cloudBackedUpAt?: string;
 }
 export interface NexusPhotoAlbum {
   id: string;
@@ -56,9 +60,43 @@ export function addNexusPhoto(state: NexusCreatorStudioState, photo: NexusPhotoA
   if (state.photos.length >= MAX_PHOTOS || !validId(photo.id) || state.photos.some((item) => item.id === photo.id) ||
       !validId(photo.worldId) || !validId(photo.sceneId) || !validId(photo.poseId) || !validId(photo.outfitId) ||
       !validDate(photo.capturedAt) || photo.caption.length > 240 ||
-      !['private', 'friends', 'public'].includes(photo.visibility)) throw new TypeError('Invalid or full photo album');
+      !['private', 'friends', 'public'].includes(photo.visibility) ||
+      (photo.cloudAssetId !== undefined &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(photo.cloudAssetId)) ||
+      (photo.cloudBackedUpAt !== undefined && !validDate(photo.cloudBackedUpAt)) ||
+      (photo.cloudAssetId === undefined) !== (photo.cloudBackedUpAt === undefined)) throw new TypeError('Invalid or full photo album');
   return { ...state, photos: [...state.photos, { ...photo }] };
 }
+/**
+ * Import one private cloud image into the local Creator Studio using a stable
+ * ID derived from the cloud asset UUID. Re-importing the same asset is a no-op.
+ */
+export function importNexusCloudPhoto(
+  state:NexusCreatorStudioState,
+  asset:{id:string;createdAt:string},
+  worldId:string,
+  sceneId:string,
+  importedAt:string,
+  caption:string,
+  albumTitle:string
+):{state:NexusCreatorStudioState;photoId:string;alreadyImported:boolean}{
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(asset.id) ||
+     !validDate(importedAt))throw new TypeError('Invalid private cloud photo reference.');
+  const token=asset.id.replaceAll('-','').toLowerCase();
+  const photoId='cloud-'+token;
+  if(state.photos.some(photo=>photo.id===photoId))return {state,photoId,alreadyImported:true};
+  const capturedAt=validDate(asset.createdAt)?new Date(asset.createdAt).toISOString():new Date(importedAt).toISOString();
+  const withPhoto=addNexusPhoto(state,{
+    id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',
+    caption,visibility:'private',cloudAssetId:asset.id.toLowerCase(),cloudBackedUpAt:new Date(importedAt).toISOString()
+  });
+  const next=createNexusPhotoAlbum(withPhoto,{
+    id:'cloud-album-'+token,title:albumTitle,assetIds:[photoId],
+    createdAt:new Date(importedAt).toISOString(),visibility:'private'
+  });
+  return {state:next,photoId,alreadyImported:false};
+}
+
 export function createNexusPhotoAlbum(state: NexusCreatorStudioState, album: NexusPhotoAlbum): NexusCreatorStudioState {
   if (state.albums.length >= MAX_ALBUMS || !validId(album.id) || state.albums.some((item) => item.id === album.id) ||
       !album.title.trim() || album.title.length > 64 || !validDate(album.createdAt) ||
@@ -75,6 +113,16 @@ export function createNexusClipStoryboard(state: NexusCreatorStudioState, clip: 
       !validDate(clip.createdAt)) throw new TypeError('Invalid short-clip storyboard');
   return { ...state, clips: [...state.clips, { ...clip, sceneIds: [...clip.sceneIds], soundCueIds: [...clip.soundCueIds] }] };
 }
+/** Remove a storyboard or its linked local video without changing other creator records. */
+export function deleteNexusClipStoryboard(
+  state: NexusCreatorStudioState,
+  clipId: string
+): NexusCreatorStudioState {
+  if (!validId(clipId) || !isValidNexusCreatorStudio(state)) throw new TypeError('Invalid clip deletion.');
+  if (!state.clips.some((clip) => clip.id === clipId)) return state;
+  return { ...state, clips: state.clips.filter((clip) => clip.id !== clipId) };
+}
+
 export function createNexusLookbook(state: NexusCreatorStudioState, lookbook: NexusLookbook): NexusCreatorStudioState {
   if (state.lookbooks.length >= MAX_LOOKBOOKS || !validId(lookbook.id) || state.lookbooks.some((item) => item.id === lookbook.id) ||
       !validId(lookbook.outfitId) || !validId(lookbook.sceneId) || !lookbook.title.trim() ||
@@ -84,6 +132,124 @@ export function createNexusLookbook(state: NexusCreatorStudioState, lookbook: Ne
       !validDate(lookbook.createdAt)) throw new TypeError('Invalid fashion lookbook');
   return { ...state, lookbooks: [...state.lookbooks, { ...lookbook, poseIds: [...lookbook.poseIds], tags: [...lookbook.tags] }] };
 }
+
+/** Update a saved photo's caption or audience without mutating the previous save. */
+export function updateNexusPhoto(
+  state: NexusCreatorStudioState,
+  photoId: string,
+  patch: Partial<Pick<NexusPhotoAsset, 'caption' | 'visibility'>>
+): NexusCreatorStudioState {
+  if (!validId(photoId) || !isValidNexusCreatorStudio(state) ||
+      Object.keys(patch).some((key) => key !== 'caption' && key !== 'visibility') ||
+      (patch.caption !== undefined && (typeof patch.caption !== 'string' || patch.caption.length > 240)) ||
+      (patch.visibility !== undefined && !['private', 'friends', 'public'].includes(patch.visibility))) {
+    throw new TypeError('Invalid photo update.');
+  }
+  if (!state.photos.some((photo) => photo.id === photoId)) throw new TypeError('Photo does not exist.');
+  return {
+    ...state,
+    photos: state.photos.map((photo) => photo.id === photoId ? { ...photo, ...patch } : photo)
+  };
+}
+
+/**
+ * Persist the UUID returned by an explicit private-cloud upload. This optional
+ * photo metadata keeps Player Save v8 compatible with local-only legacy photos.
+ */
+export function linkNexusPhotoCloudBackup(
+  state: NexusCreatorStudioState,
+  photoId: string,
+  assetId: string,
+  backedUpAt: string
+): NexusCreatorStudioState {
+  if (!validId(photoId) || !isValidNexusCreatorStudio(state) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assetId) ||
+      !validDate(backedUpAt)) throw new TypeError('Invalid private cloud backup reference.');
+  if (!state.photos.some((photo) => photo.id === photoId)) throw new TypeError('Photo does not exist.');
+  return {
+    ...state,
+    photos: state.photos.map((photo) => photo.id === photoId
+      ? { ...photo, cloudAssetId: assetId.toLowerCase(), cloudBackedUpAt: new Date(backedUpAt).toISOString() }
+      : photo)
+  };
+}
+
+/** Remove a photo and detach it from every album in the same immutable operation. */
+export function deleteNexusPhoto(
+  state: NexusCreatorStudioState,
+  photoId: string
+): NexusCreatorStudioState {
+  if (!validId(photoId) || !isValidNexusCreatorStudio(state)) throw new TypeError('Invalid photo deletion.');
+  if (!state.photos.some((photo) => photo.id === photoId)) return state;
+  return {
+    ...state,
+    photos: state.photos.filter((photo) => photo.id !== photoId),
+    albums: state.albums
+      .map((album) => ({ ...album, assetIds: album.assetIds.filter((id) => id !== photoId) }))
+      .filter((album) => album.assetIds.length > 0)
+  };
+}
+
+/** Reorder an existing album while preserving every photo exactly once. */
+export function reorderNexusPhotoAlbum(
+  state: NexusCreatorStudioState,
+  albumId: string,
+  orderedAssetIds: readonly string[]
+): NexusCreatorStudioState {
+  if (!validId(albumId) || !isValidNexusCreatorStudio(state) ||
+      !Array.isArray(orderedAssetIds) || orderedAssetIds.length < 1 ||
+      orderedAssetIds.length > 60 || !unique(orderedAssetIds)) {
+    throw new TypeError('Invalid photo album order.');
+  }
+  const album = state.albums.find((item) => item.id === albumId);
+  if (!album || orderedAssetIds.length !== album.assetIds.length ||
+      orderedAssetIds.some((id) => !album.assetIds.includes(id))) {
+    throw new TypeError('Album order must contain each existing photo exactly once.');
+  }
+  return {
+    ...state,
+    albums: state.albums.map((item) => item.id === albumId
+      ? { ...item, assetIds: [...orderedAssetIds] }
+      : item)
+  };
+}
+
+/** Change album visibility independently; private photos always remain private. */
+export function updateNexusPhotoAlbumVisibility(
+  state: NexusCreatorStudioState,
+  albumId: string,
+  visibility: NexusPhotoAlbum['visibility']
+): NexusCreatorStudioState {
+  if (!validId(albumId) || !isValidNexusCreatorStudio(state) ||
+      !['private', 'friends', 'public'].includes(visibility)) {
+    throw new TypeError('Invalid album visibility update.');
+  }
+  if (!state.albums.some((album) => album.id === albumId)) throw new TypeError('Album does not exist.');
+  return {
+    ...state,
+    albums: state.albums.map((album) => album.id === albumId ? { ...album, visibility } : album)
+  };
+}
+
+/** Build a safe public-facing album projection without private photo metadata. */
+export function getNexusPublicAlbumView(
+  state: NexusCreatorStudioState,
+  albumId: string
+): { id: string; title: string; photos: readonly { id: string; worldId: string; sceneId: string; caption: string; capturedAt: string }[] } | null {
+  if (!isValidNexusCreatorStudio(state)) throw new TypeError('Creator Studio state is invalid.');
+  const album = state.albums.find((item) => item.id === albumId);
+  if (!album || album.visibility !== 'public') return null;
+  const photos = album.assetIds.flatMap((id) => {
+    const photo = state.photos.find((item) => item.id === id);
+    if (!photo || photo.visibility !== 'public') return [];
+    return [{
+      id: photo.id, worldId: photo.worldId, sceneId: photo.sceneId,
+      caption: photo.caption, capturedAt: photo.capturedAt
+    }];
+  });
+  return { id: album.id, title: album.title, photos };
+}
+
 export function serializeNexusCreatorStudio(state: NexusCreatorStudioState): string {
   if (!isValidNexusCreatorStudio(state)) throw new TypeError('Cannot serialize an invalid Creator Studio state.');
   const payload = JSON.stringify(state);
@@ -123,7 +289,13 @@ export function isValidNexusCreatorStudio(value: unknown): value is NexusCreator
         !validText(photo.outfitId, 64) || !/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(photo.outfitId) ||
         !validText(photo.capturedAt, 64) || !Number.isFinite(Date.parse(photo.capturedAt)) ||
         !validText(photo.caption, 240, false) || !validVisibility(photo.visibility) ||
-        !exactKeys(photo, ['id', 'worldId', 'sceneId', 'capturedAt', 'poseId', 'outfitId', 'caption', 'visibility'])) return false;
+        (photo.cloudAssetId !== undefined &&
+          (typeof photo.cloudAssetId !== 'string' ||
+           !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(photo.cloudAssetId))) ||
+        (photo.cloudBackedUpAt !== undefined &&
+          (!validText(photo.cloudBackedUpAt, 64) || !Number.isFinite(Date.parse(photo.cloudBackedUpAt)))) ||
+        (photo.cloudAssetId === undefined) !== (photo.cloudBackedUpAt === undefined) ||
+        !exactKeys(photo, ['id', 'worldId', 'sceneId', 'capturedAt', 'poseId', 'outfitId', 'caption', 'visibility', 'cloudAssetId', 'cloudBackedUpAt'])) return false;
     photoIds.add(photo.id);
   }
   const albumIds = new Set<string>();

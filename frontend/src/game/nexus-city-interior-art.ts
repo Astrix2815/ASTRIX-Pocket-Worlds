@@ -1,4 +1,5 @@
 import { getNexusInteriorLayout } from './nexus-city-interiors';
+import { quantizePixelColor } from './pixel-art-palette';
 
 export interface NexusCityInteriorArtSpec {
   buildingId:string;
@@ -51,7 +52,9 @@ export type NexusInteriorArtPropFamily =
   | 'display-case'|'archive-shelf'|'catalogue'|'gallery-exhibit'
   | 'clock-face'|'gear-wall'|'pendulum'|'rope-rack'|'herbal-shelf'
   | 'potting-bench'|'sunroom-window'|'home-tea-table'|'guestbook'
-  | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven';
+  | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven'
+  | 'entry-console'|'staircase'|'reading-nook'
+  | 'arcade-cabinet'|'arcade-scoreboard'|'ticket-counter';
 
 const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=Object.freeze({
   'seed-box':'seed-box','watering':'watering-can','drying-rack':'herb-rack','herbs':'herb-rack',
@@ -63,10 +66,27 @@ const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=
   'exhibit-a':'gallery-exhibit','exhibit-b':'gallery-exhibit','guestbook':'guestbook',
   'clock-face':'clock-face','gear-wall':'gear-wall','pendulum':'pendulum','rope-rack':'rope-rack',
   'herbal-shelf':'herbal-shelf','potting':'potting-bench','sunroom':'sunroom-window','table':'home-tea-table',
+  'entry-console':'entry-console','staircase':'staircase','reading-nook':'reading-nook',
+  'arcade-cabinet':'arcade-cabinet','arcade-scoreboard':'arcade-scoreboard','ticket-counter':'ticket-counter',
   'bed':'bed','hearth':'hearth','boat':'boat','oven':'oven','orrery':'orrery','telescope':'telescope'
 });
 export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
-  return SPECIAL_PROP_FAMILIES[interactionId.toLowerCase()];
+  const normalized=interactionId.toLowerCase();
+  const exact=SPECIAL_PROP_FAMILIES[normalized];
+  if(exact)return exact;
+  // Secondary street-frontage fixtures retain a stable, authored identity.
+  // Strip only recognized frontage IDs before resolving the fixture suffix;
+  // arbitrary labels such as "generic-table" must never gain bespoke art.
+  const frontageFixture = normalized.match(
+    /^(?:meadow-townhouse-row|market-workshop-row|market-shopfront-row|observatory-rowhouse|riverside-inn-row|forest-cabin-row)-\d{2}-(.+)$/
+  )?.[1] ?? null;
+  if (!frontageFixture) return undefined;
+  const suffixes=Object.entries(SPECIAL_PROP_FAMILIES)
+    .sort(([left],[right])=>right.length-left.length);
+  for(const [suffix,family] of suffixes){
+    if(frontageFixture===suffix)return family;
+  }
+  return undefined;
 }
 
 const BY_ID=new Map(NEXUS_CITY_INTERIOR_ART_SPECS.map(spec=>[spec.buildingId,spec]));
@@ -99,25 +119,49 @@ export function getNexusCityInteriorAmbientProps(buildingId:string):readonly Nex
   ).slice(0,4);
 }
 
+/** Convert every room material to the shared 32-colour ASTRIX palette. */
+export function normalizeNexusInteriorColor(color:string):string{
+  if(!/^#[0-9a-f]{6}$/i.test(color))return '#262431';
+  const rgb=Number.parseInt(color.slice(1),16);
+  const normalized=quantizePixelColor(rgb);
+  return '#'+normalized.toString(16).padStart(6,'0');
+}
+
+/** Interior geometry follows the same two-source-pixel cluster grammar as the outdoor world. */
+export function snapNexusInteriorRect(x:number,y:number,w:number,h:number):{x:number;y:number;width:number;height:number}{
+  const step=2;
+  const left=Math.round(x/step)*step;
+  const top=Math.round(y/step)*step;
+  const right=Math.max(left+step,Math.round((x+w)/step)*step);
+  const bottom=Math.max(top+step,Math.round((y+h)/step)*step);
+  return {x:left,y:top,width:right-left,height:bottom-top};
+}
+
 function rect(ctx:CanvasContext,x:number,y:number,w:number,h:number,color:string):void{
-  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));
+  const snapped=snapNexusInteriorRect(x,y,w,h);
+  ctx.fillStyle=normalizeNexusInteriorColor(color);
+  ctx.fillRect(snapped.x,snapped.y,snapped.width,snapped.height);
 }
 function drawWindow(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,wide=false):void{
   const w=wide?56:42,h=30;
+  // Deep inset, sill shadow and warm glass reflections give the wall a layered read.
+  rect(ctx,x-5,y-5,w+10,h+12,spec.floorLine);
   rect(ctx,x-3,y-3,w+6,h+6,spec.wallShade);
   rect(ctx,x,y,w,h,'#493d37');
-  rect(ctx,x+3,y+3,w-6,h-6,'#8cc5c5');
+  rect(ctx,x+3,y+3,w-6,h-6,'#6f9eaa');
   rect(ctx,x+5,y+5,w-10,h-10,'#c1e1d3');
   rect(ctx,x+5,y+5,w-10,3,'#edf0cf');
   rect(ctx,x+Math.floor(w/2)-1,y+3,2,h-6,'#6d7168');
   rect(ctx,x+3,y+Math.floor(h/2),w-6,2,'#6d7168');
   rect(ctx,x+7,y+8,Math.max(5,w-24),3,'#f6e9bb');
+  rect(ctx,x+9,y+11,Math.max(4,w-30),2,spec.accent);
   rect(ctx,x-4,y-5,w+8,3,spec.accentDark);
   rect(ctx,x-4,y+h+2,w+8,4,spec.floorLine);
   rect(ctx,x-5,y+2,4,h-2,spec.accent);
   rect(ctx,x+w+1,y+2,4,h-2,spec.accent);
   rect(ctx,x+5,y+h+6,8,7,spec.accentDark);
   rect(ctx,x+w-13,y+h+6,8,7,spec.accentDark);
+  rect(ctx,x+7,y+h+8,w-14,2,spec.rug);
 }
 function drawWallFrame(ctx:CanvasContext,x:number,y:number,spec:NexusCityInteriorArtSpec,variant:number):void{
   rect(ctx,x-2,y-2,26,22,spec.floorLine);
@@ -452,6 +496,63 @@ function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:Nexu
       rect(ctx,x-12,y-10,24,19,spec.rug);rect(ctx,x-2,y-17,4,34,spec.accent);
       rect(ctx,x-15,y-2,30,4,spec.accent);rect(ctx,x-10,y-10,20,3,spec.wall);
       rect(ctx,x-5,y-7,10,10,'#f1d58d');rect(ctx,x-2,y-4,4,4,spec.accentDark);return;
+    case 'arcade-cabinet':
+      rect(ctx,x-22,y+10,44,5,spec.floorLine);
+      rect(ctx,x-18,y-24,36,34,spec.accentDark);
+      rect(ctx,x-14,y-20,28,23,spec.floorLine);
+      rect(ctx,x-11,y-17,22,16,'#24334a');
+      rect(ctx,x-8,y-14,6,5,spec.accent);
+      rect(ctx,x+2,y-14,7,5,spec.rug);
+      rect(ctx,x-6,y-7,12,3,'#e7cc83');
+      rect(ctx,x-9,y+2,7,3,spec.rug);
+      rect(ctx,x+2,y+2,7,3,spec.accent);
+      rect(ctx,x-4,y+5,8,2,spec.wall);
+      return;
+    case 'arcade-scoreboard':
+      rect(ctx,x-27,y-20,54,40,spec.floorLine);
+      rect(ctx,x-23,y-16,46,32,spec.accentDark);
+      rect(ctx,x-19,y-12,38,24,'#263a55');
+      rect(ctx,x-15,y-9,30,3,spec.rug);
+      for(let row=0;row<3;row++){
+        rect(ctx,x-14,y-3+row*6,5,2,spec.accent);
+        rect(ctx,x-5,y-3+row*6,18-row*2,2,spec.wall);
+      }
+      rect(ctx,x-3,y+12,6,5,spec.floorLine);
+      return;
+    case 'ticket-counter':
+      drawShopCounter(ctx,x,y,spec);
+      rect(ctx,x-12,y-13,9,5,spec.wall);
+      rect(ctx,x-10,y-11,5,1,spec.accentDark);
+      rect(ctx,x+5,y-15,10,7,spec.rug);
+      rect(ctx,x+7,y-13,6,3,spec.wall);
+      rect(ctx,x+6,y-4,14,3,spec.accent);
+      return;
+    case 'entry-console':
+      drawTable(ctx,x,y,spec,true);
+      rect(ctx,x-3,y-12,6,3,spec.accent);
+      rect(ctx,x+7,y-16,8,8,spec.accentDark);
+      rect(ctx,x+9,y-14,4,4,spec.rug);
+      rect(ctx,x-15,y-10,5,5,spec.wall);
+      return;
+    case 'staircase':
+      rect(ctx,x-27,y+14,54,5,spec.floorLine);
+      for(let step=0;step<5;step++){
+        const rise=step*4;
+        rect(ctx,x-22+step*9,y+8-rise,9,5,spec.accentDark);
+        rect(ctx,x-22+step*9,y+7-rise,9,2,spec.rug);
+      }
+      rect(ctx,x-24,y-14,3,28,spec.floorLine);
+      rect(ctx,x-24,y-14,42,3,spec.accent);
+      rect(ctx,x+16,y-14,3,21,spec.floorLine);
+      return;
+    case 'reading-nook':
+      drawWindow(ctx,x-28,y-38,spec,true);
+      rect(ctx,x-22,y+9,44,8,spec.floorLine);
+      rect(ctx,x-19,y+3,38,8,spec.accentDark);
+      rect(ctx,x-17,y+1,34,5,spec.rug);
+      rect(ctx,x-14,y-4,8,7,spec.wall);
+      rect(ctx,x+6,y-4,8,7,spec.wall);
+      return;
     case 'hearth':drawHearth(ctx,x,y,spec);return;
     case 'bed':drawBed(ctx,x,y,spec);return;
     case 'boat':
@@ -500,6 +601,20 @@ function drawAmbientRoomProp(ctx:CanvasContext,x:number,y:number,spec:NexusCityI
   rect(ctx,x-10,y-7,20,5,spec.rug);rect(ctx,x-8,y-4,16,8,spec.accent);
   for(let weave=0;weave<4;weave++)rect(ctx,x-8+weave*5,y-3,2,8,spec.accentDark);
   rect(ctx,x-5,y-12,10,6,variant%2===0?'#b6ca87':spec.wall);rect(ctx,x-3,y-14,6,3,spec.accent);
+}
+function drawRoomLighting(ctx:CanvasContext,spec:NexusCityInteriorArtSpec,seed:number):void{
+  // Pixel-stepped pools of lamplight and ceiling beams; no blur or vector gradients.
+  const warm=seed%3===0?'#f5d99a':seed%3===1?'#d7e8d2':'#c6d7ef';
+  rect(ctx,18,60,220,2,spec.wallShade);
+  for(let x=28+(seed%4)*8;x<236;x+=56){
+    rect(ctx,x,50,18,3,spec.floorLine);
+    rect(ctx,x+4,53,10,4,spec.accentDark);
+    rect(ctx,x+6,55,6,3,warm);
+    rect(ctx,x+2,58,14,2,spec.rug);
+  }
+  rect(ctx,42,72,36,2,warm);rect(ctx,48,74,24,2,spec.rug);
+  rect(ctx,180,72,30,2,warm);rect(ctx,184,74,22,2,spec.rug);
+  rect(ctx,54,78,2,12,spec.floorAlt);rect(ctx,190,78,2,10,spec.floorAlt);
 }
 function drawFloor(ctx:CanvasContext,spec:NexusCityInteriorArtSpec):void{
   rect(ctx,4,66,248,122,spec.floor);
@@ -656,6 +771,7 @@ export function createNexusCityInteriorCanvas(buildingId:string):HTMLCanvasEleme
   const seed=NEXUS_CITY_INTERIOR_ART_SPECS.findIndex(item=>item.buildingId===buildingId);
   drawMotif(context,spec);
   drawWallDetails(context,spec,seed);
+  drawRoomLighting(context,spec,seed);
   drawFloorDecor(context,spec);
   for(const [index,slot] of getNexusCityInteriorAmbientProps(buildingId).entries()){
     drawAmbientRoomProp(context,slot.x,slot.y,spec,slot.kind,seed+index);

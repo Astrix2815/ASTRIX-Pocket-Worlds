@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNexusActivityProgress, isValidNexusActivityProgress, parseNexusActivityProgress, recordNexusActivityAction, serializeNexusActivityProgress } from './nexus-activity-progress';
+import { createNexusActivityProgress, isValidNexusActivityProgress, mergeNexusActivityProgress, parseNexusActivityProgress, recordNexusActivityAction, serializeNexusActivityProgress } from './nexus-activity-progress';
 
 describe('Nexus activity mission progress', () => {
   it('records matching gameplay actions and completes a bounded objective', () => {
@@ -39,6 +39,74 @@ describe('Nexus activity mission progress', () => {
     expect(secondTarget.missions[0]).toMatchObject({ progress: 2, completed: true });
   });
 
+  it('counts two different shop visits once each and ignores repeat visits to the same shop', () => {
+    const initial = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-shops', activityId: 'browse-shops', goal: 2, distinctTargets: true }
+    ]);
+    const first = recordNexusActivityAction(initial, {
+      actionId: 'shop:market-hall:01', activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01', townDate: '2027-01-04'
+    });
+    const repeat = recordNexusActivityAction(first, {
+      actionId: 'shop:market-hall:02', activityId: 'browse-shops',
+      targetId: 'city-building-market-hall-01', townDate: '2027-01-04'
+    });
+    const second = recordNexusActivityAction(repeat, {
+      actionId: 'shop:general-store:01', activityId: 'browse-shops',
+      targetId: 'city-building-general-store-03', townDate: '2027-01-04'
+    });
+    expect(first.missions[0]).toMatchObject({ progress: 1, completed: false });
+    expect(repeat).toBe(first);
+    expect(second.missions[0]).toMatchObject({ progress: 2, completed: true });
+    expect(parseNexusActivityProgress(serializeNexusActivityProgress(second))).toEqual(second);
+  });
+
+  it('counts distinct hidden-find material drops toward the daily gathering mission', () => {
+    const initial = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-gather', activityId: 'gather-materials', goal: 3 }
+    ]);
+    const first = recordNexusActivityAction(initial, {
+      actionId: 'collect:hidden-01', activityId: 'gather-materials',
+      targetId: 'hidden-01', townDate: '2027-01-04'
+    });
+    const duplicate = recordNexusActivityAction(first, {
+      actionId: 'collect:hidden-01', activityId: 'gather-materials',
+      targetId: 'hidden-01', townDate: '2027-01-04'
+    });
+    const second = recordNexusActivityAction(duplicate, {
+      actionId: 'collect:hidden-02', activityId: 'gather-materials',
+      targetId: 'hidden-02', townDate: '2027-01-04'
+    });
+    expect(first.missions[0]).toMatchObject({ progress: 1, completed: false });
+    expect(duplicate).toBe(first);
+    expect(second.missions[0]).toMatchObject({ progress: 2, completed: false });
+  });
+
+  it('rejects malformed optional target and event IDs instead of silently accepting them', () => {
+    const state = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-photo', activityId: 'photo-walk', goal: 1 }
+    ]);
+    expect(() => recordNexusActivityAction(state, {
+      actionId: 'photo:001', activityId: 'photo-walk', townDate: '2027-01-04',
+      targetId: 'contains spaces'
+    })).toThrow(/identity or town date is invalid/);
+    expect(() => recordNexusActivityAction(state, {
+      actionId: 'photo:002', activityId: 'photo-walk', townDate: '2027-01-04',
+      eventId: 'bad/event'
+    })).toThrow(/identity or town date is invalid/);
+  });
+
+  it('rejects target ledgers attached to missions that do not require distinct targets', () => {
+    const state = createNexusActivityProgress('2027-01-04', [
+      { id: 'daily-photo', activityId: 'photo-walk', goal: 1 }
+    ]);
+    const malformed = {
+      ...state,
+      missions: [{ ...state.missions[0]!, countedTargetIds: ['npc_mira'] }]
+    };
+    expect(isValidNexusActivityProgress(malformed)).toBe(false);
+  });
+
   it('does not allow stale-day activity actions to progress a new town day', () => {
     const state = createNexusActivityProgress('2027-01-05', [
       { id: 'daily-stroll', activityId: 'stroll-together', goal: 1 }
@@ -76,6 +144,31 @@ describe('Nexus activity mission progress', () => {
     expect(() => parseNexusActivityProgress('{broken')).toThrow();
   });
 
+  it('merges same-day progress from two devices without double-counting distinct targets', () => {
+    const definitions = [
+      { id: 'daily-2027-01-04-greet-resident', activityId: 'greet-resident' as const, goal: 3, distinctTargets: true },
+      { id: 'daily-2027-01-04-stroll', activityId: 'stroll' as const, goal: 4 }
+    ];
+    const first = createNexusActivityProgress('2027-01-04', definitions);
+    const second = createNexusActivityProgress('2027-01-04', definitions);
+    const firstProgress = recordNexusActivityAction(first, {
+      actionId: 'greet-device-a', activityId: 'greet-resident', targetId: 'npc_mira', townDate: '2027-01-04'
+    });
+    const secondProgress = recordNexusActivityAction(second, {
+      actionId: 'greet-device-b', activityId: 'greet-resident', targetId: 'npc_pip', townDate: '2027-01-04'
+    });
+    const combined = mergeNexusActivityProgress(firstProgress, secondProgress);
+    expect(isValidNexusActivityProgress(combined)).toBe(true);
+    expect(combined.missions[0]).toMatchObject({
+      progress: 2, completed: false, countedTargetIds: ['npc_mira', 'npc_pip']
+    });
+    expect(combined.missions[0]?.completedActionIds).toHaveLength(2);
+    expect(() => mergeNexusActivityProgress(
+      createNexusActivityProgress('2027-01-04', definitions),
+      createNexusActivityProgress('2027-01-05', definitions)
+    )).toThrow();
+  });
+
   it('supports daily-board mission IDs and enforces their specific NPC or event target', () => {
     const initial = createNexusActivityProgress('2027-01-04', [
       { id: 'daily-2027-01-04-greet-resident', activityId: 'greet-resident', goal: 1, targetId: 'npc_mira' },
@@ -97,5 +190,21 @@ describe('Nexus activity mission progress', () => {
     expect(wrongFestival.missions[1]?.progress).toBe(0);
     expect(rightFestival.missions[1]).toMatchObject({ progress: 1, completed: true });
     expect(parseNexusActivityProgress(serializeNexusActivityProgress(rightFestival))).toEqual(rightFestival);
+  });
+});
+
+
+describe('Nexus workshop daily activity compatibility', () => {
+  it('accepts workshop-production as a supported persisted daily mission', () => {
+    const state = createNexusActivityProgress('2027-01-01', [
+      { id: 'daily-workshop', activityId: 'workshop-production', goal: 1 }
+    ]);
+    const next = recordNexusActivityAction(state, {
+      actionId: 'workshop:2027-01-01:petal-bookmark',
+      townDate: '2027-01-01',
+      activityId: 'workshop-production',
+      targetId: 'petal-bookmark'
+    });
+    expect(next.missions[0]).toMatchObject({ progress: 1, completed: true });
   });
 });

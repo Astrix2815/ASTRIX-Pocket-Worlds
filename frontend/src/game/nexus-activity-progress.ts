@@ -6,8 +6,8 @@ export type NexusTrackedActivityId = NexusWorldActivityId | NexusDailyActivityId
 
 const DAILY_ACTIVITY_IDS = new Set<NexusDailyActivityId>([
   'greet-resident', 'share-hangout', 'kind-reply', 'visit-districts', 'stroll',
-  'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing', 'photo',
-  'dance', 'tend-garden', 'celebrate-birthday', 'attend-festival'
+  'visit-homes', 'gather-materials', 'picnic', 'tea-date', 'stargazing', 'photo', 'browse-shops',
+  'dance', 'tend-garden', 'workshop-production', 'celebrate-birthday', 'attend-festival'
 ]);
 
 function isKnownActivityId(value: unknown): value is NexusTrackedActivityId {
@@ -129,6 +129,7 @@ export function isValidNexusActivityProgress(value: unknown): value is NexusActi
         new Set(raw.countedTargetIds).size !== raw.countedTargetIds.length ||
         raw.progress !== raw.completedActionIds.length ||
         (raw.distinctTargets === true && raw.progress !== raw.countedTargetIds.length) ||
+        (raw.distinctTargets !== true && raw.countedTargetIds.length !== 0) ||
         Object.keys(raw).some((key) => ![
           'id', 'activityId', 'goal', 'distinctTargets', 'targetId', 'eventId', 'progress',
           'completedActionIds', 'countedTargetIds', 'completed'
@@ -151,7 +152,10 @@ export function recordNexusActivityAction(
   action: NexusActivityAction
 ): NexusActivityProgressState {
   if (!isValidNexusActivityProgress(state)) throw new Error('Activity progress state is invalid.');
-  if (!isStableId(action.actionId) || !isCanonicalTownDate(action.townDate)) {
+  if (!action || typeof action !== 'object' || !isStableId(action.actionId) ||
+      !isCanonicalTownDate(action.townDate) ||
+      (typeof action.targetId !== 'undefined' && !isStableId(action.targetId)) ||
+      (typeof action.eventId !== 'undefined' && !isStableId(action.eventId))) {
     throw new Error('Activity action identity or town date is invalid.');
   }
   if (!isKnownActivityId(action.activityId)) throw new Error('Activity action ID is not supported.');
@@ -183,6 +187,42 @@ export function recordNexusActivityAction(
   });
 
   return changed ? { ...state, missions } : state;
+}
+
+/**
+ * Merge same-day progress from two devices without losing distinct actions.
+ * Mission definitions must match; callers must never merge progress across town days.
+ */
+export function mergeNexusActivityProgress(
+  left: NexusActivityProgressState,
+  right: NexusActivityProgressState
+): NexusActivityProgressState {
+  if (!isValidNexusActivityProgress(left) || !isValidNexusActivityProgress(right) ||
+      left.townDate !== right.townDate || left.missions.length !== right.missions.length) {
+    throw new TypeError('Daily activity progress cannot be merged across different town days or board definitions.');
+  }
+  const rightById = new Map(right.missions.map((mission) => [mission.id, mission]));
+  const missions = left.missions.map((mission) => {
+    const other = rightById.get(mission.id);
+    if (!other || mission.activityId !== other.activityId || mission.goal !== other.goal ||
+        mission.distinctTargets !== other.distinctTargets ||
+        mission.targetId !== other.targetId || mission.eventId !== other.eventId) {
+      throw new TypeError('Daily activity progress mission definitions do not match.');
+    }
+    const countedTargetIds = [...new Set([...mission.countedTargetIds, ...other.countedTargetIds])].slice(0, mission.goal);
+    const completedActionIds = mission.distinctTargets
+      ? countedTargetIds.map((targetId) => 'target:' + targetId)
+      : [...new Set([...mission.completedActionIds, ...other.completedActionIds])].slice(0, mission.goal);
+    const progress = Math.min(mission.goal, completedActionIds.length);
+    return {
+      ...mission,
+      completedActionIds,
+      countedTargetIds,
+      progress,
+      completed: progress >= mission.goal
+    };
+  });
+  return { schemaVersion: left.schemaVersion, townDate: left.townDate, missions };
 }
 
 export function serializeNexusActivityProgress(state: NexusActivityProgressState): string {

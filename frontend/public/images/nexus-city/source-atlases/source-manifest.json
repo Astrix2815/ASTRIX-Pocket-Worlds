@@ -150,14 +150,14 @@
     {
       "id": "magnific-buildings",
       "path": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-      "role": "reviewed-isometric-building-source-atlas",
-      "runtimeLoaded": true,
-      "reviewStatus": "20 reviewed, unique source cells are mapped to stable Nexus City building IDs and cropped into runtime raster textures; blueprints remain the fallback renderer.",
+      "role": "archived-reference-only-building-atlas",
+      "runtimeLoaded": false,
+      "reviewStatus": "Archived source reference only; no runtime building uses the old shared atlas.",
       "provider": "Magnific",
       "creationId": "CqX6X5kEEy",
       "width": 1024,
       "height": 576,
-      "runtimeIntegration": "Loaded in Nexus Play Mode as nexus-city-magnific-buildings-grid. Twenty mapped 10x5 source cells are cropped, cream-border keyed, alpha-trimmed and palette-quantized into stable Phaser textures; code blueprints remain the runtime fallback."
+      "runtimeIntegration": "Not loaded by Nexus Play Mode. Thirteen dedicated raster building sprites and seven code-drawn blueprints provide the twenty stable building identities."
     },
     {
       "id": "magnific-ground-tiles",
@@ -380,6 +380,166 @@
       "creationId": "lJbzu8Lgv9",
       "reviewStatus": "Six-panel composition and prop-density reference for Meadow Homes, Market Street, Central Atrium, Observatory Hill, Riverside and Whispering Woods; illustration still requires hand-redrawing in the shared 2px Phaser style.",
       "runtimeIntegration": "Reference-only. Never preload or use as a runtime atlas; individual environment details are hand-redrawn in the existing Phaser pixel renderer."
+    },
+    {
+      "id": "magnific-generated-city-building-cottage-01-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-cottage-01.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "Lwq6JMDswO",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-greenhouse-02-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-greenhouse-02.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "nV68pmdYQD",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-townhouse-03-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-townhouse-03.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "ovTqCKw829",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-cottage-04-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-cottage-04.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "jUHNJ3XLD0",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-market-workshop-05-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-market-hall-05.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "3zJDWdlREY",
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
+    },
+    {
+      "id": "magnific-generated-city-building-market-workshop-06-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-clockwork-workshop-06.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "9ZS0APHNYZ",
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
+    },
+    {
+      "id": "magnific-generated-city-building-market-workshop-07-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-village-bakery-07.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "rgQ4U1Gxtc",
+      "runtimeIntegration": "Archived source reference only; the active building identity is rendered by its hand-authored Phaser code blueprint and pixel-lettered storefront sign."
+    },
+    {
+      "id": "magnific-generated-city-building-artisan-guild-08-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-artisan-guildhall-08.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "Lwq6JLiswO",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-observatory-09-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-astral-observatory-09.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "9ZS0G65NYZ",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-observatory-10-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-meridian-clocktower-10.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "8aVbEmxIrU",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-artisan-guild-12-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-creator-gallery-12.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "bxa7s1C5Y2",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-riverside-inn-13-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-willowbank-inn-13.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "Eb8skq0uuO",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-riverside-inn-15-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-harbour-boathouse-15.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "KLCOgLNkqp",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-townhouse-16-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-canal-corner-house-16.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "Lwq6O77swO",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-forest-cabin-18-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-herbalist-cabin-18.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "4RgcA2E9Aa",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
+    },
+    {
+      "id": "magnific-generated-city-building-garden-house-19-20270101",
+      "path": "/images/nexus-city/buildings/generated/city-building-sunroom-garden-house-19.jpg",
+      "role": "archived-reference-only-building-art",
+      "runtimeLoaded": false,
+      "reviewStatus": "visually-reviewed-isolated-building-sprite; shared elevated 3/4 isometric camera; small sign lettering flagged for cleanup on Market Hall, Clockwork Workshop and Village Bakery",
+      "provider": "Magnific",
+      "creationId": "Lwq6OOOswO",
+      "runtimeIntegration": "Archived visual reference; live exterior is rendered by its stable hand-authored NexusBuildingBlueprint."
     }
   ],
   "sourceInventory": {

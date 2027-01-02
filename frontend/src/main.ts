@@ -17,6 +17,7 @@ import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, ty
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
 import { getWorldClockTownDate } from './core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
+import { retryPlayerSaveVersionConflicts, type PlayerFriendQuestCloudAction, type PlayerSocialCloudAction } from './game/player-save-cloud';
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
@@ -124,6 +125,15 @@ const worldSelect = document.querySelector<HTMLSelectElement>('#world-select');
 if (worldSelect) worldSelect.disabled = true;
 
 let game: Phaser.Game | undefined;
+
+/** Re-read the actual parent bounds after Preview mode changes the page layout. */
+function refreshGameCanvasAfterLayout(): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      game?.scale.refresh();
+    });
+  });
+}
 
 async function bootGame(): Promise<void> {
   try {
@@ -249,6 +259,7 @@ const playInventoryEmpty = document.querySelector<HTMLElement>('#play-inventory-
 const playInventoryClose = document.querySelector<HTMLButtonElement>('#play-inventory-close');
 const playMinimapToggle = document.querySelector<HTMLButtonElement>('#play-minimap-toggle');
 const playMinimapPanel = document.querySelector<HTMLElement>('#play-minimap-panel');
+const playCityOverview = document.querySelector<HTMLButtonElement>('#play-city-overview');
 const playMinimapCanvas = document.querySelector<HTMLCanvasElement>('#play-minimap-canvas');
 const playMinimapContext = playMinimapCanvas?.getContext('2d') ?? null;
 const playNearbyPrompt = document.querySelector<HTMLButtonElement>('#play-nearby-prompt');
@@ -942,7 +953,7 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
   const activityId = detail?.activityId;
   const allowedActivities = new Set([
     'festival-parade', 'garden-tending', 'photo-expedition',
-    'scavenger-relay', 'arcade-party', 'community-cleanup'
+    'scavenger-relay', 'arcade-party', 'community-cleanup', 'open-mic', 'book-club'
   ]);
   const client = lobbyPresenceClient;
   const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED') => dispatch('astrix:coop-invite-result', { errorCode });
@@ -981,7 +992,7 @@ window.addEventListener('astrix:coop-start-session', (event) => {
   const activityId = (event as CustomEvent<{ activityId?: unknown }>).detail?.activityId;
   const allowed = new Set<LobbyCoopActivityId>([
     'festival-parade', 'garden-tending', 'photo-expedition',
-    'scavenger-relay', 'arcade-party', 'community-cleanup'
+    'scavenger-relay', 'arcade-party', 'community-cleanup', 'open-mic', 'book-club'
   ]);
   if (!client?.isConnected) {
     setLobbyPresenceStatus('Join the online Central Lobby before starting a co-op activity.', 'error');
@@ -1009,6 +1020,11 @@ window.addEventListener('astrix:coop-objective', (event) => {
   const objectiveId = (event as CustomEvent<{ objectiveId?: unknown }>).detail?.objectiveId;
   if (typeof objectiveId !== 'string' || !lobbyPresenceClient?.isConnected) return;
   lobbyPresenceClient.contributeCoopObjective(objectiveId);
+});
+window.addEventListener('astrix:coop-world-object-interacted', (event) => {
+  const objectId = (event as CustomEvent<{ objectId?: unknown }>).detail?.objectId;
+  if (typeof objectId !== 'string' || !lobbyPresenceClient?.isConnected) return;
+  lobbyPresenceClient.interactWithCoopObject(objectId);
 });
 window.addEventListener('astrix:coop-leave-session', () => {
   lobbyPresenceClient?.leaveCoopSession();
@@ -1187,6 +1203,11 @@ playVoiceLeave?.addEventListener('click', () => {
 
 window.addEventListener('astrix:play-lobby-state', (event) => {
   const active = Boolean((event as CustomEvent<{ active: boolean }>).detail?.active);
+  if (playCityOverview) {
+    playCityOverview.hidden = !active;
+    playCityOverview.setAttribute('aria-pressed', 'false');
+    playCityOverview.textContent = 'City overview';
+  }
   if (playWorldClockTools) playWorldClockTools.hidden = !active;
   if (playVoiceSection) {
     playVoiceSection.hidden = !active;
@@ -1249,14 +1270,19 @@ function persistNpcChatSave(next: typeof npcChatSave): boolean {
     if (currentFriendId && getFriendProfile(currentFriendId)) {
       const previousChatBond = getNpcChatMemory(npcChatSave, currentFriendId).rapport;
       const nextMemory = getNpcChatMemory(next, currentFriendId);
-      const previousBond = Math.max(
-        previousChatBond,
-        friendAdventureState.friendship[currentFriendId] ?? 0
-      );
-      const chatGain = Math.max(0, nextMemory.rapport - previousChatBond);
-      const unifiedBond = Math.min(20, previousBond + chatGain);
+      const confirmedBond = Math.min(20, friendAdventureState.friendship[currentFriendId] ?? 0);
+      const previousBond = isOnlineAccountConfigured()
+        ? confirmedBond
+        : Math.max(previousChatBond, confirmedBond);
+      // Free-form chat and local AI remain private to this browser. Online
+      // rapport is projected from Friend Adventure's last server-confirmed bond.
+      const unifiedBond = isOnlineAccountConfigured()
+        ? confirmedBond
+        : Math.min(20, previousBond + Math.max(0, nextMemory.rapport - previousChatBond));
       nextChat = withNpcChatMemory(next, currentFriendId, { ...nextMemory, rapport: unifiedBond });
-      nextFriendship = syncFriendshipBond(friendAdventureState, currentFriendId, unifiedBond).state;
+      if (!isOnlineAccountConfigured()) {
+        nextFriendship = syncFriendshipBond(friendAdventureState, currentFriendId, unifiedBond).state;
+      }
     }
     updatePlayerSave(window.localStorage, {
       npcChat: nextChat,
@@ -1414,6 +1440,21 @@ function renderNpcChat(friendId: string): void {
       playNpcChatTranscript.append(bubble);
     }
   }
+  if (memory.residentMemories?.length) {
+    const section = document.createElement('section');
+    section.className = 'npc-chat-resident-memories';
+    const heading = document.createElement('strong');
+    heading.textContent = translate('Neighbourhood memories', language);
+    section.append(heading);
+    for (const shared of memory.residentMemories.slice(-6).reverse()) {
+      const entry = document.createElement('p');
+      const partnerName = shared.partnerName || getWorldCharacterName(shared.partnerId);
+      entry.textContent = shared.townDate + ' · ' + partnerName + ' — ' + shared.summary;
+      section.append(entry);
+    }
+    playNpcChatTranscript.append(section);
+  }
+
   const dating = isNpcDating(memory);
   if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language, dating);
   if (playNpcDateInvite) {
@@ -1748,6 +1789,15 @@ playInventoryClose?.addEventListener('click', () => {
   inventoryPanelOpen = false;
   renderInventory();
 });
+playCityOverview?.addEventListener('click', () => {
+  dispatch('astrix:city-overview-request', { enabled: playCityOverview.getAttribute('aria-pressed') !== 'true' });
+});
+window.addEventListener('astrix:city-overview-state', event => {
+  const enabled = (event as CustomEvent<{ enabled: boolean }>).detail.enabled;
+  playCityOverview?.setAttribute('aria-pressed', String(enabled));
+  if (playCityOverview) playCityOverview.textContent = enabled ? 'Return to player' : 'City overview';
+});
+
 playMinimapToggle?.addEventListener('click', () => {
   const opening = Boolean(playMinimapPanel?.hidden);
   if (playMinimapPanel) playMinimapPanel.hidden = !opening;
@@ -1806,7 +1856,130 @@ function readFriendAdventureState() {
 
 let friendAdventureState = readFriendAdventureState();
 
-function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
+let onlineFriendQuestQueue: Promise<void> = Promise.resolve();
+let onlineFriendQuestCommittedState = readPlayerSave(window.localStorage).friendAdventure;
+
+function queueOnlineFriendQuestAction(action: {
+  operation: 'start' | 'progress' | 'turn-in';
+  friendId: string;
+  action?: 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout';
+  actionId?: string;
+  targetId?: string;
+}): void {
+  onlineFriendQuestQueue = onlineFriendQuestQueue.then(async () => {
+    if (!isOnlineAccountConfigured()) throw new Error('Sign in to save Friend Adventure progress online.');
+    const client = getPlayerSaveCloudClient();
+    const result = await retryPlayerSaveVersionConflicts(async () => {
+      // Re-read on every CAS attempt; never write an older quest state over
+      // another device's successful progress.
+      const snapshot = await client.get<ReturnType<typeof readPlayerSave>>();
+      if (!snapshot.save || snapshot.version < 1) {
+        throw new Error('Create or upload your Player Save before using online Friend Adventure quests.');
+      }
+      if (snapshot.save.schemaVersion !== 8) {
+        throw new Error('Upgrade and sync Player Save v8 before continuing this quest.');
+      }
+      return client.performFriendQuestAction<ReturnType<typeof readPlayerSave>>(
+        snapshot.version,
+        action as PlayerFriendQuestCloudAction
+      );
+    });
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: result.save.friendAdventure
+    });
+    friendAdventureState = result.save.friendAdventure;
+    onlineFriendQuestCommittedState = result.save.friendAdventure;
+    if (playStatus) playStatus.textContent = result.message;
+    renderFriendAdventure(action.friendId);
+  }).catch(async (error) => {
+    // Reconcile the rollback from the latest remote quest state when possible.
+    // The locally cached committed state may itself be stale when another
+    // device advanced the same friendship while this request was in flight.
+    let committedState = onlineFriendQuestCommittedState;
+    try {
+      if (isOnlineAccountConfigured()) {
+        const latest = await getPlayerSaveCloudClient().get<ReturnType<typeof readPlayerSave>>();
+        if (latest.save && latest.version >= 1 && latest.save.schemaVersion === 8) {
+          committedState = latest.save.friendAdventure;
+          onlineFriendQuestCommittedState = committedState;
+        }
+      }
+    } catch {
+      // Keep the last confirmed local checkpoint if the account is unreachable.
+    }
+    friendAdventureState = committedState;
+    updatePlayerSave(window.localStorage, { friendAdventure: committedState });
+    renderFriendAdventure(action.friendId);
+    if (playStatus) {
+      playStatus.textContent = error instanceof Error
+        ? error.message
+        : 'Friend Adventure could not sync. Sync Player Save and retry.';
+    }
+  });
+}
+
+function persistFriendAdventureState(next: typeof friendAdventureState): boolean { 
+  if (isOnlineAccountConfigured()) {
+    const previous = readPlayerSave(window.localStorage).friendAdventure;
+    const oldQuest = previous.activeQuest;
+    const nextQuest = next.activeQuest;
+    let action: {
+      operation: 'start' | 'progress' | 'turn-in';
+      friendId: string;
+      action?: 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout';
+      actionId?: string;
+      targetId?: string;
+    } | null = null;
+
+    if (!oldQuest && nextQuest) {
+      action = { operation: 'start', friendId: nextQuest.friendId };
+    } else if (oldQuest && nextQuest && oldQuest.questId === nextQuest.questId &&
+        nextQuest.progress > oldQuest.progress) {
+      const quest = getFriendQuest(oldQuest.friendId);
+      if (quest) {
+        const newTarget = nextQuest.visitedTargetIds.find((id) => !oldQuest.visitedTargetIds.includes(id));
+        action = {
+          operation: 'progress',
+          friendId: oldQuest.friendId,
+          action: quest.target,
+          actionId: 'quest-action-' + oldQuest.questId + '-' + String(oldQuest.progress + 1),
+          ...(quest.target === 'walk' || !newTarget ? {} : { targetId: newTarget })
+        };
+      }
+    } else if (oldQuest && !nextQuest && next.completedQuestIds.includes(oldQuest.questId)) {
+      action = { operation: 'turn-in', friendId: oldQuest.friendId };
+    }
+
+    if (action) {
+      // Keep only the active-quest preview locally. Seeds, completed IDs and
+      // bond remain exactly as last confirmed by Neon until the server commits.
+      const optimistic = {
+        ...previous,
+        activeQuest: next.activeQuest,
+        dailyInteractions: next.dailyInteractions
+      };
+      updatePlayerSave(window.localStorage, { friendAdventure: optimistic });
+      friendAdventureState = optimistic;
+      if (currentFriendId) renderFriendAdventure(currentFriendId);
+      queueOnlineFriendQuestAction(action);
+      return true;
+    }
+    if (previous.seeds !== next.seeds ||
+        previous.activeQuest !== next.activeQuest ||
+        previous.completedQuestIds.length !== next.completedQuestIds.length) {
+      if (playStatus) playStatus.textContent = 'Friend Adventure changes must be completed through the server quest actions.';
+      return false;
+    }
+    // Non-quest daily interaction counters are not allowed to grant seeds or bond
+    // through a generic Player Save update while signed in.
+    const local = readPlayerSave(window.localStorage);
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: { ...local.friendAdventure, dailyInteractions: next.dailyInteractions }
+    });
+    friendAdventureState = { ...friendAdventureState, dailyInteractions: next.dailyInteractions };
+    return true;
+  }
+
   try {
     let nextFriendship = next;
     let nextChat = npcChatSave;
@@ -1844,6 +2017,18 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
 function reconcileResidentBond(friendId: string): void {
   if (!getFriendProfile(friendId)) return;
   const memory = getNpcChatMemory(npcChatSave, friendId);
+  if (isOnlineAccountConfigured()) {
+    const confirmedBond = Math.min(20, friendAdventureState.friendship[friendId] ?? 0);
+    if (memory.rapport === confirmedBond) return;
+    const nextChat = withNpcChatMemory(npcChatSave, friendId, { ...memory, rapport: confirmedBond });
+    try {
+      updatePlayerSave(window.localStorage, { npcChat: nextChat });
+      npcChatSave = nextChat;
+    } catch {
+      if (playStatus) playStatus.textContent = 'The resident memory could not be updated on this device.';
+    }
+    return;
+  }
   const unifiedBond = Math.max(memory.rapport, friendAdventureState.friendship[friendId] ?? 0);
   const friendship = syncFriendshipBond(friendAdventureState, friendId, unifiedBond);
   if (!friendship.changed && memory.rapport === unifiedBond) return;
@@ -1951,28 +2136,34 @@ async function performOnlineFriendSocialAction(
     backupPlayerSaveBeforeCloudReplace(window.localStorage, localSnapshot);
 
     const client = getPlayerSaveCloudClient();
-    const remote = await client.get();
-    if (!remote.save || remote.version < 1) {
-      showAdventureMessage('Create or upload your Player Save before interacting with residents online.');
-      return;
-    }
-
-    const before = parsePlayerSave(JSON.stringify(remote.save));
-    const request = action.type === 'gift'
-      ? { type: 'gift' as const, residentId: friendId, giftId: action.giftId as
+    const request: PlayerSocialCloudAction = action.type === 'gift'
+      ? { type: 'gift', residentId: friendId, giftId: action.giftId as
           'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
-      : { type: 'reply' as const, residentId: friendId, replyId: action.replyId };
-    const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(remote.version, request);
-    const nextSave = parsePlayerSave(JSON.stringify(result.save));
+      : { type: 'reply', residentId: friendId, replyId: action.replyId };
+    const committed = await retryPlayerSaveVersionConflicts(async () => {
+      // Fetch the latest account save for every attempt. The operation is only
+      // replayed when the versioned endpoint confirms it did not commit.
+      const remote = await client.get<ReturnType<typeof readPlayerSave>>();
+      if (!remote.save || remote.version < 1) {
+        throw new Error('Create or upload your Player Save before interacting with residents online.');
+      }
+      if (remote.save.schemaVersion !== 8) {
+        throw new Error('Upgrade and sync Player Save v8 before interacting with residents online.');
+      }
+      const before = remote.save;
+      const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(remote.version, request);
+      return { before, result };
+    });
+    const nextSave = parsePlayerSave(JSON.stringify(committed.result.save));
     const localResult = action.type === 'gift'
-      ? giveFriendGift(before.friendAdventure, friendId, action.giftId, result.townDate)
-      : chooseFriendReply(before.friendAdventure, friendId, action.replyId, result.townDate);
+      ? giveFriendGift(committed.before.friendAdventure, friendId, action.giftId, committed.result.townDate)
+      : chooseFriendReply(committed.before.friendAdventure, friendId, action.replyId, committed.result.townDate);
 
     writePlayerSave(window.localStorage, nextSave);
     friendAdventureState = nextSave.friendAdventure;
     npcChatSave = nextSave.npcChat;
     if (currentFriendId) renderFriendAdventure(currentFriendId);
-    showAdventureMessage(localResult.changed ? localResult.message : result.message);
+    showAdventureMessage(localResult.changed ? localResult.message : committed.result.message);
   } catch (error) {
     showAdventureMessage(describeOnlineFriendActionError(error, friendId, action.type));
   }
@@ -2324,7 +2515,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-play-em
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-npc-interaction]')) {
   button.addEventListener('click', () => {
     const action = button.dataset.npcInteraction;
-    if (action && ['wave','high-five','hug','dance','compliment','details','picnic','stargazing','sit-together','work-together','joke','story'].includes(action)) {
+    if (action && ['wave','high-five','hug','dance','compliment','details','picnic','stargazing','sit-together','work-together','joke','story','group-picnic','group-stargazing','group-photo','group-stroll','group-tea-date','group-dance'].includes(action)) {
       dispatch('astrix:play-npc-interaction',action);
     }
   });
@@ -2395,6 +2586,7 @@ window.addEventListener('astrix:play-state', (event) => {
   if (playNexusRealmOpen) playNexusRealmOpen.hidden = !active;
   if (playModeButton) playModeButton.textContent = active ? 'Back to Build' : 'Play';
   if (playHud) playHud.hidden = !active;
+  if (active) refreshGameCanvasAfterLayout();
   dispatch('astrix:play-map-request', {
     open: active && Boolean(playMinimapPanel && !playMinimapPanel.hidden)
   });
@@ -2651,8 +2843,10 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
-        dispatch('astrix:nexus-world-action', {
-          activityId: 'hidden-object-hunt',
+        // Resource pickup still feeds the Daily Board; World Life discovery
+        // rewards now come only from the server-authorized town-gather path.
+        dispatch('astrix:daily-activity-action', {
+          activityIds: ['gather-materials'],
           targetId: detail.id,
           actionId: 'collect:' + detail.id
         });
@@ -3680,6 +3874,7 @@ window.addEventListener('astrix:workspace-state', (event) => {
   if (cityPreviewRequested && !cityPreviewStarted) {
     cityPreviewStarted = true;
     document.documentElement.dataset.previewMode = 'city';
+    refreshGameCanvasAfterLayout();
     dispatch('astrix:lobby-start', true);
   }
 
@@ -4273,14 +4468,31 @@ async function uploadLocalPlayerSaveToCloud(): Promise<void> {
   setPlayerSaveCloudControlsEnabled(true);
   try {
     const client = getPlayerSaveCloudClient();
-    const remote = await client.get();
-    if (remote.save !== null) {
-      // Never replace a cloud document that this client cannot parse.
-      parsePlayerSave(JSON.stringify(remote.save));
-      if (!window.confirm(getPlayerSaveCloudCopy().confirmUpload(remote.version))) return;
-    }
+    // Freeze the exact local snapshot the user chose to upload. If another
+    // device wins the version race, fetch the newer cloud version and require
+    // a fresh confirmation before replacing it; never silently retry an
+    // overwrite that was approved against an older version.
     const local = currentLocalPlayerSave();
-    const saved = await client.put(remote.version, local);
+    let saved: Awaited<ReturnType<typeof client.put>> | null = null;
+    for (let attempt = 0; attempt < 3 && !saved; attempt += 1) {
+      const remote = await client.get();
+      if (remote.save !== null) {
+        // Never replace a cloud document that this client cannot parse.
+        parsePlayerSave(JSON.stringify(remote.save));
+        if (!window.confirm(getPlayerSaveCloudCopy().confirmUpload(remote.version))) return;
+      }
+      try {
+        saved = await client.put(remote.version, local);
+      } catch (error) {
+        const code = error && typeof error === 'object' && 'code' in error
+          ? (error as { code?: string }).code
+          : undefined;
+        if (code !== 'VERSION_CONFLICT' || attempt === 2) throw error;
+        // Continue only after the next iteration has fetched the new version
+        // and shown its own explicit overwrite confirmation.
+      }
+    }
+    if (!saved) throw new Error('The cloud save changed repeatedly. Refresh and confirm the latest version before uploading again.');
     playerSaveCloudExists = true;
     setPlayerSaveCloudStatus(getPlayerSaveCloudCopy().uploaded(saved.version));
   } catch (error) {

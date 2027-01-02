@@ -236,6 +236,57 @@ describe('friend adventures', () => {
     expect(another.changed).toBe(false);
   });
 
+  it('counts each completed movement event and validates its idempotency marker', () => {
+    const quest = getFriendQuest('npc_biscuit');
+    if (!quest) throw new Error('Biscuit walking request is missing.');
+    expect(quest).toMatchObject({ target: 'walk', goal: 4 });
+    let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_biscuit').state;
+    const first = recordQuestProgress(state, 'walk');
+    expect(first.state.activeQuest?.progress).toBe(1);
+    expect(first.state.activeQuest?.visitedTargetIds).toEqual(['walk-action:step-1']);
+    expect(isValidFriendAdventureState(first.state)).toBe(true);
+    state = first.state;
+    const second = recordQuestProgress(state, 'walk');
+    expect(second.state.activeQuest?.progress).toBe(2);
+    state = second.state;
+    const third = recordQuestProgress(state, 'walk');
+    expect(third.state.activeQuest?.progress).toBe(3);
+    state = third.state;
+    const fourth = recordQuestProgress(state, 'walk');
+    expect(fourth.readyToTurnIn).toBe(true);
+    expect(fourth.state.activeQuest?.progress).toBe(4);
+    expect(fourth.state.activeQuest?.visitedTargetIds).toEqual([
+      'walk-action:step-1', 'walk-action:step-2', 'walk-action:step-3', 'walk-action:step-4'
+    ]);
+    expect(isValidFriendAdventureState(fourth.state)).toBe(true);
+    expect(recordQuestProgress(fourth.state, 'walk').changed).toBe(false);
+  });
+
+  it('accepts server-authored walk action IDs when restoring a cloud save', () => {
+    const initial = createDefaultFriendAdventureState();
+    const state = startFriendQuest(initial, 'npc_biscuit').state;
+    const serverSave = {
+      ...state,
+      activeQuest: {
+        ...state.activeQuest!,
+        progress: 2,
+        visitedTargetIds: [
+          'walk-action:quest-action-quest-npc_biscuit-1',
+          'walk-action:quest-action-quest-npc_biscuit-2'
+        ]
+      }
+    };
+
+    expect(isValidFriendAdventureState(serverSave)).toBe(true);
+    const restored = parseFriendAdventureState(JSON.stringify(serverSave));
+    expect(restored.activeQuest?.progress).toBe(2);
+    expect(restored.activeQuest?.visitedTargetIds).toEqual([
+      'walk-action:quest-action-quest-npc_biscuit-1',
+      'walk-action:quest-action-quest-npc_biscuit-2'
+    ]);
+    expect(isValidFriendAdventureState(restored)).toBe(true);
+  });
+
   it('turns in a completed request for seeds and friendship', () => {
     let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_mira').state;
     state = recordQuestProgress(state, 'tree', 'tree-a').state;

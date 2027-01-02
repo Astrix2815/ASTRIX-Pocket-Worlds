@@ -209,7 +209,9 @@ export const NEXUS_CITY_DISTRICTS: readonly NexusCityDistrict[] = [
     workPoint: {x:23,y:100}, socialPoint: {x:44,y:60}, warmPoint: {x:23,y:100},
     workPoints:createResidentStations({x:24,y:100},12,4),
     socialPoints:createResidentStations({x:40,y:60},12,4),
-    outingPoints:createResidentStations({x:24,y:112},12,4)
+    outingPoints:createResidentStations({x:24,y:112},12,4).map((point,index)=>
+      // Captain's former station was inside the townhouse footprint.
+      index===7?{x:33,y:112}:point)
   },
   {
     id: 'meadow-homes', title: 'Meadow Homes',

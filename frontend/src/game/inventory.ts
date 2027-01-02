@@ -12,6 +12,12 @@ export const INVENTORY_ITEMS = [
   { id: 'seed', icon: '✦', kind: 'material' },
   { id: 'thread', icon: '🧵', kind: 'material' },
   { id: 'glass_bead', icon: '◈', kind: 'material' },
+  { id: 'lumen-petal', icon: '🌸', kind: 'material' },
+  { id: 'moon-bloom', icon: '🌙', kind: 'material' },
+  { id: 'resonance-shard', icon: '✧', kind: 'material' },
+  { id: 'stardust', icon: '✨', kind: 'material' },
+  { id: 'aurora-pollen', icon: '🌌', kind: 'material' },
+  { id: 'echo-seed', icon: '🔮', kind: 'material' },
   { id: 'petal_bookmark', icon: '🌼', kind: 'crafted' },
   { id: 'woven_lantern', icon: '🏮', kind: 'crafted' },
   { id: 'garden_stool', icon: '🪑', kind: 'crafted' },
@@ -60,6 +66,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: 'Wild seed', description: 'A tiny promise of something that may grow.' },
     thread: { name: 'Golden thread', description: 'A short spool of thread found near a cozy home.' },
     glass_bead: { name: 'Glass bead', description: 'A smooth little bead that catches the light.' },
+    
+    'lumen-petal': { name: 'Lumen petal', description: 'A luminous petal gathered from a Worldseed bloom.' },
+
+    'moon-bloom': { name: 'Moon bloom', description: 'A moonlit blossom from the Worldseed garden.' },
+
+    'resonance-shard': { name: 'Resonance shard', description: 'A crystal fragment that hums with garden resonance.' },
+
+    'stardust': { name: 'Stardust', description: 'Fine starry dust left by a Stardust Orchid.' },
+
+    'aurora-pollen': { name: 'Aurora pollen', description: 'Shimmering pollen from a rare Aurora Bloom.' },
+
+    'echo-seed': { name: 'Echo seed', description: 'A seed that carries a faint echo of its parent flower.' },
+
     petal_bookmark: { name: 'Petal bookmark', description: 'A handmade bookmark pressed with a meadow bloom.' },
     woven_lantern: { name: 'Woven lantern', description: 'A warm little lantern woven from timber and thread.' },
     garden_stool: { name: 'Garden stool', description: 'A sturdy handmade stool for a quiet garden corner.' },
@@ -72,6 +91,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: 'Hạt giống dại', description: 'Mầm sống bé xíu có thể nảy nở một ngày nào đó.' },
     thread: { name: 'Chỉ vàng', description: 'Cuộn chỉ nhỏ tìm thấy gần một mái nhà ấm cúng.' },
     glass_bead: { name: 'Hạt thủy tinh', description: 'Viên hạt nhẵn bóng có thể bắt lấy ánh sáng.' },
+    
+    'lumen-petal': { name: 'Cánh hoa Lumen', description: 'Cánh hoa phát sáng thu được từ một bông Worldseed.' },
+
+    'moon-bloom': { name: 'Hoa trăng', description: 'Bông hoa ánh trăng nở trong khu vườn Worldseed.' },
+
+    'resonance-shard': { name: 'Mảnh cộng hưởng', description: 'Mảnh tinh thể ngân vang cộng hưởng của khu vườn.' },
+
+    'stardust': { name: 'Bụi sao', description: 'Lớp bụi sao mịn còn lại từ hoa lan Stardust.' },
+
+    'aurora-pollen': { name: 'Phấn cực quang', description: 'Phấn lấp lánh từ một đóa Aurora Bloom hiếm.' },
+
+    'echo-seed': { name: 'Hạt giống vọng âm', description: 'Hạt giống lưu giữ dư âm của bông hoa mẹ.' },
+
     petal_bookmark: { name: 'Dấu sách cánh hoa', description: 'Dấu sách thủ công ép một bông hoa đồng cỏ.' },
     woven_lantern: { name: 'Đèn lồng đan', description: 'Chiếc đèn ấm áp đan từ gỗ và chỉ.' },
     garden_stool: { name: 'Ghế đôn sân vườn', description: 'Chiếc ghế thủ công chắc chắn cho góc vườn yên tĩnh.' },
@@ -84,6 +116,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: '野の種', description: 'いつか芽吹くかもしれない小さな約束。' },
     thread: { name: '金色の糸', description: '温かな家のそばで見つけた短い糸巻き。' },
     glass_bead: { name: 'ガラス玉', description: '光を受けてきらめく滑らかな小さな玉。' },
+    
+    'lumen-petal': { name: 'ルーメンの花びら', description: 'ワールドシードの花から集めた、ほのかに光る花びら。' },
+
+    'moon-bloom': { name: '月光花', description: 'ワールドシードの庭で咲いた月明かりの花。' },
+
+    'resonance-shard': { name: '共鳴の欠片', description: '庭の共鳴をかすかに奏でる結晶片。' },
+
+    'stardust': { name: '星屑', description: 'スターダストオーキッドに残された細かな星の粉。' },
+
+    'aurora-pollen': { name: 'オーロラ花粉', description: '珍しいオーロラブルームから採れたきらめく花粉。' },
+
+    'echo-seed': { name: 'こだまの種', description: '親花のかすかな響きを宿した種。' },
+
     petal_bookmark: { name: '花びらのしおり', description: '草原の花を押し花にした手作りのしおり。' },
     woven_lantern: { name: '編み込みランタン', description: '木材と糸で編んだ温かな小さなランタン。' },
     garden_stool: { name: '庭のスツール', description: '静かな庭の片隅に置く丈夫な手作り椅子。' },
@@ -96,6 +141,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: '野生种子', description: '一份小小的希望，也许有一天会发芽。' },
     thread: { name: '金色丝线', description: '在温馨小屋附近发现的一小卷丝线。' },
     glass_bead: { name: '玻璃珠', description: '一颗光滑的小珠子，在光下闪闪发亮。' },
+    
+    'lumen-petal': { name: '流明花瓣', description: '从世界种子花朵上采集的微光花瓣。' },
+
+    'moon-bloom': { name: '月辉花', description: '在世界种子花园中绽放的月光花。' },
+
+    'resonance-shard': { name: '共鸣碎片', description: '会发出花园共鸣的晶体碎片。' },
+
+    'stardust': { name: '星尘', description: '星尘兰留下的细小星屑。' },
+
+    'aurora-pollen': { name: '极光花粉', description: '从稀有极光花上采集的闪亮花粉。' },
+
+    'echo-seed': { name: '回响种子', description: '承载着母花微弱回响的种子。' },
+
     petal_bookmark: { name: '花瓣书签', description: '压有草甸小花的手工书签。' },
     woven_lantern: { name: '编织灯笼', description: '用木料和丝线编成的温暖小灯笼。' },
     garden_stool: { name: '花园小凳', description: '适合安静花园角落的结实手工小凳。' },
@@ -108,6 +166,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: 'जंगली बीज', description: 'एक छोटी-सी उम्मीद जो कभी अंकुर बन सकती है।' },
     thread: { name: 'सुनहरा धागा', description: 'आरामदायक घर के पास मिली धागे की छोटी रील।' },
     glass_bead: { name: 'काँच का मोती', description: 'चिकना छोटा मोती जो रोशनी पकड़ लेता है।' },
+    
+    'lumen-petal': { name: 'ल्यूमेन पंखुड़ी', description: 'वर्ल्डसीड के फूल से मिली हल्की चमकती पंखुड़ी।' },
+
+    'moon-bloom': { name: 'चंद्र पुष्प', description: 'वर्ल्डसीड बगीचे में खिला चाँदनी का फूल।' },
+
+    'resonance-shard': { name: 'अनुनाद खंड', description: 'बगीचे की गूँज से कंपन करता क्रिस्टल का टुकड़ा।' },
+
+    'stardust': { name: 'तारक धूल', description: 'स्टारडस्ट ऑर्किड से बची महीन तारकीय धूल।' },
+
+    'aurora-pollen': { name: 'ऑरोरा पराग', description: 'दुर्लभ ऑरोरा ब्लूम से मिला चमकता पराग।' },
+
+    'echo-seed': { name: 'प्रतिध्वनि बीज', description: 'अपने मूल फूल की हल्की गूँज सँजोए बीज।' },
+
     petal_bookmark: { name: 'पंखुड़ी बुकमार्क', description: 'मैदानी फूल को दबाकर बनाया गया हस्तनिर्मित बुकमार्क।' },
     woven_lantern: { name: 'बुनी हुई लालटेन', description: 'लकड़ी और धागे से बुनी गर्माहट भरी छोटी लालटेन।' },
     garden_stool: { name: 'बगीचे का स्टूल', description: 'बगीचे के शांत कोने के लिए मज़बूत हस्तनिर्मित स्टूल।' },
@@ -120,6 +191,19 @@ const ITEM_COPY: Record<AppLanguage, Record<InventoryItemId, { name: string; des
     seed: { name: '야생 씨앗', description: '언젠가 싹을 틔울지도 모르는 작은 가능성.' },
     thread: { name: '황금 실', description: '아늑한 집 근처에서 발견한 작은 실타래.' },
     glass_bead: { name: '유리 구슬', description: '빛을 받아 반짝이는 매끄러운 작은 구슬.' },
+    
+    'lumen-petal': { name: '루멘 꽃잎', description: '월드시드 꽃에서 모은 은은하게 빛나는 꽃잎.' },
+
+    'moon-bloom': { name: '달빛 꽃', description: '월드시드 정원에서 피어난 달빛 꽃.' },
+
+    'resonance-shard': { name: '공명 조각', description: '정원의 공명을 희미하게 울리는 수정 조각.' },
+
+    'stardust': { name: '별가루', description: '스타더스트 오키드에 남은 고운 별가루.' },
+
+    'aurora-pollen': { name: '오로라 꽃가루', description: '희귀한 오로라 블룸에서 얻은 반짝이는 꽃가루.' },
+
+    'echo-seed': { name: '메아리 씨앗', description: '부모 꽃의 희미한 울림을 간직한 씨앗.' },
+
     petal_bookmark: { name: '꽃잎 책갈피', description: '초원 꽃을 눌러 담은 수제 책갈피.' },
     woven_lantern: { name: '짜임 등불', description: '목재와 실로 엮은 따뜻한 작은 등불.' },
     garden_stool: { name: '정원 스툴', description: '조용한 정원 한쪽에 놓기 좋은 튼튼한 수제 의자.' },

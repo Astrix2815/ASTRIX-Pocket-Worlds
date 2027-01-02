@@ -1,3 +1,6 @@
+import { isNexusCityFrontageCell } from '../core/world-avatar';
+import { NEXUS_CITY_FRONTAGES } from '../core/nexus-city-frontages';
+import { applyNexusCityStreetPlan } from './nexus-city-streets';
 import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocument } from '../core/world';
 import type { CityFixtureType } from './world-art';
 import { getNexusCityResidentPositions, type NexusCityFestivalId } from './nexus-city-life';
@@ -19,6 +22,8 @@ export interface LobbyCityFixture {
   type: CityFixtureType;
   x: number;
   y: number;
+  /** Reviewed building art and blueprint used by a secondary city building. */
+  buildingId?: string;
   /** Seasonal set dressing is rendered only on its matching town festival. */
   festival?: NexusCityFestivalId;
 }
@@ -48,11 +53,11 @@ export const NEXUS_CITY_PREVIEW_DISTRICTS:readonly NexusCityPreviewDistrict[]=Ob
 ]);
 
 export const MULTIVERSE_GATEWAYS: readonly LobbyGateway[] = [
-  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: true, x: 52, y: 48 },
-  { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: true, x: 60, y: 48 },
-  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: true, x: 68, y: 48 },
-  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: true, x: 52, y: 60 },
-  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: true, x: 68, y: 60 },
+  { id: 'genshin', title: 'Genshin Impact', subtitle: 'A world of wind, stars and wandering', zone: 'game', destinationReady: false, x: 52, y: 48 },
+  { id: 'hsr', title: 'Honkai: Star Rail', subtitle: 'A railway between distant worlds', zone: 'game', destinationReady: false, x: 60, y: 48 },
+  { id: 'zzz', title: 'Zenless Zone Zero', subtitle: 'A city full of neon and hidden paths', zone: 'game', destinationReady: false, x: 68, y: 48 },
+  { id: 'wuwa', title: 'Wuthering Waves', subtitle: 'A quiet horizon after the echoes', zone: 'game', destinationReady: false, x: 52, y: 60 },
+  { id: 'endfield', title: 'Arknights: Endfield', subtitle: 'A frontier waiting to be explored', zone: 'game', destinationReady: false, x: 68, y: 60 },
   { id: 'storybook', title: 'Multiverse Storybook', subtitle: 'Stories shared across the worlds', zone: 'social', destinationReady: true, x: 52, y: 72 },
   { id: 'community', title: 'Community Commons', subtitle: 'Meet, wave and spend time together', zone: 'social', destinationReady: false, x: 60, y: 72 },
   { id: 'voice', title: 'Voice Plaza', subtitle: 'A place for real-time conversations', zone: 'social', destinationReady: false, x: 68, y: 72 },
@@ -103,7 +108,7 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   // New scenic dressing gives each district its own garden, foliage and landmark rhythm.
   { id: 'meadow-flower-border-a', type: 'flower-bed', x: 10, y: 40 },
   { id: 'meadow-shrub-corner', type: 'shrub', x: 36, y: 42 },
-  { id: 'market-entry-banner-west', type: 'banner', x: 40, y: 36 },
+  { id: 'market-entry-banner-west', type: 'banner', x: 36, y: 34 },
   { id: 'market-entry-banner-east', type: 'banner', x: 80, y: 36 },
   { id: 'market-courtyard-flowers', type: 'flower-bed', x: 58, y: 38 },
   { id: 'observatory-forecourt-rock', type: 'rock', x: 84, y: 44 },
@@ -219,15 +224,53 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'market-tree-10',type:'tree',x:90,y:6 },
   { id:'riverside-tree-11',type:'tree',x:6,y:90 },
   { id:'observatory-tree-12',type:'tree',x:116,y:6 },
-  { id:'nexus-world-tree',type:'world-tree',x:40,y:80 },
-  { id:'world-tree-songbird',type:'songbird',x:32,y:72 },
-  { id:'world-tree-bird-nest',type:'bird-nest',x:48,y:68 },
-  { id:'world-tree-butterfly-a',type:'butterfly',x:30,y:84 },
-  { id:'world-tree-butterfly-b',type:'butterfly',x:50,y:84 },
-  { id:'world-tree-squirrel',type:'squirrel',x:48,y:88 },
+  // Heartroot belongs to the Central Atrium. Keep the stable fixture IDs,
+  // but bring its grounded base into the plaza camera neighborhood.
+  { id:'nexus-world-tree',type:'world-tree',x:68,y:68 },
+  { id:'world-tree-songbird',type:'songbird',x:68,y:56 },
+  { id:'world-tree-bird-nest',type:'bird-nest',x:74,y:60 },
+  { id:'world-tree-butterfly-a',type:'butterfly',x:62,y:78 },
+  { id:'world-tree-butterfly-b',type:'butterfly',x:78,y:78 },
+  { id:'world-tree-squirrel',type:'squirrel',x:72,y:72 },
   { id:'meadow-rabbit',type:'rabbit',x:20,y:30 },
   { id:'riverside-pond-fish',type:'pond-fish',x:20,y:108 },
   { id:'woods-firefly-cluster',type:'firefly-cluster',x:104,y:100 },
+
+  // Heartroot's small wish garden keeps the landmark connected to the civic
+  // square; all of these are visual-only fixtures and do not block navigation.
+  { id:'heartroot-bench-west',type:'bench',x:52,y:68 },
+  { id:'heartroot-bench-east',type:'bench',x:78,y:68 },
+  { id:'heartroot-planter-west',type:'planter',x:56,y:76 },
+  { id:'heartroot-planter-east',type:'planter',x:72,y:78 },
+  { id:'heartroot-flower-bed-west',type:'flower-bed',x:56,y:56 },
+  { id:'heartroot-flower-bed-east',type:'flower-bed',x:78,y:56 },
+  { id:'heartroot-lantern-north',type:'star-lantern',x:64,y:48 },
+  { id:'heartroot-wish-sign',type:'sign',x:68,y:78 },
+  { id:'heartroot-garden-rock',type:'mossy-stone',x:52,y:76 },
+
+  // Market Street gains small street furniture at the shop approaches rather
+  // than another broad strip of paved ground.
+  { id:'market-west-awning-lamp',type:'lamp',x:44,y:20 },
+  { id:'market-east-awning-lamp',type:'lamp',x:76,y:20 },
+  { id:'market-front-bench-west',type:'bench',x:52,y:36 },
+  { id:'market-front-bench-east',type:'bench',x:68,y:36 },
+  { id:'market-courtyard-herbs',type:'herb-patch',x:56,y:12 },
+
+  // Meadow Homes, Riverside, Observatory and Woods receive recognisable
+  // rest/garden/biome pockets while preserving their current resident anchors.
+  { id:'meadow-courtyard-bench',type:'bench',x:20,y:58 },
+  { id:'meadow-garden-planter-east',type:'planter',x:32,y:58 },
+  { id:'meadow-wildflower-border',type:'flower-bed',x:20,y:12 },
+  { id:'riverside-promenade-bench-north',type:'bench',x:20,y:88 },
+  { id:'riverside-dock-lantern',type:'lamp',x:32,y:104 },
+  { id:'riverside-reed-garden',type:'reeds',x:12,y:96 },
+  { id:'observatory-step-lantern-west',type:'lamp',x:96,y:40 },
+  { id:'observatory-step-lantern-east',type:'lamp',x:108,y:40 },
+  { id:'observatory-overlook-planter',type:'planter',x:108,y:56 },
+  { id:'woods-mushroom-clearing-west',type:'mushroom-cluster',x:92,y:116 },
+  { id:'woods-mossy-log',type:'fallen-log',x:104,y:84 },
+  { id:'woods-firefly-lantern',type:'star-lantern',x:116,y:108 },
+
   // A light canopy layer in the other districts breaks up long green corridors.
   // These fixtures are visual-only and do not move residents or building footprints.
   { id:'meadow-tree-west-edge',type:'tree',x:2,y:24 },
@@ -258,8 +301,29 @@ export const NEXUS_CITY_FIXTURES: readonly LobbyCityFixture[] = [
   { id:'riverside-cattails',type:'cattails',x:28,y:108 },
   { id:'riverside-lily-pad',type:'lily-pad',x:12,y:104 },
   { id:'woods-fallen-log',type:'fallen-log',x:96,y:116 },
-  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96}
+  { id:'woods-mossy-stone',type:'mossy-stone',x:84,y:96},
 
+
+  // District focal points: every neighbourhood receives a recognisable
+  // gathering landmark plus a supporting piece of street furniture. These
+  // are authored visual fixtures (not saved decorations or collision cells).
+  { id:'meadow-orchard-pergola',type:'flower-arch',x:30,y:70 },
+  { id:'meadow-lane-rest-stop',type:'bench',x:6,y:58 },
+  { id:'market-courtyard-cafe',type:'cafe-table',x:52,y:30 },
+  { id:'market-courtyard-lantern',type:'star-lantern',x:80,y:22 },
+  { id:'observatory-skywalk-telescope',type:'astral-orrery',x:108,y:60 },
+  { id:'observatory-skywalk-bench',type:'bench',x:88,y:68 },
+  { id:'atrium-garden-arch',type:'flower-arch',x:40,y:64 },
+  { id:'atrium-gathering-table',type:'cafe-table',x:76,y:52 },
+  { id:'riverside-dock-rest-stop',type:'bench',x:30,y:92 },
+  { id:'riverside-water-garden',type:'lily-pad',x:28,y:116 },
+  { id:'woods-moonlit-rest-stop',type:'bench',x:108,y:108 },
+  { id:'woods-mushroom-lantern',type:'star-lantern',x:88,y:104 },
+
+  // Secondary buildings reuse the reviewed district architecture. Their
+  // frontage IDs provide collision and interior access while canonical
+  // building IDs and saved coordinates remain unchanged.
+  ...NEXUS_CITY_FRONTAGES,
 ] as const;
 
 function paintRect(
@@ -465,6 +529,23 @@ export function createMultiverseLobbyWorld(): WorldDocument {
   for (const resident of getNexusCityResidentPositions()) {
     addDecoration(world, 'city-resident-' + resident.id, resident.id as DecorationType, resident.x, resident.y);
   }
+
+  // Keep vegetation outside the decorative building foundations.
+  world.decorations = world.decorations.filter(item =>
+    !(item.id.startsWith('city-tree-') || item.id.startsWith('city-flower-')) ||
+    !isNexusCityFrontageCell(item)
+  );
+
+  const cityBuildings = world.decorations.filter(item => item.id.startsWith('city-building-')).map(item => {
+    const blueprint = NEXUS_BUILDING_BLUEPRINTS.find(entry => entry.id === item.id);
+    if (!blueprint) throw new Error('Missing city building: ' + item.id);
+    return { id: item.id, x: item.x, y: item.y, footprint: blueprint.footprint };
+  });
+  const reservedFrontages = NEXUS_CITY_FIXTURES.filter(item => item.type !== 'bridge').map(item => ({
+    id: item.id, x: item.x, y: item.y, building: Boolean(item.buildingId),
+    footprint: NEXUS_BUILDING_BLUEPRINTS.find(entry => entry.id === item.buildingId)?.footprint ?? [1, 1] as const
+  }));
+  applyNexusCityStreetPlan(world, cityBuildings, NEXUS_CITY_PREVIEW_DISTRICTS, reservedFrontages);
 
   return world;
 }

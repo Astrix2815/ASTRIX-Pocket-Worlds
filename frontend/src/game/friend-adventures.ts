@@ -268,7 +268,7 @@ export function isValidFriendAdventureState(value: unknown): value is FriendAdve
         !Array.isArray(visited) || visited.length > quest.goal ||
         !visited.every(isSafeQuestTargetId) || new Set(visited).size !== visited.length ||
         (value.activeQuest.progress as number) < visited.length) return false;
-    if (quest.target === 'walk' && visited.length !== 0) return false;
+    if (quest.target === 'walk' && visited.some((id) => !/^walk-action:[a-zA-Z0-9][a-zA-Z0-9:_-]{2,127}$/.test(id))) return false;
     if ((quest.target === 'friend' || quest.target === 'hangout') &&
         visited.some((id) => !isWorldCharacterId(id) || id === quest.friendId)) return false;
   }
@@ -467,7 +467,8 @@ export function recordQuestProgress(
     return { state, changed: false, readyToTurnIn: Boolean(active && quest && active.progress >= quest.goal), message: '' };
   }
   if (action === 'walk') {
-    if (active.visitedTargetIds.length > 0) {
+    const walkActionId = 'walk-action:step-' + (active.progress + 1);
+    if (active.visitedTargetIds.includes(walkActionId)) {
       return { state, changed: false, readyToTurnIn: false, message: '' };
     }
   } else {
@@ -484,7 +485,7 @@ export function recordQuestProgress(
   }
   const progress = Math.min(quest.goal, active.progress + 1);
   const visitedTargetIds = action === 'walk'
-    ? active.visitedTargetIds
+    ? [...active.visitedTargetIds, 'walk-action:step-' + (active.progress + 1)]
     : [...active.visitedTargetIds, targetId as string];
   const next = { ...state, activeQuest: { ...active, progress, visitedTargetIds } };
   const readyToTurnIn = progress >= quest.goal;

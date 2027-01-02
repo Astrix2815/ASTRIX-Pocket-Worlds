@@ -1,9 +1,21 @@
 import Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
-import { worldToCell, isInsideGrid } from '../core/grid';
-import { drawWorldDecoration, drawWorldTile, WORLD_ART_STYLE } from './world-art';
+import { isInsideGrid } from '../core/grid';
+import { drawWorldDecoration, WORLD_ART_STYLE } from './world-art';
 import { createMultiverseLobbyWorld } from './multiverse-lobby';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
+import {
+  drawNexusIsoGroundShadow,
+  drawNexusIsoTileCliffs,
+  drawNexusIsoTileTop,
+  NEXUS_ISO_BASE_GRASS_COLOR,
+  getNexusIsoWorldBounds,
+  getWorldTerrainElevationLevel,
+  nexusGridToIso,
+  nexusIsoDepth,
+  nexusIsoToGrid
+} from './nexus-city-projection';
 import {
   createWorld,
   parseWorldDocument,
@@ -66,6 +78,7 @@ export class WorldScene extends Phaser.Scene {
   private selectedDecorationId: string | null = null;
   private dragState: DragState | null = null;
 
+  private worldBaseGraphics!: Phaser.GameObjects.Graphics;
   private tileGraphics!: Phaser.GameObjects.Graphics;
   private decorationLayer!: Phaser.GameObjects.Container;
   private gridGraphics!: Phaser.GameObjects.Graphics;
@@ -77,11 +90,13 @@ export class WorldScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.tileGraphics = this.add.graphics();
-    this.decorationLayer = this.add.container(0, 0);
-    this.gridGraphics = this.add.graphics();
-    this.hoverGraphics = this.add.graphics();
-    this.selectionGraphics = this.add.graphics();
+    document.documentElement.dataset.worldProjectionSurface = 'editor';
+    this.worldBaseGraphics = this.add.graphics().setDepth(-3);
+    this.tileGraphics = this.add.graphics().setDepth(-2);
+    this.decorationLayer = this.add.container(0, 0).setDepth(0);
+    this.gridGraphics = this.add.graphics().setDepth(-1);
+    this.hoverGraphics = this.add.graphics().setDepth(5);
+    this.selectionGraphics = this.add.graphics().setDepth(6);
 
     this.loadLocalDraft();
     this.drawWorld();
@@ -120,8 +135,8 @@ export class WorldScene extends Phaser.Scene {
     if (pointer.button !== 0) return;
 
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const cell = worldToCell(point.x, point.y, TILE_SIZE);
     const world = this.store.getSnapshot();
+    const cell = this.getEditorCellAt(point.x,point.y,world);
     if (!isInsideGrid(cell, world.width, world.height)) return;
 
     if (this.activeTool === 'select') {
@@ -160,29 +175,19 @@ export class WorldScene extends Phaser.Scene {
 
   private onPointerMove = (pointer: Phaser.Input.Pointer): void => {
     const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const cell = worldToCell(point.x, point.y, TILE_SIZE);
     const world = this.store.getSnapshot();
+    const cell = this.getEditorCellAt(point.x,point.y,world);
 
     this.hoverGraphics.clear();
     if (!isInsideGrid(cell, world.width, world.height)) return;
 
     if (this.dragState && pointer.isDown) {
       this.dragState.destination = cell;
-      const x = cell.x * TILE_SIZE + 2, y = cell.y * TILE_SIZE + 2, size = TILE_SIZE - 4;
-      this.hoverGraphics.fillStyle(quantizePixelColor(0xd5ecb9), 0.95);
-      this.hoverGraphics.fillRect(x, y, size, 2);
-      this.hoverGraphics.fillRect(x, y + size - 2, size, 2);
-      this.hoverGraphics.fillRect(x, y, 2, size);
-      this.hoverGraphics.fillRect(x + size - 2, y, 2, size);
+      this.drawCellOutline(this.hoverGraphics,cell,quantizePixelColor(0xd5ecb9));
       return;
     }
 
-    const x = cell.x * TILE_SIZE + 1, y = cell.y * TILE_SIZE + 1, size = TILE_SIZE - 2;
-    this.hoverGraphics.fillStyle(quantizePixelColor(0xfff0c4), 0.95);
-    this.hoverGraphics.fillRect(x, y, size, 2);
-    this.hoverGraphics.fillRect(x, y + size - 2, size, 2);
-    this.hoverGraphics.fillRect(x, y, 2, size);
-    this.hoverGraphics.fillRect(x + size - 2, y, 2, size);
+    this.drawCellOutline(this.hoverGraphics,cell,quantizePixelColor(0xfff0c4));
   };
 
   private onPointerUp = (): void => {
@@ -465,40 +470,119 @@ export class WorldScene extends Phaser.Scene {
 
   private drawWorld(): void {
     const world = this.store.getSnapshot();
+    this.worldBaseGraphics.clear();
     this.tileGraphics.clear();
+    const mapCorners=[
+      nexusGridToIso(0,0,0,world.height),
+      nexusGridToIso(world.width,0,0,world.height),
+      nexusGridToIso(world.width,world.height,0,world.height),
+      nexusGridToIso(0,world.height,0,world.height)
+    ].map(point=>new Phaser.Math.Vector2(point.x,point.y));
+    this.worldBaseGraphics.fillStyle(NEXUS_ISO_BASE_GRASS_COLOR,1);
+    this.worldBaseGraphics.fillPoints(mapCorners,true);
     this.decorationLayer.removeAll(true);
     this.gridGraphics.clear();
 
-    for (let y = 0; y < world.height; y += 1) {
-      for (let x = 0; x < world.width; x += 1) {
-        const tile = world.tiles[y][x];
-        drawWorldTile(this.tileGraphics, x * TILE_SIZE, y * TILE_SIZE, tile, x, y);
+    // Editor and gameplay now share the same 64×32 display projection. The
+    // world document remains on its original 32px logical grid.
+    for (let diagonal = 0; diagonal < world.width + world.height - 1; diagonal += 1) {
+      const startX = Math.max(0, diagonal - world.height + 1);
+      const endX = Math.min(world.width - 1, diagonal);
+      for (let x = startX; x <= endX; x += 1) {
+        const y = diagonal - x;
+        const tile = world.tiles[y]?.[x] ?? 'grass';
+        const neighbours = {
+          north: world.tiles[y - 1]?.[x],
+          east: world.tiles[y]?.[x + 1],
+          south: world.tiles[y + 1]?.[x],
+          west: world.tiles[y]?.[x - 1]
+        };
+        const elevation = getWorldTerrainElevationLevel(x + 0.5,y + 0.5,tile,false);
+        const center = nexusGridToIso(x + 0.5,y + 0.5,elevation,world.height);
+        drawNexusIsoTileTop(this.tileGraphics,center.x,center.y,tile,x,y,neighbours,'summer',false);
+        drawNexusIsoTileCliffs(this.tileGraphics,x,y,tile,neighbours.east,neighbours.south,world.height,'summer',false);
       }
     }
 
-    for (const decoration of world.decorations) {
-      this.decorationLayer.add(this.drawDecoration(decoration));
+    for (const decoration of [...world.decorations].sort((a,b)=>(a.x+a.y)-(b.x+b.y))) {
+      this.decorationLayer.add(this.drawDecoration(decoration,world.height));
     }
 
-    this.gridGraphics.fillStyle(quantizePixelColor(0x71849a), 0.18);
-    for (let x = 0; x <= world.width; x += 1) {
-      this.gridGraphics.fillRect(x * TILE_SIZE, 0, 2, world.height * TILE_SIZE);
-    }
-    for (let y = 0; y <= world.height; y += 1) {
-      this.gridGraphics.fillRect(0, y * TILE_SIZE, world.width * TILE_SIZE, 2);
+    this.gridGraphics.lineStyle(1,quantizePixelColor(0x71849a),0.24);
+    for(let y=0;y<world.height;y+=1){
+      for(let x=0;x<world.width;x+=1){
+        const tile=world.tiles[y]?.[x]??'grass';
+        const elevation=getWorldTerrainElevationLevel(x+0.5,y+0.5,tile,false);
+        const corners=[
+          nexusGridToIso(x,y,elevation,world.height),
+          nexusGridToIso(x+1,y,elevation,world.height),
+          nexusGridToIso(x+1,y+1,elevation,world.height),
+          nexusGridToIso(x,y+1,elevation,world.height)
+        ];
+        for(let edge=0;edge<4;edge+=1){
+          const a=corners[edge]!,b=corners[(edge+1)%4]!;
+          this.gridGraphics.lineBetween(a.x,a.y,b.x,b.y);
+        }
+      }
     }
 
     this.drawSelection();
   }
 
-  private drawDecoration(decoration: PlacedDecoration): Phaser.GameObjects.Container {
-    const centerX = (decoration.x + 0.5) * TILE_SIZE;
-    const centerY = (decoration.y + 0.5) * TILE_SIZE;
-    const container = this.add.container(centerX, centerY);
+  private getEditorCellAt(
+    screenX:number,
+    screenY:number,
+    world:ReturnType<WorldDocumentStore['getSnapshot']>
+  ):{x:number;y:number}{
+    // Solve the inverse against the supported terrain levels. This avoids
+    // picking the wrong cell at the vertical edge of a raised stone platform.
+    for(const elevation of [0,0.5,1]){
+      const candidate=nexusIsoToGrid(screenX,screenY,world.height,elevation);
+      const x=Math.floor(candidate.x),y=Math.floor(candidate.y);
+      if(x<0||y<0||x>=world.width||y>=world.height)continue;
+      const tile=world.tiles[y]?.[x];
+      const actual=getWorldTerrainElevationLevel(x+0.5,y+0.5,tile,false);
+      if(Math.abs(actual-elevation)<0.001)return {x,y};
+    }
+    const fallback=nexusIsoToGrid(screenX,screenY,world.height,0);
+    return {x:Math.floor(fallback.x),y:Math.floor(fallback.y)};
+  }
+
+  private drawCellOutline(
+    graphics:Phaser.GameObjects.Graphics,
+    cell:{x:number;y:number},
+    color:number
+  ):void{
+    const world=this.store.getSnapshot();
+    const tile=world.tiles[cell.y]?.[cell.x];
+    const elevation=getWorldTerrainElevationLevel(cell.x+0.5,cell.y+0.5,tile,false);
+    const corners=[
+      nexusGridToIso(cell.x,cell.y,elevation,world.height),
+      nexusGridToIso(cell.x+1,cell.y,elevation,world.height),
+      nexusGridToIso(cell.x+1,cell.y+1,elevation,world.height),
+      nexusGridToIso(cell.x,cell.y+1,elevation,world.height)
+    ];
+    graphics.lineStyle(2,color,0.95);
+    for(let index=0;index<4;index+=1){
+      const a=corners[index]!,b=corners[(index+1)%4]!;
+      graphics.lineBetween(a.x,a.y,b.x,b.y);
+    }
+  }
+
+  private drawDecoration(decoration: PlacedDecoration,mapHeight:number): Phaser.GameObjects.Container {
+    const tile=this.store.getSnapshot().tiles[decoration.y]?.[decoration.x];
+    const elevation=getWorldTerrainElevationLevel(decoration.x+0.5,decoration.y+0.5,tile,false);
+    const point=nexusGridToIso(decoration.x+0.5,decoration.y+0.5,elevation,mapHeight);
+    const container = this.add.container(point.x, point.y);
+    container.setDepth(nexusIsoDepth((decoration.x+0.5)*TILE_SIZE,(decoration.y+0.5)*TILE_SIZE)+2);
     container.setRotation((decoration.rotation * Math.PI) / 180);
     container.setScale(decoration.scale);
 
     const graphics = this.add.graphics();
+    drawNexusIsoGroundShadow(
+      graphics,0,3,NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx,
+      NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx,0x263a35,0.42
+    );
     drawWorldDecoration(graphics, decoration.type, 0, 0, decoration.id);
 
     if (decoration.locked) {
@@ -521,36 +605,28 @@ export class WorldScene extends Phaser.Scene {
     if (!selected) return;
 
     const color = quantizePixelColor(selected.locked ? 0xe5bf77 : 0xfff1b8);
-    const x = selected.x * TILE_SIZE + 2;
-    const y = selected.y * TILE_SIZE + 2;
-    const size = TILE_SIZE - 4;
-    this.selectionGraphics.fillStyle(color, 1);
-    this.selectionGraphics.fillRect(x, y, size, 2);
-    this.selectionGraphics.fillRect(x, y + size - 2, size, 2);
-    this.selectionGraphics.fillRect(x, y, 2, size);
-    this.selectionGraphics.fillRect(x + size - 2, y, 2, size);
+    this.drawCellOutline(this.selectionGraphics,{x:selected.x,y:selected.y},color);
   }
 
   private centerCamera(): void {
     const world = this.store.getSnapshot();
     this.setZoom(1);
-    this.cameras.main.centerOn(
-      (world.width * TILE_SIZE) / 2,
-      (world.height * TILE_SIZE) / 2
-    );
+    const bounds=getNexusIsoWorldBounds(world.width,world.height);
+    this.cameras.main.centerOn(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
   }
 
   private updateCameraBounds(): void {
     const world = this.store.getSnapshot();
     const camera = this.cameras.main;
+    const isoBounds=getNexusIsoWorldBounds(world.width,world.height);
     const bounds = getCenteredWorldBounds(
-      world.width * TILE_SIZE,
-      world.height * TILE_SIZE,
+      isoBounds.width,
+      isoBounds.height,
       camera.width,
       camera.height,
       camera.zoom
     );
-    camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+    camera.setBounds(isoBounds.x+bounds.x,isoBounds.y+bounds.y,bounds.width,bounds.height);
   }
 
   private emitWorkspaceState(): void {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 3,
-  "status": "20-runtime-magnific-source-cropped-isometric-pixel-art-buildings",
+  "status": "20-hand-authored-code-blueprints-0-raster-runtime",
   "sourceFormat": "png-and-jpeg",
   "recommendedMinimum": {
     "width": 1024,
@@ -20,16 +20,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 0,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-01",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-greenhouse-02",
@@ -38,16 +34,12 @@
         "width": 5,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 28,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-greenhouse-02",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-townhouse-03",
@@ -56,16 +48,12 @@
         "width": 5,
         "height": 6
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 35,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-townhouse-03",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-cottage-04",
@@ -74,16 +62,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 31,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-04",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-market-workshop-05",
@@ -92,16 +76,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 47,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-05",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-market-workshop-06",
@@ -110,16 +90,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 24,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-06",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-market-workshop-07",
@@ -128,16 +104,12 @@
         "width": 5,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 41,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-market-workshop-07",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-artisan-guild-08",
@@ -146,16 +118,12 @@
         "width": 5,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 33,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-artisan-guild-08",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-observatory-09",
@@ -164,16 +132,12 @@
         "width": 7,
         "height": 7
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 6,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-observatory-09",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-observatory-10",
@@ -182,16 +146,12 @@
         "width": 7,
         "height": 7
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 49,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-observatory-10",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-observatory-11",
@@ -200,16 +160,12 @@
         "width": 7,
         "height": 7
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 21,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-observatory-11",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-artisan-guild-12",
@@ -218,16 +174,12 @@
         "width": 5,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 43,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-artisan-guild-12",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-riverside-inn-13",
@@ -236,16 +188,12 @@
         "width": 6,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 39,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-riverside-inn-13",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-cottage-14",
@@ -254,16 +202,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 27,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-14",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-riverside-inn-15",
@@ -272,16 +216,12 @@
         "width": 6,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 18,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-riverside-inn-15",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-townhouse-16",
@@ -290,16 +230,12 @@
         "width": 5,
         "height": 6
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 36,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-townhouse-16",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-forest-cabin-17",
@@ -308,16 +244,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 25,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-forest-cabin-17",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-forest-cabin-18",
@@ -326,16 +258,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 37,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-forest-cabin-18",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-garden-house-19",
@@ -344,16 +272,12 @@
         "width": 5,
         "height": 5
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 48,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-garden-house-19",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     },
     {
       "id": "city-building-cottage-20",
@@ -362,16 +286,12 @@
         "width": 4,
         "height": 4
       },
-      "status": "runtime-source-cropped",
-      "source": {
-        "file": "/images/nexus-city/source-atlases/magnific/buildings.jpg",
-        "cellIndex": 44,
-        "layout": "10x5"
-      },
-      "runtimeTextureKey": "nexus-city-building-city-building-cottage-20",
-      "outputKind": "phaser-runtime-source-crop",
-      "visualReviewStatus": "Uses the reviewed Magnific source cell at Play Mode runtime. The crop is border-keyed, alpha-trimmed and palette-quantized; the stable building ID and footprint are unchanged. The hand-authored blueprint remains a safe fallback if the crop cannot load.",
-      "renderer": "registerNexusCityArtTextures"
+      "status": "runtime-code-drawn",
+      "source": null,
+      "runtimeTextureKey": null,
+      "outputKind": "phaser-graphics-code-blueprint",
+      "visualReviewStatus": "Runtime exterior uses the shared hand-authored Phaser pixel blueprint, 32-colour ASTRIX palette, 2px source grid and stable building silhouette; archived generated render retained as a non-runtime visual reference. Desktop/mobile screenshot sign-off pending.",
+      "renderer": "drawNexusBuilding"
     }
   ],
   "sourceAtlases": [
@@ -414,15 +334,17 @@
     "pixAIModularComponentAtlases": 4,
     "pixAICompletedBuildingQuadrants": 2,
     "magnificBuildingAtlasCells": 50,
-    "magnificSpecialtyBuildingCellsUsed": 20,
-    "runtimeBuildingSprites": 20,
+    "magnificSpecialtyBuildingCellsUsed": 4,
+    "runtimeBuildingSprites": 16,
     "standaloneBuildingPngExports": 0,
     "unassignedPixAICompletedBuildingQuadrants": 16,
-    "codeDrawnBuildingBlueprints": 20
+    "codeDrawnBuildingBlueprints": 4,
+    "generatedStandaloneBuildingSprites": 16
   },
-  "backgroundRemoval": "adaptive border-connected warm-paper flood fill per source cell; enclosed plaster and stone remain preserved",
+  "backgroundRemoval": "Border-connected magenta flood fill for 16 isolated generated sprites; adaptive border-connected warm-paper flood fill for four retained source-atlas cells; enclosed pale materials are preserved.",
   "proceduralSpecialtyFallbacks": [],
   "componentAtlasesAreRegisteredAsTransparentTextures": false,
-  "assetDelivery": "All 20 stable building IDs use their individually selected Magnific 10x5 source cell as a runtime-generated transparent pixel canvas; no checked-in PNG export is required. The code blueprints remain deterministic fallback if a source texture cannot be registered.",
-  "visualReviewNote": "The exact 20 selected source cells were reviewed together in the CI contact sheet. Runtime gameplay scale, sprite anchor, NPC overlap and desktop/mobile framing are revalidated by the current PR browser run."
+  "assetDelivery": "Thirteen dedicated generated building sprites plus seven distinct hand-authored Phaser blueprints. Three storefronts use deterministic pixel-lettered signs to avoid generated gibberish; all twenty stable identities preserve their footprint, entrance and interior.",
+  "visualReviewNote": "Sixteen generated sprites retain their previous review status. Four legacy atlas crops were removed from runtime in favour of dedicated code-drawn silhouettes; desktop/mobile gameplay review remains required. Three storefront sign lettering issues remain flagged.",
+  "delivery": "All twenty stable exterior identities render through the same deterministic Phaser pixel-art painter. Generated images are archived references only; all twenty unique interior plates remain unchanged."
 }

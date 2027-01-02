@@ -11,7 +11,7 @@ export function canDrawNexusCitySplineOnSurface(
   surface:NexusCitySplineSurface|undefined
 ):boolean{
   return routeKind==='sand'
-    ? surface==='grass'||surface==='sand'
+    ? surface==='grass'||surface==='sand'||surface==='stone'
     : surface==='water';
 }
 

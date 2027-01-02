@@ -25,6 +25,7 @@ export interface NexusTownCalendarEvent {
   title: string;
   description: string;
   district: string;
+  districtId: NexusDistrictId;
   timeLabel: string;
   residentId?: string;
   festivalId?: NexusCityFestivalId;
@@ -144,13 +145,13 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
   },
   'zh-CN': {
     title: 'Nexus City近期日程',
-    subtitle: 'これから2週間の住民の誕生日、週ごとの集まり、季節のお祭り。',
+    subtitle: '未来两周的居民生日、每周聚会和季节庆典。',
     birthday: '生日',
     festival: '庆典',
     gathering: '活动',
     today: '今天',
     inDays: (days) => days + '天后',
-    empty: 'この期間に予定されている集まりやお祭りはありません。穏やかな街の時間を楽しみましょう。',
+    empty: '这段时间没有安排生日聚会或庆典。请享受小镇宁静的日常时光。',
     allDay: '全天',
     at: '地点',
     festivals: {
@@ -170,13 +171,13 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
   },
   hi: {
     title: 'Nexus City में आगे क्या है',
-    subtitle: 'अगले दो हफ्तों के जन्मदिन, साप्ताहिक मिलन और मौसमी उत्सव。',
+    subtitle: 'अगले दो हफ्तों के जन्मदिन, साप्ताहिक मिलन और मौसमी उत्सव।',
     birthday: 'जन्मदिन',
     festival: 'उत्सव',
     gathering: 'आयोजन',
     today: 'आज',
     inDays: (days) => days + ' दिनों में',
-    empty: 'इस अवधि में कोई मिलन या उत्सव तय नहीं है। शहर के शांत पलों का आनंद लें。',
+    empty: 'इस अवधि में कोई मिलन या उत्सव तय नहीं है। शहर के शांत पलों का आनंद लें।',
     allDay: 'पूरा दिन',
     at: 'स्थान',
     festivals: {
@@ -280,6 +281,7 @@ export function getNexusCityTownCalendar(
         title: copy.birthday + ' · ' + birthday.name,
         description: birthday.name + ' · ' + copy.at + ' ' + copy.districts[birthday.district],
         district: copy.districts[birthday.district],
+        districtId: birthday.district,
         timeLabel: copy.allDay,
         residentId: birthday.residentId
       });
@@ -298,8 +300,10 @@ export function getNexusCityTownCalendar(
         title: translated.title,
         description: translated.description,
         district: copy.districts[festival.district],
+        districtId: festival.district,
         timeLabel: formatFestivalHours(festival.startHour, festival.endHour),
-        festivalId: festival.id
+        festivalId: festival.id,
+        eventId: festival.id
       });
     }
 
@@ -315,6 +319,7 @@ export function getNexusCityTownCalendar(
         title: gathering.title,
         description: gathering.description,
         district: copy.districts[gathering.district],
+        districtId: gathering.district,
         timeLabel: gathering.startLabel + '–' + gathering.endLabel,
         eventId: gathering.eventId,
         activityIds: [...gathering.activityIds]

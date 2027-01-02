@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMultiverseLobbyWorld, createMultiverseDestinationWorld, MULTIVERSE_DESTINATION_IDS, MULTIVERSE_DESTINATIONS, NEXUS_CITY_SIZE, NEXUS_CITY_SPAWN, NEXUS_CITY_PREVIEW_DISTRICTS, MULTIVERSE_GATEWAYS, NEXUS_CITY_FIXTURES, isNexusCityLegacyTreeDecorationId } from './multiverse-lobby';
 import { NEXUS_CITY_RESIDENT_IDS, getNexusCityResidentPositions, getNexusCityFestival } from './nexus-city-life';
-import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES } from './nexus-city-spline-paths';
+import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkable, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import { ESTATE_PLOTS } from './estate';
 import { isWorldCharacterId } from './world-characters';
@@ -90,9 +90,17 @@ describe('offline Multiverse gateway destination previews',()=>{
     expect(createMultiverseDestinationWorld('not-a-game')).toBeNull();
   });
 
-  it('marks only the five locally playable game gateways plus the existing Storybook preview as ready',()=>{
+  it('keeps incomplete game destination previews closed until their full worlds pass release QA',()=>{
     const ready=MULTIVERSE_GATEWAYS.filter(item=>item.destinationReady).map(item=>item.id).sort();
-    expect(ready).toEqual(['endfield','genshin','hsr','storybook','wuwa','zzz'].sort());
+    expect(ready).toEqual(['storybook']);
+    const gameGateways=MULTIVERSE_GATEWAYS.filter(item=>item.zone==='game');
+    expect(gameGateways.map(item=>item.id).sort()).toEqual([...MULTIVERSE_DESTINATION_IDS].sort());
+    expect(gameGateways.every(item=>item.destinationReady===false)).toBe(true);
+    // The lightweight prototypes remain available to automated world tests,
+    // but they must not be advertised or launched as completed destinations.
+    for(const id of MULTIVERSE_DESTINATION_IDS){
+      expect(createMultiverseDestinationWorld(id)).not.toBeNull();
+    }
   });
 });
 
@@ -184,6 +192,110 @@ describe('Nexus City world template', () => {
     expect(buildings).toEqual(blueprints);
   });
 
+  it('adds thirty-eight visual-only raster house fronts while preserving routes, interiors and the saved world',()=>{
+    const infill=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type==='residential-house');
+    expect(NEXUS_CITY_FIXTURES).toHaveLength(259);
+    expect(infill).toHaveLength(38);
+    const districtLandmarks=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.id.endsWith('-rest-stop')||
+      fixture.id.endsWith('-pergola')||fixture.id.endsWith('-courtyard-cafe')||
+      fixture.id.endsWith('-courtyard-lantern')||fixture.id.endsWith('-skywalk-telescope')||
+      fixture.id.endsWith('-skywalk-bench')||fixture.id.endsWith('-garden-arch')||
+      fixture.id.endsWith('-gathering-table')||fixture.id.endsWith('-water-garden')||
+      fixture.id.endsWith('-mushroom-lantern'));
+    expect(districtLandmarks).toHaveLength(12);
+    expect(new Set(districtLandmarks.map(fixture=>fixture.id)).size).toBe(12);
+    expect(districtLandmarks.map(fixture=>fixture.id)).toEqual(expect.arrayContaining([
+      'meadow-orchard-pergola','meadow-lane-rest-stop','market-courtyard-cafe',
+      'market-courtyard-lantern','observatory-skywalk-telescope','observatory-skywalk-bench',
+      'atrium-garden-arch','atrium-gathering-table','riverside-dock-rest-stop',
+      'riverside-water-garden','woods-moonlit-rest-stop','woods-mushroom-lantern'
+    ]));
+    expect(new Set(infill.map(fixture=>fixture.id)).size).toBe(38);
+    const districtCounts={
+      meadow:infill.filter(fixture=>fixture.id.startsWith('meadow-')).length,
+      market:infill.filter(fixture=>fixture.id.startsWith('market-')).length,
+      observatory:infill.filter(fixture=>fixture.id.startsWith('observatory-')).length,
+      riverside:infill.filter(fixture=>fixture.id.startsWith('riverside-')).length,
+      woods:infill.filter(fixture=>fixture.id.startsWith('forest-')).length,
+      atrium:infill.filter(fixture=>fixture.id.startsWith('atrium-')).length
+    };
+    expect(districtCounts).toEqual({meadow:6,market:10,observatory:5,riverside:4,woods:6,atrium:7});
+    const world=createMultiverseLobbyWorld();
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+    expect(world.schemaVersion).toBe(1);
+    expect(world.decorations.filter(item=>item.id.startsWith('city-building-'))).toHaveLength(20);
+    const blueprintById=new Map(NEXUS_BUILDING_BLUEPRINTS.map(blueprint=>[blueprint.id,blueprint]));
+    const houseRects=infill.map(fixture=>{
+      const blueprint=blueprintById.get(fixture.buildingId!);
+      expect(blueprint,fixture.id+' blueprint must resolve').toBeTruthy();
+      return {id:fixture.id,x:fixture.x-Math.floor(blueprint!.footprint[0]/2),y:fixture.y-Math.floor(blueprint!.footprint[1]/2),width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+    });
+    const canonicalRects=world.decorations.filter(item=>item.id.startsWith('city-building-')).map(item=>{
+      const blueprint=blueprintById.get(item.id);
+      expect(blueprint,item.id+' canonical blueprint must resolve').toBeTruthy();
+      return {id:item.id,x:item.x-Math.floor(blueprint!.footprint[0]/2),y:item.y-Math.floor(blueprint!.footprint[1]/2),width:blueprint!.footprint[0],height:blueprint!.footprint[1]};
+    });
+    const overlaps=(a:{x:number;y:number;width:number;height:number},b:{x:number;y:number;width:number;height:number})=>
+      a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+    for(const house of houseRects){
+      expect(house.x+house.width,house.id+' footprint must remain in map bounds').toBeLessThanOrEqual(world.width);
+      expect(house.y+house.height,house.id+' footprint must remain in map bounds').toBeLessThanOrEqual(world.height);
+      for(const canonical of canonicalRects)expect(overlaps(house,canonical),house.id+' must not overlap '+canonical.id).toBe(false);
+    }
+    for(let i=0;i<houseRects.length;i++)for(let j=i+1;j<houseRects.length;j++){
+      expect(overlaps(houseRects[i],houseRects[j]),houseRects[i].id+' must not overlap '+houseRects[j].id).toBe(false);
+    }
+    const routeSamples=[
+      ...NEXUS_CITY_SAND_ROUTES.flatMap(route=>sampleNexusCitySpline(route,12)),
+      ...sampleNexusCitySpline(NEXUS_CITY_RIVER_ROUTE,12)
+    ];
+    const nonHouseFixtures=NEXUS_CITY_FIXTURES.filter(fixture=>fixture.type!=='residential-house');
+    for(const fixture of infill){
+      expect(fixture.buildingId,fixture.id+' must reuse a reviewed building blueprint').toBeTruthy();
+      expect(NEXUS_BUILDING_BLUEPRINTS.some(blueprint=>blueprint.id===fixture.buildingId),fixture.id+' blueprint must exist').toBe(true);
+      expect(fixture.x).toBeGreaterThanOrEqual(0);
+      expect(fixture.x).toBeLessThan(world.width);
+      expect(fixture.y).toBeGreaterThanOrEqual(0);
+      expect(fixture.y).toBeLessThan(world.height);
+      expect(world.decorations.some(item=>item.id===fixture.id)).toBe(false);
+      expect(isAvatarCellWalkable(world,{x:fixture.x,y:fixture.y}),fixture.id+' must block its building footprint').toBe(false);
+      const routeDistance=Math.min(...routeSamples.map(point=>Math.hypot(point.x-fixture.x,point.y-fixture.y)));
+      expect(routeDistance,fixture.id+' must leave a clear road/water corridor').toBeGreaterThan(3.5);
+      const propDistance=Math.min(...nonHouseFixtures.map(other=>Math.hypot(other.x-fixture.x,other.y-fixture.y)));
+      expect(propDistance,fixture.id+' must not collide visually with existing fixtures').toBeGreaterThan(4);
+    }
+    expect(NEXUS_CITY_SPAWN).toEqual({x:65,y:65});
+  });
+
+  it('centres the scaled Heartroot in the Central Atrium and gives each district its own gathering details',()=>{
+    const heartroot=NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='nexus-world-tree');
+    expect(heartroot).toMatchObject({type:'world-tree',x:68,y:68});
+    expect(heartroot!.x).toBeGreaterThanOrEqual(40);
+    expect(heartroot!.x).toBeLessThan(80);
+    expect(heartroot!.y).toBeGreaterThanOrEqual(40);
+    expect(heartroot!.y).toBeLessThan(80);
+
+    const heartrootGarden=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.id.startsWith('heartroot-'));
+    expect(heartrootGarden).toHaveLength(9);
+    expect(heartrootGarden.every((fixture)=>fixture.x>=40&&fixture.x<80&&fixture.y>=40&&fixture.y<80)).toBe(true);
+    expect(NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='world-tree-songbird')).toMatchObject({x:68,y:56});
+    expect(NEXUS_CITY_FIXTURES.find((fixture)=>fixture.id==='world-tree-bird-nest')).toMatchObject({x:74,y:60});
+
+    const districtDetails=[
+      ['market-',5],['meadow-',3],['riverside-',3],['observatory-',3],['woods-',3]
+    ] as const;
+    for(const [prefix,minimum] of districtDetails){
+      expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.id.startsWith(prefix)).length).toBeGreaterThanOrEqual(minimum);
+    }
+
+    const world=createMultiverseLobbyWorld();
+    // Fixtures are still renderer-only: no saved world decorations or collision data change.
+    expect(world.decorations.some((item)=>item.id.startsWith('heartroot-'))).toBe(false);
+    expect(world.width).toBe(120);
+    expect(world.height).toBe(120);
+  });
+
   it('keeps the civic atrium open and distributes all twenty buildings into coherent district clusters',()=>{
     const world=createMultiverseLobbyWorld();
     const buildings=world.decorations.filter((item)=>item.id.startsWith('city-building-'));
@@ -234,18 +346,19 @@ describe('Nexus City world template', () => {
     expect(world.tiles[18]?.[70]).toBe('sand');
     expect(world.tiles[32]?.[95]).toBe('sand');
     expect(world.tiles[43]?.[37]).toBe('sand');
-    expect(world.tiles[100]?.[25]).toBe('grass');
+    expect(world.tiles[104]?.[25]).toBe('sand'); // Riverside access street
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
-    expect(world.tiles[28]?.[20]).not.toBe('stone');
+    expect(world.tiles[28]?.[20]).toBe('stone');
     const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
       counts[tile] += 1;
       return counts;
     }, { grass: 0, sand: 0, stone: 0, water: 0 });
-    expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.82);
-    expect(terrainCounts.sand / (world.width * world.height)).toBeLessThan(0.08);
-    expect(terrainCounts.stone / (world.width * world.height)).toBeLessThan(0.06);
+    expect(terrainCounts.grass / (world.width * world.height)).toBeLessThan(0.60);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.12);
+    // Civic courts are paved while garden and woodland courts retain planted centers.
+    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.15);
     expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
@@ -255,7 +368,7 @@ describe('Nexus City world template', () => {
     expect(world.tiles[101]?.[13]).toBe('stone');
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.endsWith('district-sign'))).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'flower-bed')).toBe(true);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='cafe-table')).toHaveLength(2);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='cafe-table')).toHaveLength(4);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='notice-board')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='flower-cart')).toHaveLength(1);
     expect(NEXUS_CITY_FIXTURES.some((fixture) => fixture.type === 'shrub')).toBe(true);
@@ -279,8 +392,8 @@ describe('Nexus City world template', () => {
     // so they enrich the scene without changing pathfinding or player/NPC collision.
     expect(world.decorations.some((item)=>addedGardenFixtureIds.has(item.id))).toBe(false);
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-crystal')).toHaveLength(4);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(3);
-    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(1);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'star-lantern')).toHaveLength(7);
+    expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.type === 'astral-orrery')).toHaveLength(2);
     const allTreeFixtures=NEXUS_CITY_FIXTURES.filter((fixture)=>fixture.type==='tree');
     expect(allTreeFixtures).toHaveLength(24);
     const groveTrees=allTreeFixtures.filter((fixture)=>fixture.id.startsWith('woods-tree-'));

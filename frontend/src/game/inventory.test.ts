@@ -107,6 +107,17 @@ describe('player inventory', () => {
     expect(inventory.items.leaf).toBe(INVENTORY_STACK_LIMIT * 4 + 1);
   });
 
+  it('localizes every Worldseed harvest material in all six supported languages',()=>{
+    const ids=['lumen-petal','moon-bloom','resonance-shard','stardust','aurora-pollen','echo-seed'] as const;
+    for(const language of APP_LANGUAGES){
+      for(const id of ids){
+        const copy=getInventoryItemCopy(id,language);
+        expect(copy.name.length).toBeGreaterThan(0);
+        expect(copy.description.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('localizes item copy for all six supported languages', () => {
     for (const language of ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const) {
       const inventory = collectWorldObject(createDefaultInventory(), 'meadow', 'flower-1', 'flower').inventory;

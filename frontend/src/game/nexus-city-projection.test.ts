@@ -1,6 +1,8 @@
+import { getNexusCitySurfaceElevation } from './nexus-city-projection';
 import { describe, expect, it } from 'vitest';
 import {
   NEXUS_2_5D_STYLE,
+  canTraverseNexusIsoSlope,
   NEXUS_ISO_BASE_GRASS_COLOR,
   drawNexusIsoBuildingFoundation,
   drawNexusIsoAmbientEffect,
@@ -8,6 +10,8 @@ import {
   drawNexusIsoTileCliffs,
   drawNexusIsoTileTop,
   getNexusCityElevationLevel,
+  getWorldTerrainElevationLevel,
+  getWorldProjectionMode,
   isNexusCityOpenSandSurface,
   getNexusIsoTransitionFringeWidth,
   getNexusIsoWaterCornerJoinMask,
@@ -25,20 +29,60 @@ import {
   getNexusIsoChunkBounds,
   getNexusIsoWorldBounds,
   nexusGridToIso,
+  nexusIsoToGrid,
   nexusIsoDepth,
   nexusWorldToIso
 } from './nexus-city-projection';
 
 describe('Nexus City soft-isometric projection', () => {
+  it('uses the same 2.5D projection in gameplay and the world editor',()=>{
+    expect(getWorldProjectionMode('play')).toBe('isometric');
+    expect(getWorldProjectionMode('editor')).toBe('isometric');
+  });
+
+  it('blocks abrupt cliff steps while allowing gentle ramps and shallow banks',()=>{
+    expect(canTraverseNexusIsoSlope(0,0.5)).toBe(true);
+    expect(canTraverseNexusIsoSlope(0.25,0.75)).toBe(true);
+    expect(canTraverseNexusIsoSlope(0,1)).toBe(false);
+    expect(canTraverseNexusIsoSlope(1,0)).toBe(false);
+    expect(canTraverseNexusIsoSlope(Number.NaN,0)).toBe(false);
+  });
+
+  it('round-trips logical cells through the 64×32 projection at larger map dimensions',()=>{
+    for(const height of [20,64,120,160,240]){
+      for(const point of [{x:0.5,y:0.5},{x:12.25,y:38.75},{x:height-0.5,y:height-0.5}]){
+        const projected=nexusGridToIso(point.x,point.y,0,height);
+        const restored=nexusIsoToGrid(projected.x,projected.y,height,0);
+        expect(restored.x).toBeCloseTo(point.x,6);
+        expect(restored.y).toBeCloseTo(point.y,6);
+      }
+    }
+  });
+
+  it('projects coordinates beyond the original 120×120 boundary without clamping',()=>{
+    const tiles=Array.from({length:160},()=>Array.from({length:180},()=>'grass' as const));
+    const projected=nexusWorldToIso(179.5*32,159.5*32,tiles,160);
+    expect(projected).toEqual(nexusGridToIso(179.5,159.5,0,160));
+  });
+
+  it('keeps deterministic ground dressing available beyond the original 120-cell boundary',()=>{
+    expect(getNexusIsoGrassGroundDetail(139,120)).toBe('meadow-tuft');
+    expect(getNexusIsoWaterDetail(121,120)).toBe('lily-pad');
+    expect(getNexusIsoGrassGroundDetail(-1,141)).toBeUndefined();
+    expect(getNexusIsoWaterDetail(140,-1)).toBeUndefined();
+  });
+
   it('locks the render plane to 64×32 diamonds while preserving the 32px logic cell', () => {
     expect(NEXUS_2_5D_STYLE.tileWidth).toBe(64);
     expect(NEXUS_2_5D_STYLE.tileHeight).toBe(32);
     expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
     expect(NEXUS_2_5D_STYLE.pixelStep).toBe(2);
-    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(12);
+    expect(NEXUS_2_5D_STYLE.lighting).toEqual({direction:'upper-left',shadowOffsetX:6,shadowOffsetY:8});
+    expect(NEXUS_2_5D_STYLE.foundationDepthPx).toBe(16);
+    expect(NEXUS_2_5D_STYLE.elevationStepPx).toBe(20);
     expect(NEXUS_2_5D_STYLE.maximumElevationLevels).toBe(2);
-    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.2);
-    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.7);
+    expect(NEXUS_2_5D_STYLE.desktopZoom).toBe(1.24);
+    expect(NEXUS_2_5D_STYLE.mobileZoom).toBe(0.82);
   });
 
   it('projects adjacent logical cells onto 2:1 diamond axes', () => {
@@ -52,30 +96,94 @@ describe('Nexus City soft-isometric projection', () => {
     expect(south.y - origin.y).toBe(16);
   });
 
-  it('raises only Observatory Hill and leaves the five town districts on level ground', () => {
+  it('raises all six authored districts into visible 2.5D terraces without changing logical cells', () => {
     expect(getNexusCityElevationLevel(100, 20, 'grass')).toBe(2);
     expect(getNexusCityElevationLevel(106, 20, 'stone')).toBe(1);
-    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(0);
-    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(0);
-    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(20, 20, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(65, 20, 'stone')).toBe(1);
+    expect(getNexusCityElevationLevel(68, 68, 'grass')).toBe(2);
     expect(getNexusCityElevationLevel(20, 100, 'sand')).toBe(0);
-    expect(getNexusCityElevationLevel(60, 60, 'stone')).toBe(0);
+    expect(getNexusCityElevationLevel(14, 102, 'sand')).toBe(1);
+    expect(getNexusCityElevationLevel(100, 100, 'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(61, 50, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(0, 0, 'grass')).toBe(0);
     expect(getNexusCityElevationLevel(100, 20, 'water')).toBe(0);
     const low = nexusGridToIso(100, 20, 0);
     const raised = nexusGridToIso(100, 20, 2);
     expect(low.x).toBe(raised.x);
-    expect(low.y - raised.y).toBe(24);
+    expect(low.y - raised.y).toBe(40);
     const halfHeight = nexusGridToIso(100, 20, 0.5);
-    expect(low.y - halfHeight.y).toBe(6);
+    expect(low.y - halfHeight.y).toBe(10);
   });
 
-  it('uses one compact two-tier Observatory terrace instead of six wide contour bands', () => {
+  it('gives non-city worlds display-only raised stone terrain and exposed cliff faces',()=>{
+    expect(getWorldTerrainElevationLevel(4,5,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'sand',false)).toBe(0.5);
+    expect(getWorldTerrainElevationLevel(4,5,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(4,5,'stone',false)).toBe(1);
+    // Nexus City keeps its authored six-district height map instead of the generic stone rule.
+    expect(getWorldTerrainElevationLevel(100,20,'grass',true)).toBe(2);
+    expect(getWorldTerrainElevationLevel(100,20,'stone',true)).toBe(2);
+    expect(getWorldTerrainElevationLevel(100,20,'water',true)).toBe(0);
+    const low=nexusGridToIso(4.5,5.5,0,20);
+    const raised=nexusGridToIso(4.5,5.5,getWorldTerrainElevationLevel(4,5,'stone'),20);
+    expect(low.y-raised.y).toBe(NEXUS_2_5D_STYLE.elevationStepPx);
+    const rects:Array<[number,number,number,number,number]>=[];
+    let color=0;
+    const graphics={
+      fillStyle:(next:number)=>{color=next;},
+      fillRect:(x:number,y:number,width:number,height:number)=>{rects.push([color,x,y,width,height]);}
+    } as unknown as import('phaser').GameObjects.Graphics;
+    drawNexusIsoTileCliffs(graphics,4,5,'stone','grass','grass',20,'summer',false);
+    expect(rects.length).toBeGreaterThan(0);
+    expect(rects.every(([,x,y,w,h])=>[x,y,w,h].every(value=>Number.isInteger(value)&&value%2===0))).toBe(true);
+  });
+
+  it('routes every universe family through one gameplay projection while preserving editor grid mode',()=>{
+    const universes=[
+      'nexus-city','nexus-realm','genshin-impact','honkai-star-rail',
+      'zenless-zone-zero','wuthering-waves','arknights-endfield','local-world',
+      'player-created-world','custom-universe-alpha'
+    ];
+    for(const worldId of universes){
+      expect(getWorldProjectionMode('play'),worldId).toBe('isometric');
+    }
+    expect(getWorldProjectionMode('editor')).toBe('isometric');
+    expect(NEXUS_2_5D_STYLE.tileWidth/NEXUS_2_5D_STYLE.tileHeight).toBe(2);
+    expect(NEXUS_2_5D_STYLE.navigationTilePx).toBe(32);
+  });
+
+  it('keeps generic-world terrain tiers consistent across every playable map size',()=>{
+    for(const height of [20,32,64,120,128]){
+      for(const width of [20,32,64,120,128]){
+        const origin=nexusGridToIso(0,0,0,height);
+        const east=nexusGridToIso(1,0,0,height);
+        const south=nexusGridToIso(0,1,0,height);
+        expect(east.x-origin.x).toBe(32);
+        expect(east.y-origin.y).toBe(16);
+        expect(south.x-origin.x).toBe(-32);
+        expect(south.y-origin.y).toBe(16);
+        expect(getNexusIsoWorldBounds(width,height).width).toBeGreaterThan(0);
+        expect(getNexusIsoWorldBounds(width,height).height).toBeGreaterThan(0);
+      }
+    }
+    expect(getWorldTerrainElevationLevel(0,0,'grass',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,'sand',false)).toBe(0.5);
+    expect(getWorldTerrainElevationLevel(0,0,'stone',false)).toBe(1);
+    expect(getWorldTerrainElevationLevel(0,0,'water',false)).toBe(0);
+    expect(getWorldTerrainElevationLevel(0,0,undefined,false)).toBe(0);
+  });
+
+  it('uses stepped crowns and broad lower terraces across all six districts', () => {
     const outer = getNexusCityElevationLevel(106, 20, 'grass');
     const inner = getNexusCityElevationLevel(102, 20, 'grass');
     expect(outer).toBe(1);
     expect(inner).toBe(2);
-    expect(getNexusCityElevationLevel(107,20,'grass')).toBe(0);
+    expect(getNexusCityElevationLevel(110,20,'grass')).toBe(0);
+    // Riverside bluff is raised behind the floodplain, not through the water.
+    expect(getNexusCityElevationLevel(28,88,'grass')).toBe(2);
+    expect(getNexusCityElevationLevel(34,88,'grass')).toBe(1);
+    expect(getNexusCityElevationLevel(20,100,'water')).toBe(0);
     expect(Number.isInteger(outer)).toBe(true);
     expect(Number.isInteger(inner)).toBe(true);
     expect(getNexusCityElevationLevel(100,20,'water')).toBe(0);
@@ -143,35 +251,23 @@ describe('Nexus City soft-isometric projection', () => {
     }
   });
 
-  it('leaves narrow logical road cells to the single continuous Catmull–Rom overlay',()=>{
-    const routeColors=new Set(['spring','summer','autumn','winter'].map(
-      season=>getNexusIsoPathColor(2,season as 'spring'|'summer'|'autumn'|'winter')
-    ));
-    const render=(neighbours:{north?:'sand';east?:'sand';south?:'sand';west?:'sand';northEast?:'sand';southEast?:'sand';southWest?:'sand';northWest?:'sand'})=>{
-      let activeColor=0;
-      const roadRects:Array<[number,number,number,number]>=[];
-      const graphics={
-        fillStyle:(color:number)=>{activeColor=color;},
-        fillRect:(x:number,y:number,width:number,height:number)=>{
-          if(routeColors.has(activeColor))roadRects.push([x,y,width,height]);
-        }
+  it('renders navigable street cells in the seasonal sand material', () => {
+    for (const season of ['spring','summer','autumn','winter'] as const) {
+      const colors: number[] = [];
+      const graphics = {
+        fillStyle: (color: number) => { colors.push(color); },
+        fillRect: () => undefined
       } as unknown as import('phaser').GameObjects.Graphics;
-      drawNexusIsoTileTop(graphics,640,320,'sand',20,20,neighbours);
-      return roadRects;
-    };
-    expect(render({})).toHaveLength(0);
-    expect(render({north:'sand',east:'sand'})).toHaveLength(0);
-    expect(render({northEast:'sand',southWest:'sand',northWest:'sand',southEast:'sand'})).toHaveLength(0);
-    for(const season of ['spring','summer','autumn','winter'] as const){
+      drawNexusIsoTileTop(graphics, 640, 320, 'sand', 20, 20, undefined, season);
+      const seed = getNexusIsoTerrainPatchSeed('sand', 20, 20);
+      expect(colors[0]).toBe(getNexusIsoTerrainColor('sand', seed, season));
+      expect(colors[0]).not.toBe(getNexusIsoTerrainColor('grass', 0, season));
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
-    expect(getNexusIsoPathColor(0,'spring')).not.toBe(getNexusIsoPathColor(0,'summer'));
-    expect(getNexusIsoPathColor(0,'autumn')).not.toBe(getNexusIsoPathColor(0,'summer'));
-    expect(getNexusIsoPathColor(0,'winter')).not.toBe(getNexusIsoPathColor(0,'summer'));
   });
 
   it('projects old 32px world coordinates while retaining the original cell centre', () => {
-    const elevation = getNexusCityElevationLevel(60, 60, 'grass');
+    const elevation = getNexusCitySurfaceElevation(60.5, 60.5, 'grass');
     const point = nexusWorldToIso(60.5 * 32, 60.5 * 32);
     expect(point).toEqual(nexusGridToIso(60.5, 60.5, elevation, 120));
     expect(nexusIsoDepth(60.5 * 32, 60.5 * 32)).toBe(1936);
@@ -294,14 +390,26 @@ describe('Nexus City soft-isometric projection', () => {
       const detail=getNexusIsoGrassGroundDetail(x,y);
       if(detail)counts.set(detail,(counts.get(detail)??0)+1);
     }
-    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(1300);
-    expect(counts.get('meadow-tuft')??0).toBeLessThan(1420);
-    expect(counts.get('fern-patch')??0).toBeGreaterThan(410);
-    expect(counts.get('fern-patch')??0).toBeLessThan(490);
-    expect(counts.get('moss-patch')??0).toBeGreaterThan(420);
-    expect(counts.get('moss-patch')??0).toBeLessThan(510);
-    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(210);
-    expect(counts.get('wildflower-bed')??0).toBeLessThan(280);
+    expect(counts.get('meadow-tuft')??0).toBeGreaterThan(700);
+    expect(counts.get('meadow-tuft')??0).toBeLessThan(850);
+    expect(counts.get('fern-patch')??0).toBeGreaterThan(600);
+    expect(counts.get('fern-patch')??0).toBeLessThan(750);
+    expect(counts.get('moss-patch')??0).toBeGreaterThan(800);
+    expect(counts.get('moss-patch')??0).toBeLessThan(950);
+    expect(counts.get('wildflower-bed')??0).toBeGreaterThan(300);
+    expect(counts.get('wildflower-bed')??0).toBeLessThan(450);
+    const adjacentPatchCells={fern:0,moss:0,flowers:0};
+    for(let y=0;y<120;y++)for(let x=0;x<119;x++){
+      const current=getNexusIsoGrassGroundDetail(x,y);
+      if(current&&current===getNexusIsoGrassGroundDetail(x+1,y)){
+        if(current==='fern-patch')adjacentPatchCells.fern++;
+        else if(current==='moss-patch')adjacentPatchCells.moss++;
+        else if(current==='wildflower-bed')adjacentPatchCells.flowers++;
+      }
+    }
+    expect(adjacentPatchCells.fern).toBeGreaterThan(200);
+    expect(adjacentPatchCells.moss).toBeGreaterThan(250);
+    expect(adjacentPatchCells.flowers).toBeGreaterThan(80);
     expect(getNexusIsoGrassGroundDetail(-1,0)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(120,120)).toBeUndefined();
     expect(getNexusIsoGrassGroundDetail(31,48)).toBe(getNexusIsoGrassGroundDetail(31,48));
@@ -384,7 +492,7 @@ describe('Nexus City soft-isometric projection', () => {
       'meadow-clover','market-leaf','atrium-crystal',
       'observatory-star','riverside-reeds','woods-moss'
     ])expect(counts.get(accent)??0,accent+' must occur in its district').toBeGreaterThan(5);
-    for(const count of counts.values())expect(count).toBeGreaterThan(20);
+    for(const count of counts.values())expect(count).toBeGreaterThan(40);
     expect(getNexusIsoDistrictGroundAccent(100,100)).toBe(
       getNexusIsoDistrictGroundAccent(100,100)
     );
@@ -448,11 +556,19 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileCliffs(graphics, 100, 20, 'grass', 'water', 'water', 120);
     drawNexusIsoBuildingFoundation(graphics, 100, 20, 5, 5, 1, 120);
 
-    expect(rects.length).toBeGreaterThan(40);
-    // The final six rectangles are the doorstep/contact shadow, not a large raised plinth.
+    expect(rects.length).toBeGreaterThan(20);
+    // The compact raster foundation uses a small stepped plinth plus doorstep/contact shadow.
     expect(rects.slice(-6).every(([, , width]) => width <= 52)).toBe(true);
     expect(rects.every(([x, y, width, height]) =>
       [x, y, width, height].every((value) => Number.isInteger(value) && value % 2 === 0)
     )).toBe(true);
   });
+});
+
+it('keeps district slopes continuous and water at the low plane', () => {
+  expect(getNexusCitySurfaceElevation(100, 20, 'grass')).toBe(2);
+  expect(getNexusCitySurfaceElevation(100, 20, 'water')).toBe(0);
+  for (let x = 87; x < 114; x += 0.25) {
+    expect(Math.abs(getNexusCitySurfaceElevation(x, 20) - getNexusCitySurfaceElevation(x + 0.25, 20))).toBeLessThan(0.15);
+  }
 });

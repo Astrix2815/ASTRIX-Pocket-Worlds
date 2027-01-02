@@ -7,8 +7,8 @@ export interface PlayHudInventoryPlacement {
 }
 
 /**
- * Keep the six inventory markers away from the mobile D-pad. Desktop retains
- * the mirrored corner groups; phones stack both groups on the left in two rows.
+ * Keep every inventory marker clear of the mobile D-pad. Desktop mirrors the
+ * slots into bottom-corner groups; phones use one continuous three-column stack.
  */
 export function getPlayHudInventoryLayout(width: number, height: number): PlayHudInventoryPlacement[] {
   const mobile = width <= 620;
@@ -22,7 +22,7 @@ export function getPlayHudInventoryLayout(width: number, height: number): PlayHu
   return INVENTORY_ITEMS.map((_, index) => {
     const group = Math.floor(index / perGroup);
     const groupIndex = index % perGroup;
-    const column = groupIndex % 3;
+    const column = mobile ? index % 3 : groupIndex % 3;
     const row = mobile ? Math.floor(index / 3) : Math.floor(groupIndex / 3);
     const x = mobile
       ? leftStart + column * (slot + gap)

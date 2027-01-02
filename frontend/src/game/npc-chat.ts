@@ -10,6 +10,7 @@ export const NPC_CHAT_STORAGE_KEY = 'astrix-pocket-worlds:npc-chat:v1';
 export const NPC_CHAT_SCHEMA_VERSION = 1 as const;
 export const NPC_CHAT_MAX_MESSAGE_LENGTH = 240;
 const MAX_SAVED_MESSAGES_PER_NPC = 12;
+const MAX_SAVED_RESIDENT_MEMORIES_PER_NPC = 6;
 // Keep memories for the full authored NPC roster, including the expanded Nexus City residents.
 const MAX_SAVED_CONVERSATIONS = WORLD_CHARACTERS.length;
 const NPC_CHAT_MAX_REPLY_LENGTH = 700;
@@ -26,6 +27,13 @@ export interface NpcChatMessage {
   text: string;
 }
 
+export interface NpcResidentMemory {
+  townDate: string;
+  partnerId: string;
+  partnerName: string;
+  summary: string;
+}
+
 export interface NpcChatMemory {
   messageCount: number;
   rapport: number;
@@ -34,6 +42,8 @@ export interface NpcChatMemory {
   playerLikes: string[];
   recentMessages: NpcChatMessage[];
   sharedMoments: string[];
+  /** Memories of resident-to-resident conversations, separate from player rapport. */
+  residentMemories?: NpcResidentMemory[];
   dailyHangouts?: { townDate: string; kinds: NpcHangoutKind[] };
 }
 
@@ -137,6 +147,15 @@ function isIntent(value: unknown): value is NpcChatIntent {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(INTENT_KEYWORDS, value);
 }
 
+function isNpcResidentMemory(value: unknown): value is NpcResidentMemory {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return isCanonicalNpcTownDate(item.townDate) &&
+    typeof item.partnerId === 'string' && isWorldFriend(item.partnerId) &&
+    typeof item.partnerName === 'string' && item.partnerName.length > 0 && item.partnerName.length <= 60 &&
+    typeof item.summary === 'string' && item.summary.length > 0 && item.summary.length <= 500;
+}
+
 function isMemory(value: unknown): value is NpcChatMemory {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const memory = value as Record<string, unknown>;
@@ -164,7 +183,13 @@ function isMemory(value: unknown): value is NpcChatMemory {
     (memory.sharedMoments === undefined || (Array.isArray(memory.sharedMoments) &&
       memory.sharedMoments.length <= 12 && memory.sharedMoments.every((moment) =>
         moment === 'picnic' || moment === 'stargazing' || moment === 'photo' ||
-        moment === 'stroll' || moment === 'tea-date' || moment === 'dance' || moment === 'special-date')));
+        moment === 'stroll' || moment === 'tea-date' || moment === 'dance' || moment === 'special-date'))) &&
+    (memory.residentMemories === undefined || (
+      Array.isArray(memory.residentMemories) &&
+      memory.residentMemories.length <= MAX_SAVED_RESIDENT_MEMORIES_PER_NPC &&
+      memory.residentMemories.every(isNpcResidentMemory) &&
+      new Set((memory.residentMemories as NpcResidentMemory[]).map((item) => item.townDate + ':' + item.partnerId)).size === memory.residentMemories.length
+    ));
 }
 
 export function isValidNpcChatSave(value: unknown): value is NpcChatSave {
@@ -636,6 +661,8 @@ function internationalReply(
 ): string {
   if (intent === 'story') return storyReply(playerText, friendId, language);
   if (intent === 'memory') {
+    const residentMemory = residentExchangeMemoryReply(friendId, memory, language);
+    if (residentMemory) return residentMemory;
     const sharedMoment = sharedMomentMemoryReply(friendId, memory, language);
     if (sharedMoment) return sharedMoment;
   }
@@ -830,6 +857,8 @@ function responseFor(
     case 'story':
       return storyReply(text, friendId, language);
     case 'memory': {
+      const residentMemory = residentExchangeMemoryReply(friendId, memory, language);
+      if (residentMemory) return residentMemory;
       const sharedMoment = sharedMomentMemoryReply(friendId, memory, language);
       if (sharedMoment) return sharedMoment;
       return language === 'vi'
@@ -1161,6 +1190,24 @@ function sharedMomentMemoryReply(
   return friend.name + ': ' + replies[language](activity);
 }
 
+function residentExchangeMemoryReply(
+  friendId: string,
+  memory: NpcChatMemory,
+  language: AppLanguage
+): string | null {
+  const latest = memory.residentMemories?.[memory.residentMemories.length - 1];
+  if (!latest) return null;
+  const prefix: Record<AppLanguage, (name: string) => string> = {
+    en: (name) => 'I remember chatting with ' + name + '. ',
+    vi: (name) => 'Mình nhớ đã trò chuyện với ' + name + '. ',
+    ja: (name) => name + 'と話したことを覚えているよ。 ',
+    'zh-CN': (name) => '我记得和' + name + '聊过天。 ',
+    hi: (name) => 'मुझे ' + name + ' से हुई बातचीत याद है। ',
+    ko: (name) => name + '와 나눴던 대화가 기억나. '
+  };
+  return getWorldCharacter(friendId).name + ': ' + prefix[language](latest.partnerName) + latest.summary;
+}
+
 function hangoutReply(friendId: string, kind: NpcHangoutKind, language: NpcChatLanguage): string {
   const friend = getWorldCharacter(friendId);
   const persona = personaFor(friendId);
@@ -1237,7 +1284,14 @@ export function shareNpcHangout(
   language: NpcChatLanguage = 'en',
   townDate = '1970-01-01'
 ): { save: NpcChatSave; response: string; rapport: number; repeated: boolean } {
+  if (!isValidNpcChatSave(save)) throw new Error('NPC chat save is invalid.');
   if (!isWorldFriend(friendId)) throw new Error('Unknown NPC.');
+  if (!['picnic', 'stargazing', 'photo', 'stroll', 'tea-date', 'dance'].includes(kind)) {
+    throw new RangeError('NPC hangout kind is unsupported.');
+  }
+  if (!['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'].includes(language)) {
+    throw new RangeError('NPC hangout language is unsupported.');
+  }
   const previous = getNpcChatMemory(save, friendId);
   if (!isCanonicalNpcTownDate(townDate)) {
     throw new Error('Town date must use the canonical YYYY-MM-DD format.');
@@ -1262,6 +1316,152 @@ export function shareNpcHangout(
     sharedMoments: [...(previous.sharedMoments ?? []).filter((moment) => moment !== kind), kind].slice(-12)
   };
   return { save: withNpcChatMemory(save, friendId, memory), response, rapport, repeated };
+}
+
+
+export interface NpcGroupHangoutParticipant {
+  friendId: string;
+  name: string;
+  response: string;
+  rapport: number;
+  rapportGained: number;
+  repeated: boolean;
+}
+
+export interface NpcGroupHangoutResult {
+  save: NpcChatSave;
+  kind: NpcHangoutKind;
+  townDate: string;
+  participants: readonly NpcGroupHangoutParticipant[];
+  summary: string;
+  repeated: boolean;
+}
+
+/**
+ * Save one shared activity for a small group of nearby residents.
+ * Each resident gets their own memory and daily activity stamp; a repeated
+ * group session cannot award rapport twice to any participant on the same
+ * simulated town day. Two to five NPCs keeps the social group bounded.
+ */
+export function shareNpcGroupHangout(
+  save: NpcChatSave,
+  friendIds: readonly string[],
+  kind: NpcHangoutKind,
+  language: NpcChatLanguage = 'en',
+  townDate = '1970-01-01'
+): NpcGroupHangoutResult {
+  if (!Array.isArray(friendIds) || friendIds.some((id) => typeof id !== 'string' || !isWorldFriend(id))) {
+    throw new Error('Group hangout contains an unknown NPC.');
+  }
+  if (!isCanonicalNpcTownDate(townDate)) {
+    throw new Error('Town date must use the canonical YYYY-MM-DD format.');
+  }
+  const uniqueIds = [...new Set(friendIds)];
+  if (uniqueIds.length < 2 || uniqueIds.length > 5) {
+    throw new RangeError('A group hangout needs two to five distinct NPCs.');
+  }
+
+  let nextSave = save;
+  const participants: NpcGroupHangoutParticipant[] = [];
+  for (const friendId of uniqueIds) {
+    const before = getNpcChatMemory(nextSave, friendId).rapport;
+    const result = shareNpcHangout(nextSave, friendId, kind, language, townDate);
+    nextSave = result.save;
+    const name = getWorldCharacter(friendId).name;
+    participants.push({
+      friendId,
+      name,
+      response: result.response,
+      rapport: result.rapport,
+      rapportGained: Math.max(0, result.rapport - before),
+      repeated: result.repeated
+    });
+  }
+
+  const names = participants.map((participant) => participant.name).join(', ');
+  const activity: Record<NpcChatLanguage, Record<NpcHangoutKind, string>> = {
+    en: { picnic:'group picnic', stargazing:'stargazing circle', photo:'photo walk', stroll:'neighbourhood stroll', 'tea-date':'tea circle', dance:'group dance' },
+    vi: { picnic:'buổi picnic nhóm', stargazing:'buổi ngắm sao nhóm', photo:'chuyến chụp ảnh nhóm', stroll:'buổi dạo phố nhóm', 'tea-date':'buổi trà nhóm', dance:'điệu nhảy nhóm' },
+    ja: { picnic:'みんなでピクニック', stargazing:'みんなで星空観察', photo:'みんなで写真散歩', stroll:'みんなで街歩き', 'tea-date':'みんなでお茶会', dance:'みんなでダンス' },
+    'zh-CN': { picnic:'集体野餐', stargazing:'星空小聚', photo:'集体摄影漫步', stroll:'邻里散步小聚', 'tea-date':'茶话小聚', dance:'集体舞会' },
+    hi: { picnic:'सामूहिक पिकनिक', stargazing:'साथ में तारों की महफ़िल', photo:'सामूहिक फ़ोटो सैर', stroll:'पड़ोस की सामूहिक सैर', 'tea-date':'चाय की सामूहिक बैठक', dance:'सामूहिक नृत्य' },
+    ko: { picnic:'다 함께하는 피크닉', stargazing:'별빛 모임', photo:'함께하는 사진 산책', stroll:'동네 함께 산책', 'tea-date':'다 함께하는 차 모임', dance:'다 함께 춤추기' }
+  };
+  const summaries: Record<NpcChatLanguage, (activityName: string, names: string) => string> = {
+    en: (activityName, groupNames) => 'You shared a ' + activityName + ' with ' + groupNames + '. Everyone has a memory of today.',
+    vi: (activityName, groupNames) => 'Bạn đã tham gia ' + activityName + ' cùng ' + groupNames + '. Mỗi người đều lưu lại kỷ niệm hôm nay.',
+    ja: (activityName, groupNames) => groupNames + 'と' + activityName + 'を楽しみ、みんなの思い出に残りました。',
+    'zh-CN': (activityName, groupNames) => '你和' + groupNames + '参加了' + activityName + '，大家都记住了今天的回忆。',
+    hi: (activityName, groupNames) => 'आपने ' + groupNames + ' के साथ ' + activityName + ' का आनंद लिया। सबकी यादों में आज का पल दर्ज हो गया।',
+    ko: (activityName, groupNames) => groupNames + '와 함께 ' + activityName + '을(를) 즐겼어요. 모두에게 오늘의 추억이 남았어요.'
+  };
+  return {
+    save: nextSave,
+    kind,
+    townDate,
+    participants,
+    summary: summaries[language](activity[language][kind], names),
+    repeated: participants.every((participant) => participant.repeated)
+  };
+}
+
+export interface NpcResidentExchangeResult {
+  save: NpcChatSave;
+  recorded: boolean;
+}
+
+/**
+ * Remember one ambient conversation from both residents' perspectives.
+ * Each pair is recorded at most once per town date; it never changes player
+ * rapport, hangout progress or friendship rewards.
+ */
+export function recordNpcResidentExchange(
+  save: NpcChatSave,
+  firstId: string,
+  secondId: string,
+  firstLine: string,
+  secondLine: string,
+  townDate: string
+): NpcResidentExchangeResult {
+  if (!isValidNpcChatSave(save)) throw new Error('NPC chat save is invalid.');
+  if (!isWorldFriend(firstId) || !isWorldFriend(secondId) || firstId === secondId) {
+    throw new Error('Resident exchange needs two different known NPCs.');
+  }
+  if (!isCanonicalNpcTownDate(townDate)) throw new Error('Resident exchange date is invalid.');
+  const cleanLine = (value: string): string => value
+    .split('')
+    .filter((character) => {
+      const code = character.charCodeAt(0);
+      return code >= 32 && code !== 127;
+    })
+    .join('')
+    .trim()
+    .slice(0, 190);
+  const firstText = cleanLine(firstLine);
+  const secondText = cleanLine(secondLine);
+  if (!firstText || !secondText) throw new Error('Resident exchange lines cannot be empty.');
+
+  const firstName = getWorldCharacter(firstId).name;
+  const secondName = getWorldCharacter(secondId).name;
+  let nextSave = save;
+  let recorded = false;
+
+  const remember = (residentId: string, partnerId: string, partnerName: string, summary: string): void => {
+    const previous = getNpcChatMemory(nextSave, residentId);
+    const memories = previous.residentMemories ?? [];
+    if (memories.some((item) => item.townDate === townDate && item.partnerId === partnerId)) return;
+    const nextMemory: NpcChatMemory = {
+      ...previous,
+      messageCount: Math.min(100000, previous.messageCount + 1),
+      residentMemories: [...memories, { townDate, partnerId, partnerName, summary }].slice(-MAX_SAVED_RESIDENT_MEMORIES_PER_NPC)
+    };
+    nextSave = withNpcChatMemory(nextSave, residentId, nextMemory);
+    recorded = true;
+  };
+
+  remember(firstId, secondId, secondName, secondName + ': ' + secondText + ' · ' + firstName + ': ' + firstText);
+  remember(secondId, firstId, firstName, firstName + ': ' + firstText + ' · ' + secondName + ': ' + secondText);
+  return { save: nextSave, recorded };
 }
 
 export function clearNpcChatConversation(save: NpcChatSave, friendId: string): NpcChatSave {

@@ -1,12 +1,14 @@
 import type Phaser from 'phaser';
 import { quantizePixelColor } from './pixel-art-palette';
+import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 export type NpcCharacterBodyArchetype = 'standard' | 'petite' | 'tall';
 
 export interface NpcCharacterArtSheet {
   id: string;
   name: string;
-  file: string;
+  /** Retired native-redraw residents have no source sheet or runtime texture. */
+  file?: string;
   bodyArchetype: NpcCharacterBodyArchetype;
   runtimePreviewEligible: boolean;
   prebuiltRig?: boolean;
@@ -25,10 +27,14 @@ export const NPC_CHARACTER_ART_FRAME_WIDTH = 128;
 export const NPC_CHARACTER_ART_RIG_SIZE = 128;
 export const NPC_CHARACTER_ART_FRAME_COUNT = 26;
 export const NPC_CHARACTER_ART_FOOT_PIVOT = Object.freeze({ x: 64, y: 116 });
+/** Reviewed rigs reserve a transparent 14px margin above the visible body. */
+export const NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y = 14;
 export const NPC_CHARACTER_ART_DISPLAY_SCALE = 0.78;
 
-/** Match a 128px source rig's 116px foot-pivot height to a 16x32 native actor at 2x. */
-export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE = (32 * 2) / NPC_CHARACTER_ART_FOOT_PIVOT.y;
+/** Match visible head-to-foot body height, excluding the transparent 14px top margin. */
+export const NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE =
+  NEXUS_CITY_VISUAL_SCALE.actorHeightPx /
+  (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y);
 
 /** Align a cropped NPC body to the shared 128px rig's foot pivot. */
 export function getNpcCharacterArtRigTopOffset(drawHeight:number):number {
@@ -81,12 +87,6 @@ export const NPC_CHARACTER_ART_AUTHORED_FACE_FRAMES: Readonly<Partial<Record<str
   npc_mira:{happy:6,excited:7},
   npc_pip:{happy:6,curious:7,surprised:8,sad:9,sleepy:11},
   npc_mochi:{happy:6,excited:7},
-  npc_fern:{happy:7},
-  npc_bram:{neutral:6},
-  npc_biscuit:{sleepy:6,happy:7,sad:10},
-  npc_pebble:{neutral:6,surprised:8},
-  npc_berry:{happy:6,excited:9},
-  npc_clover:{neutral:6}
 });
 
 export type NpcCharacterAction =
@@ -97,8 +97,9 @@ export type NpcCharacterAction =
 
 /**
  * Identity is sourced from the canonical roster and production source manifest.
- * All 80 mapped sheets compile to shared-palette 128×128 atlas frames. Authentic
- * face crops use an independent head anchor. Nine reviewed Magnific sheets provide
+ * The 64 retained source sheets compile to shared-palette 128×128 atlas frames;
+ * sixteen low-quality legacy sheets are removed and their residents use native
+ * identity redraws. Authentic face crops use an independent head anchor. Three
  * a neutral bust overlay; other moods use bubbles until their meaning is verified.
  */
 export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.freeze([
@@ -122,22 +123,22 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_rusty',name:'Rusty',file:'npc_rusty-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_poppy',name:'Poppy',file:'npc_poppy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sprinkles',name:'Sprinkles',file:'npc_sprinkles-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_fern',name:'Fern',file:'npc_fern-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_bram',name:'Bram',file:'npc_bram-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Tall body archetype needs owner verification.' },
-  { id:'npc_nori',name:'Nori',file:'npc_nori-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_tofu',name:'Tofu',file:'npc_tofu-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_kiko',name:'Kiko',file:'npc_kiko-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_puddle',name:'Puddle',file:'npc_puddle-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Species, turnaround and action-pose identity need correction.' },
-  { id:'npc_wisp',name:'Wisp',file:'npc_wisp-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Expression identity drift needs review.' },
-  { id:'npc_sunny',name:'Sunny',file:'npc_sunny-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_biscuit',name:'Biscuit',file:'npc_biscuit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_pebble',name:'Pebble',file:'npc_pebble-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_berry',name:'Berry',file:'npc_berry-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'Face/costume uniqueness needs review.' },
-  { id:'npc_clover',name:'Clover',file:'npc_clover-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_miso',name:'Miso',file:'npc_miso-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_button',name:'Button',file:'npc_button-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_sprout',name:'Sprout',file:'npc_sprout-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:'An action panel appears to include an extra character.' },
-  { id:'npc_bubbles',name:'Bubbles',file:'npc_bubbles-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_fern',name:'Fern',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_bram',name:'Bram',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_nori',name:'Nori',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_tofu',name:'Tofu',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_kiko',name:'Kiko',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_puddle',name:'Puddle',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_wisp',name:'Wisp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_sunny',name:'Sunny',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_biscuit',name:'Biscuit',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_pebble',name:'Pebble',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_berry',name:'Berry',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_clover',name:'Clover',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_miso',name:'Miso',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_button',name:'Button',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_sprout',name:'Sprout',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
+  { id:'npc_bubbles',name:'Bubbles',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true ,reviewNote:'Legacy supplemental art retired from runtime; use the native identity redraw.' },
   { id:'npc_kiwi',name:'Kiwi',file:'npc_kiwi-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_snowdrop',name:'Snowdrop',file:'npc_snowdrop-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_taffy',name:'Taffy',file:'npc_taffy-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -166,18 +167,18 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
   { id:'npc_moth',name:'Moth',file:'npc_moth-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_bloop',name:'Bloop',file:'npc_bloop-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_kumo',name:'Kumo',file:'npc_kumo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 49 visibly features a harvest basket and gathered produce; the roster role is rooftop astronomer. Visual identity needs owner confirmation." },
-  { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 50 visibly features masonry/stoneworking tools and blocks; the roster role is velvet-cloak tailor. Visual identity needs owner confirmation." },
-  { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 51 visibly features a flute-playing musician; the roster role is spice-garden keeper. Visual identity needs owner confirmation." },
+  { id:'npc_aster',name:'Aster',file:'npc_aster-production.webp',bodyArchetype:'petite',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found only 3/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
+  { id:'npc_velvet',name:'Velvet',file:'npc_velvet-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_saffron',name:'Saffron',file:'npc_saffron-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_quill',name:'Quill',file:'npc_quill-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_iris',name:'Iris',file:'npc_iris-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_orbit',name:'Orbit',file:'npc_orbit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 54 visibly features a drink/barrel market worker; the roster role is observatory mechanic. Visual identity needs owner confirmation." },
+  { id:'npc_orbit',name:'Orbit',file:'npc_orbit-production.webp',bodyArchetype:'tall',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Source sheet 54 visibly features a drink/barrel market worker; the roster role is observatory mechanic. Visual identity needs owner confirmation." },
   { id:'npc_marina',name:'Marina',file:'npc_marina-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
-  { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 56 visibly features shoreline and seashell props; the roster role is forest herbalist. Visual identity needs owner confirmation." },
-  { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 57 visibly features a green-clad field explorer and travel tools; the roster role is kiln/pottery artist. Visual identity needs owner confirmation." },
-  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 58 visibly features gardening and watering props; the roster role is keeper of lost letters. Visual identity needs owner confirmation." },
-  { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 59 visibly features needlework/textile props; the roster role is plaza sound collector. Visual identity needs owner confirmation." },
-  { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true,reviewNote:"Source sheet 60 visibly features a rain/umbrella motif; the roster role is bakery gardener. Visual identity needs owner confirmation." },
+  { id:'npc_thistle',name:'Thistle',file:'npc_thistle-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_cinder',name:'Cinder',file:'npc_cinder-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_postmark',name:'Postmark',file:'npc_postmark-production.webp',bodyArchetype:'standard',runtimePreviewEligible:false,prebuiltRig:true,reviewNote:"Role-aligned replacement source candidate is present, but exact-head rig QA found 0/8 authored expressions and 2/8 authored actions; runtime remains blocked until the full frame contract and owner sign-off pass." },
+  { id:'npc_echo',name:'Echo',file:'npc_echo-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
+  { id:'npc_fennel',name:'Fennel',file:'npc_fennel-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_sol',name:'Sol',file:'npc_sol-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_mistral',name:'Mistral',file:'npc_mistral-production.webp',bodyArchetype:'tall',runtimePreviewEligible:true,prebuiltRig:true },
   { id:'npc_peri',name:'Peri',file:'npc_peri-production.webp',bodyArchetype:'standard',runtimePreviewEligible:true,prebuiltRig:true },
@@ -186,9 +187,18 @@ export const NPC_CHARACTER_ART_SHEETS: readonly NpcCharacterArtSheet[] = Object.
 
 const sheetsById = new Map(NPC_CHARACTER_ART_SHEETS.map((sheet) => [sheet.id, sheet]));
 
+/** Legacy supplemental boards retired from every runtime/preview loader after identity and pose quality review. */
+export const NPC_CHARACTER_ART_RETIRED_LEGACY_IDS: readonly string[] = Object.freeze([
+  'npc_fern', 'npc_bram', 'npc_nori', 'npc_tofu', 'npc_kiko', 'npc_puddle', 'npc_wisp', 'npc_sunny', 'npc_biscuit', 'npc_pebble', 'npc_berry', 'npc_clover', 'npc_miso', 'npc_button', 'npc_sprout', 'npc_bubbles'
+]);
+
 export const NPC_CHARACTER_ART_MAPPING_REVIEW_IDS: readonly string[] = Object.freeze([
-  'npc_aster','npc_velvet','npc_saffron','npc_orbit','npc_thistle',
-  'npc_cinder','npc_postmark','npc_echo','npc_fennel'
+  'npc_orbit'
+]);
+
+/** Correct-identity replacement sources that still lack a complete authored 26-frame rig. */
+export const NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS: readonly string[] = Object.freeze([
+  'npc_aster','npc_postmark'
 ]);
 
 export function getNpcCharacterArtMappingReview(id: string): string | undefined {
@@ -197,7 +207,7 @@ export function getNpcCharacterArtMappingReview(id: string): string | undefined 
 
 export function getNpcCharacterArtSheet(id: string): NpcCharacterArtSheet | undefined {
   const sheet = sheetsById.get(id);
-  return sheet && sheet.runtimePreviewEligible ? sheet : undefined;
+  return sheet && sheet.runtimePreviewEligible && Boolean(sheet.file) ? sheet : undefined;
 }
 
 export function getNpcCharacterArtTextureKey(id: string): string | undefined {
@@ -207,11 +217,11 @@ export function getNpcCharacterArtTextureKey(id: string): string | undefined {
 export function getNpcCharacterArtSources(ids: readonly string[]): readonly NpcCharacterArtSource[] {
   const wanted = new Set(ids);
   return NPC_CHARACTER_ART_SHEETS
-    .filter((sheet) => sheet.runtimePreviewEligible && wanted.has(sheet.id))
+    .filter((sheet) => sheet.runtimePreviewEligible && Boolean(sheet.file) && wanted.has(sheet.id))
     .map((sheet) => ({
       id: sheet.id,
       key: 'npc-art-source-' + sheet.id,
-      file: sheet.prebuiltRig ? '/images/npc-character-sprites/' + sheet.file : '/images/npc-character-sheets/' + sheet.file,
+      file: sheet.prebuiltRig ? '/images/npc-character-sprites/' + sheet.file! : '/images/npc-character-sheets/' + sheet.file!,
       bodyArchetype: sheet.bodyArchetype,
       prebuiltRig: Boolean(sheet.prebuiltRig)
     }));
@@ -354,7 +364,7 @@ function buildRigCanvas(
   reduced.width = drawWidth; reduced.height = drawHeight;
   const reducedContext = reduced.getContext('2d', { willReadFrequently: true });
   if (!reducedContext) return;
-  reducedContext.imageSmoothingEnabled = true;
+  reducedContext.imageSmoothingEnabled = false;
   reducedContext.drawImage(trimmed, 0, 0, drawWidth, drawHeight);
   const frame = reducedContext.getImageData(0, 0, drawWidth, drawHeight);
   const data = frame.data;

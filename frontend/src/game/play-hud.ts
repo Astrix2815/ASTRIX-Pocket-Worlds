@@ -97,6 +97,13 @@ export class PlayHud {
     }
   }
 
+  /** Hide screen-space inventory while the city camera fits the whole map. */
+  setCityOverview(enabled: boolean): void {
+    for (const item of [...this.inventoryPanels, ...this.inventoryIcons, ...this.inventoryCounts]) {
+      item.setVisible(!enabled);
+    }
+  }
+
   setLanguage(language: AppLanguage): void {
     this.language = language;
     this.lastDistrict = this.getDistrictName(this.lastWorldX, this.lastWorldY);

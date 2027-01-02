@@ -178,7 +178,10 @@ const REFERENCE_GUIDED_STYLE_OVERRIDES: Readonly<Record<string,FineVoxelCharacte
   npc_sprout: {hair:15,outfit:14,accessory:12,eye:1,head:0},
   npc_bubbles:{hair:3,outfit:10,accessory:1,eye:1,head:2},
   // Keeps the complete sixteen-style library represented after the authored overrides.
-  npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7}
+  npc_iris:{hair:6,outfit:15,accessory:5,eye:0,head:7},
+  npc_aster:{hair:14,outfit:4,accessory:8,eye:1,head:2},
+  npc_orbit:{hair:14,outfit:8,accessory:10,eye:1,head:0},
+  npc_postmark:{hair:3,outfit:9,accessory:11,eye:1,head:2}
 });
 
 /** NPCs with a hand-authored native-pixel identity pass; source images are reference only. */
@@ -230,7 +233,10 @@ export const NEXUS_NATIVE_IDENTITY_REDRAW_IDS:readonly string[]=Object.freeze([
   'npc_sol',
   'npc_mistral',
   'npc_peri',
-  'npc_emberly'
+  'npc_emberly',
+  'npc_aster',
+  'npc_orbit',
+  'npc_postmark'
 ]);
 
 /** Native style profiles are not proof that a numbered source sheet is correctly paired. */
@@ -279,10 +285,9 @@ export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.fre
   'npc_iris','npc_orbit','npc_marina','npc_thistle','npc_cinder','npc_postmark','npc_echo','npc_fennel'
 ]);
 
-/** Only exact named sources and supplemental boards without outstanding identity/art flags are enabled in Nexus City. */
+/** Only exact named sources and twelve individually reviewed runtime sheets are enabled in Nexus City. The sixteen older supplemental boards are retired from runtime; their residents use native identity redraws instead. */
 export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([
   ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-  ...NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS.filter(id=>!NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS.includes(id)),
   ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
 ]);
 
@@ -851,6 +856,40 @@ export function drawFineVoxelCharacter(
   // Character-specific identity anchors from the visual reference sheets.
   // These are native geometry accents attached to the rig, not source-image crops.
   switch(character.id){
+    case 'npc_aster':
+      // Aster's native fallback identity: star-chart hood, brass telescope and
+      // a rolled constellation map. Kept independent of the blocked source rig.
+      draw(outline,10,4,44,17);draw(0x433e70,12,6,40,13);
+      draw(0x7569a8,18,5,24,4);draw(0xd8b454,42,3,14,7);
+      draw(0xf0ebd8,47,4,5,5);draw(0x9b7bff,48,5,3,3);
+      draw(outline,42,48,17,27);draw(0x6f829f,44,50,13,23);
+      draw(0xd8b454,46,53,9,2);draw(0xf0ebd8,48,58,5,5);
+      draw(0x82b3bd,49,59,3,3);draw(outline,3,61,13,19);
+      draw(0x5d4d7a,5,63,9,15);draw(0xf2d9ad,7,67,5,7);
+      draw(0x9b7bff,8,69,3,3);
+      break;
+    case 'npc_orbit':
+      // Orbit's native fallback identity: compact mechanic cap, brass gear,
+      // telescope wrench and a blue tool pouch for the observatory workshop.
+      draw(outline,9,2,46,17);draw(0x4e527f,11,4,42,13);
+      draw(outline,42,0,16,14);draw(0xb58b4d,44,2,12,10);
+      draw(0xf5d88c,48,4,4,4);draw(0x5a7caa,50,5,2,2);
+      draw(outline,43,51,16,28);draw(0x45658e,45,53,12,24);
+      draw(0xd8e8ff,47,56,8,2);draw(0xb58b4d,48,62,6,5);
+      draw(outline,3,59,13,21);draw(0x5a7caa,5,61,9,17);
+      draw(0xd8e8ff,7,64,5,2);draw(0xf5d88c,8,70,3,5);
+      break;
+    case 'npc_postmark':
+      // Postmark's native fallback identity: plum post satchel, envelope
+      // badge and carefully bundled letters; no unverified source-sheet crops.
+      draw(outline,11,5,43,19);draw(0x71516d,13,7,39,15);
+      draw(0xa17c9c,18,6,26,4);draw(0xd9b6e8,45,4,11,7);
+      draw(outline,42,51,18,29);draw(0x66577f,44,53,14,25);
+      draw(0xf3dfc8,46,57,10,8);draw(0xd9b6e8,48,60,6,2);
+      draw(0xb85d6a,48,63,5,2);draw(outline,3,59,14,21);
+      draw(0x7d6b9f,5,61,10,17);draw(0xf3dfc8,7,64,6,8);
+      draw(0xd9b6e8,8,67,4,2);draw(0xf0ebd8,9,72,3,3);
+      break;
     case 'npc_mira':
       // Mira reference: violet bob, ornate gold leaf headpiece with a blue gem,
       // dark red/navy travel jacket, teal scarf, gold edging and leather satchel.

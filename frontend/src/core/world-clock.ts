@@ -239,3 +239,11 @@ export function sleepUntilNextTownMorning(clock: WorldClockState): WorldClockSta
     paused: false
   };
 }
+
+
+/** Maximum simulated time between local save checkpoints during normal play. */
+export const WORLD_CLOCK_CHECKPOINT_INTERVAL_MS = 10 * WORLD_CLOCK_GAME_MS_PER_REAL_SECOND;
+
+export function shouldCheckpointWorldClock(uncheckpointedMs: number): boolean {
+  return Number.isFinite(uncheckpointedMs) && uncheckpointedMs >= WORLD_CLOCK_CHECKPOINT_INTERVAL_MS;
+}

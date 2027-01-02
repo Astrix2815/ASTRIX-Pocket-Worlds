@@ -19,8 +19,26 @@ describe('Nexus City upcoming town calendar', () => {
       type: 'festival',
       title: 'Bloomlight Gathering',
       district: 'Meadow Homes',
-      timeLabel: '10:00–18:00'
+      districtId: 'meadow-homes',
+      timeLabel: '10:00–18:00',
+      festivalId: 'bloomlight',
+      eventId: 'bloomlight'
     }));
+  });
+
+  it('exposes all four seasonal festivals as joinable co-op events', () => {
+    const festivalDates = [
+      ['2026-03-20', 'bloomlight'],
+      ['2026-06-21', 'starfall'],
+      ['2026-09-22', 'harvest'],
+      ['2026-12-20', 'snowglow']
+    ] as const;
+    for (const [date, festivalId] of festivalDates) {
+      const calendar = getNexusCityTownCalendar(createWorldClockAtTownDate(date, 12, 0), 'en', 1);
+      expect(calendar.events).toContainEqual(expect.objectContaining({
+        type: 'festival', festivalId, eventId: festivalId
+      }));
+    }
   });
 
   it('includes the resident birthday on its scheduled town date', () => {
@@ -33,6 +51,7 @@ describe('Nexus City upcoming town calendar', () => {
       type: 'birthday',
       title: 'Birthday · Mira',
       district: expect.any(String),
+      districtId: 'central-atrium',
       timeLabel: 'All day'
     }));
   });
@@ -51,6 +70,7 @@ describe('Nexus City upcoming town calendar', () => {
       typeLabel: 'Hoạt động',
       title: 'Dạo Chợ Phố',
       district: 'Phố Chợ',
+      districtId: 'market-street',
       timeLabel: '09:00–18:00'
     });
     expect(market?.activityIds).toContain('browse-shops');
@@ -85,6 +105,20 @@ describe('Nexus City upcoming town calendar', () => {
         event.dateLabel.length > 0 && event.district.length > 0
       )).toBe(true);
     }
+  });
+
+  it('keeps Simplified Chinese and Hindi copy in their own writing systems', () => {
+    const clock = createWorldClockAtTownDate('2026-03-15', 12, 0);
+    const chinese = getNexusCityTownCalendar(clock, 'zh-CN');
+    const hindi = getNexusCityTownCalendar(clock, 'hi');
+
+    expect(chinese.subtitle).toContain('居民生日');
+    expect(chinese.subtitle).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(chinese.emptyMessage).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(chinese.events.flatMap((event) => [event.title, event.description, event.district]).join(' ')).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(hindi.subtitle).toContain('जन्मदिन');
+    expect(hindi.subtitle).not.toContain('。');
+    expect(hindi.emptyMessage).not.toContain('。');
   });
 
   it('keeps the outlook bounded to one through thirty days', () => {

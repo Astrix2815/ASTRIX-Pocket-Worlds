@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld } from './world';
-import { createAvatarWalkabilityGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, moveAvatar } from './world-avatar';
+import { createAvatarWalkabilityGrid, findAvatarPathInGrid, findAvatarSpawn, hasAvatarExit, isAvatarCellWalkable, isAvatarCellWalkableInGrid, isNexusBridgeCrossing, moveAvatar } from './world-avatar';
 import { createMultiverseLobbyWorld, NEXUS_CITY_SPAWN } from '../game/multiverse-lobby';
 
 describe('avatar navigation', () => {
@@ -28,6 +28,33 @@ describe('avatar navigation', () => {
     for (const cell of [{ x: 60, y: 60 }, { x: 44, y: 60 }, { x: 76, y: 60 }, { x: 65, y: 65 }]) {
       expect(isAvatarCellWalkableInGrid(grid, cell)).toBe(isAvatarCellWalkable(world, cell));
     }
+  });
+
+  it('finds a shortest safe route around water and solid decorations', () => {
+    const world = createWorld({ id: 'route-test', width: 7, height: 7 });
+    world.tiles[1]![2] = 'water';
+    world.decorations.push({ id: 'blocking-tree', type: 'tree', x: 2, y: 2, rotation: 0, scale: 1 });
+    const grid = createAvatarWalkabilityGrid(world);
+    const start = { x: 1, y: 1 };
+    const target = { x: 3, y: 1 };
+    const path = findAvatarPathInGrid(grid, start, target);
+    expect(path).not.toBeNull();
+    expect(path?.at(-1)).toEqual(target);
+    expect(path?.length).toBeGreaterThan(2);
+    expect([start, ...(path ?? [])].every((cell) => isAvatarCellWalkableInGrid(grid, cell))).toBe(true);
+  });
+
+  it('routes to a walkable approach tile and fails closed when a barrier disconnects the target', () => {
+    const world = createWorld({ id: 'route-radius-test', width: 7, height: 7 });
+    const grid = createAvatarWalkabilityGrid(world);
+    const approach = findAvatarPathInGrid(grid, { x: 1, y: 1 }, { x: 5, y: 5 }, 1);
+    expect(approach).not.toBeNull();
+    const endpoint = approach?.at(-1);
+    expect(endpoint).toBeDefined();
+    expect(Math.abs(endpoint!.x - 5) + Math.abs(endpoint!.y - 5)).toBeLessThanOrEqual(1);
+
+    for (let y = 0; y < world.height; y += 1) world.tiles[y]![3] = 'water';
+    expect(findAvatarPathInGrid(createAvatarWalkabilityGrid(world), { x: 1, y: 1 }, { x: 5, y: 5 }, 1)).toBeNull();
   });
 
   it('keeps a walkable route from the Central Atrium to all five outer districts', () => {
@@ -77,7 +104,9 @@ describe('avatar navigation', () => {
       expect(world.tiles[crossing.y]?.[crossing.x]).toBe('water');
       expect(isAvatarCellWalkable(world, crossing)).toBe(true);
       expect(isAvatarCellWalkableInGrid(grid, crossing)).toBe(true);
+      expect(isNexusBridgeCrossing(world,crossing)).toBe(true);
     }
+    expect(isNexusBridgeCrossing(world,{x:39,y:92})).toBe(false);
     expect(isAvatarCellWalkable(world, { x: 39, y: 92 })).toBe(false);
     expect(isAvatarCellWalkable(world, { x: 81, y: 92 })).toBe(false);
     expect(isAvatarCellWalkableInGrid(grid, { x: 39, y: 92 })).toBe(false);

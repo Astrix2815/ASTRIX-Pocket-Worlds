@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {
   handlePlayerSaveApi,
   applyPlayerEstateAction,
+  applyPlayerFriendQuestAction,
+  addNexusDailyActivityAction,
+  addNexusDailyRewardClaim,
   MAX_PLAYER_SAVE_BYTES,
   validatePlayerSaveDocument
 } from "./src/player-save-api.js";
@@ -113,6 +116,247 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
     body: body === undefined ? undefined : JSON.stringify(body)
   });
 }
+
+test("server daily-board claims require verified same-day gameplay actions and grant one fixed reward once", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const initial = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    initial, "daily-board", "greet-resident", "greet-action-001", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
+  assert.equal(action.progress, 1);
+  assert.equal(action.goal, 1);
+  const granted = addNexusDailyRewardClaim(
+    action.document, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+  );
+  assert.equal(granted.ok, true);
+  assert.deepEqual(granted.reward, { itemId: "petal", amount: 1 });
+  assert.equal(granted.document.inventory.items.petal, 1);
+  assert.ok(granted.document.inventory.harvestedNodes.includes(
+    "nexus-daily-action:2026-12-27:daily-board:greet-resident:npc_mira"
+  ));
+  assert.ok(granted.document.inventory.harvestedNodes.includes(
+    "nexus-daily-reward:2026-12-27:daily-board:greet-resident"
+  ));
+  const duplicate = addNexusDailyRewardClaim(
+    granted.document, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:03.000Z")
+  );
+  assert.equal(duplicate.ok, false);
+  assert.equal(duplicate.code, "DAILY_REWARD_ALREADY_CLAIMED");
+  assert.equal(granted.document.inventory.items.petal, 1);
+});
+
+test("server daily rewards reject incomplete action ledgers, stale dates and invalid claim kinds", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const oneStroll = addNexusDailyActivityAction(
+    save, "daily-board", "stroll", "walk-step-001", undefined, "2026-12-27", at
+  );
+  assert.equal(oneStroll.ok, true);
+  const incomplete = addNexusDailyRewardClaim(
+    oneStroll.document, "daily-board", "daily-2026-12-27-stroll", new Date("2026-12-27T14:00:02.000Z")
+  );
+  assert.equal(incomplete.code, "DAILY_MISSION_NOT_COMPLETED");
+
+  const stale = addNexusDailyRewardClaim(
+    oneStroll.document, "daily-board", "daily-2026-12-28-stroll", new Date("2026-12-27T14:00:02.000Z")
+  );
+  assert.equal(stale.code, "INVALID_DAILY_REWARD_CLAIM");
+
+  const invalidKind = addNexusDailyRewardClaim(
+    oneStroll.document, "client-supplied", "daily-2026-12-27-greet-resident", at
+  );
+  assert.equal(invalidKind.code, "INVALID_DAILY_REWARD_CLAIM");
+});
+
+test("server World Life rewards require three distinct resident actions and are claimable once", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  let save = starterPlayerSave(at.toISOString());
+  for (const [index, residentId] of ["npc_mira", "npc_pip", "npc_fern"].entries()) {
+    const action = addNexusDailyActivityAction(
+      save, "world-life", "greet-resident", "resident-greeting-" + index, residentId,
+      "2026-12-27", new Date(at.getTime() + index * 1_000)
+    );
+    assert.equal(action.ok, true);
+    save = action.document;
+  }
+  const claimed = addNexusDailyRewardClaim(
+    save, "world-life", "daily-residents", new Date("2026-12-27T14:00:04.000Z")
+  );
+  assert.equal(claimed.ok, true);
+  assert.deepEqual(claimed.reward, { itemId: "petal", amount: 2 });
+  assert.equal(claimed.document.inventory.items.petal, 2);
+  const duplicate = addNexusDailyRewardClaim(
+    claimed.document, "world-life", "daily-residents", new Date("2026-12-27T14:00:05.000Z")
+  );
+  assert.equal(duplicate.code, "DAILY_REWARD_ALREADY_CLAIMED");
+});
+
+test("server daily claims reject a full inventory without recording a reward marker", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    start, "daily-board", "greet-resident", "greet-full-bag", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
+  const save = structuredClone(action.document);
+  save.inventory.items = { wood: 396, leaf: 396, petal: 396, seed: 396, thread: 396, glass_bead: 396 };
+  const result = addNexusDailyRewardClaim(
+    save, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+  );
+  assert.equal(result.code, "INVENTORY_FULL");
+  assert.equal(save.inventory.harvestedNodes.some((item) => item.startsWith("nexus-daily-reward:")), false);
+});
+
+test("server daily action ledger deduplicates targets, caps progress and refuses a forged town date", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const first = addNexusDailyActivityAction(
+    start, "daily-board", "visit-districts", "district-visit-001", "market-street", "2026-12-27", at
+  );
+  assert.equal(first.ok, true);
+  assert.equal(first.progress, 1);
+  const duplicateTarget = addNexusDailyActivityAction(
+    first.document, "daily-board", "visit-districts", "district-visit-002", "market-street",
+    "2026-12-27", new Date(at.getTime() + 1_000)
+  );
+  assert.equal(duplicateTarget.ok, true);
+  assert.equal(duplicateTarget.alreadyRecorded, true);
+  assert.equal(duplicateTarget.progress, 1);
+  const secondDistrict = addNexusDailyActivityAction(
+    first.document, "daily-board", "visit-districts", "district-visit-003", "meadow-homes",
+    "2026-12-27", new Date(at.getTime() + 2_000)
+  );
+  assert.equal(secondDistrict.ok, true);
+  assert.equal(secondDistrict.progress, 2);
+  const capped = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-004", "whispering-woods",
+    "2026-12-27", new Date(at.getTime() + 3_000)
+  );
+  assert.equal(capped.alreadyRecorded, true);
+  assert.equal(capped.progress, 2);
+  const wrongDate = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-005", "whispering-woods",
+    "2026-12-28", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(wrongDate.code, "TOWN_DATE_CONFLICT");
+  const unknownDistrict = addNexusDailyActivityAction(
+    secondDistrict.document, "daily-board", "visit-districts", "district-visit-006", "unknown-place",
+    "2026-12-27", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(unknownDistrict.code, "INVALID_DAILY_ACTIVITY_ACTION");
+});
+
+test("daily activity endpoint verifies account, version and the authoritative town date", async () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const database = fakeDatabase([
+    [{ document: save, version: 4 }],
+    [{ version: 5, updated_at: "2026-12-27T14:00:01.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4,
+    progressKind: "daily-board",
+    activityId: "greet-resident",
+    actionId: "api-greeting-001",
+    targetId: "npc_mira",
+    townDate: "2026-12-27"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2026-12-27T14:00:01.000Z")
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.version, 5);
+  assert.equal(payload.progress, 1);
+  assert.equal(payload.goal, 1);
+  assert.ok(payload.save.inventory.harvestedNodes.includes(
+    "nexus-daily-action:2026-12-27:daily-board:greet-resident:npc_mira"
+  ));
+  assert.match(database.statements[1].text, /WHERE owner_id = \? AND version = \?/);
+
+  const staleDatabase = fakeDatabase([[{ document: payload.save, version: 5 }]]);
+  const stale = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 5,
+    progressKind: "daily-board",
+    activityId: "greet-resident",
+    actionId: "api-greeting-002",
+    targetId: "npc_pip",
+    townDate: "2026-12-28"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn,
+    createSql: staleDatabase.createSql,
+    now: () => new Date("2026-12-27T14:00:02.000Z")
+  });
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, "TOWN_DATE_CONFLICT");
+  assert.equal(staleDatabase.statements.length, 1);
+});
+
+test("daily activity endpoint rejects unauthenticated and malformed actions before SQL", async () => {
+  const unauthenticated = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4, progressKind: "daily-board", activityId: "greet-resident",
+    actionId: "action-001", targetId: "npc_mira", townDate: "2026-12-27"
+  }, null, "/api/player-save/daily-activity"), env, {
+    createSql: () => { throw new Error("Database must not be opened without a session."); }
+  });
+  assert.equal(unauthenticated.status, 401);
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 4, progressKind: "daily-board", activityId: "admin-reward",
+    actionId: "action-001", targetId: "npc_mira", townDate: "2026-12-27"
+  }, "signed-token", "/api/player-save/daily-activity"), env, {
+    verifyToken: signedIn, createSql: database.createSql
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(database.statements.length, 0);
+});
+
+test("daily reward endpoint authenticates, checks version and reads only server-recorded actions", async () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    start, "daily-board", "greet-resident", "api-greeting-001", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
+  const database = fakeDatabase([
+    [{ document: action.document, version: 7 }],
+    [{ version: 8, updated_at: "2026-12-27T14:00:02.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(
+    request("POST", {
+      expectedVersion: 7, progressKind: "daily-board", missionId: "daily-2026-12-27-greet-resident"
+    }, "signed-token", "/api/player-save/daily-reward"),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql, now: () => new Date("2026-12-27T14:00:02.000Z") }
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.version, 8);
+  assert.deepEqual(body.reward, { itemId: "petal", amount: 1 });
+  assert.equal(body.save.inventory.items.petal, 1);
+  assert.equal(database.statements.length, 2);
+  assert.match(database.statements[1].text, /WHERE owner_id = \? AND version = \?/);
+});
+
+test("daily reward endpoint rejects missing sessions and malformed claim bodies", async () => {
+  const unauthenticated = await handlePlayerSaveApi(
+    request("POST", { expectedVersion: 7, progressKind: "daily-board", missionId: "daily-2026-12-27-greet-resident" }, null, "/api/player-save/daily-reward"),
+    env,
+    { createSql: () => { throw new Error("Database must not be opened without a session."); } }
+  );
+  assert.equal(unauthenticated.status, 401);
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(
+    request("POST", { expectedVersion: 7, progressKind: "other", missionId: "arbitrary" }, "signed-token", "/api/player-save/daily-reward"),
+    env,
+    { verifyToken: signedIn, createSql: database.createSql }
+  );
+  assert.equal(invalid.status, 400);
+  assert.equal(database.statements.length, 0);
+});
 
 test("v8 Museum layouts allow canonical Curio pedestal placements only", () => {
   const valid = playerSave(8);
@@ -1135,7 +1379,8 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   assert.equal(payload.save.inventory.items.petal, 1);
   assert.equal(payload.save.inventory.items.glass_bead, undefined);
   assert.deepEqual(payload.save.inventory.harvestedNodes, [
-    "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling"
+    "nexus-city:gather:2026-12-27:city-building-greenhouse-02:seedling",
+    "nexus-daily-action:2026-12-27:world-life:hidden-object-hunt:city-building-greenhouse-02:seedling"
   ]);
   assert.equal(payload.save.estate.coins, 2400);
   assert.equal(payload.save.worldSystems.schemaVersion, 3);
@@ -1157,6 +1402,44 @@ test("server authorizes daily Nexus City gathering and rejects a second harvest 
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "CITY_GATHER_ALREADY_COLLECTED");
   assert.equal(duplicateDatabase.statements.length, 1);
+});
+
+test("World Life discoveries require three distinct server-authorized town gathering transactions", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  let save = starterPlayerSave(at.toISOString());
+  const spots = [
+    ["city-building-greenhouse-02", "seedling"],
+    ["city-building-forest-cabin-17", "herbs"],
+    ["city-building-forest-cabin-18", "herbal-shelf"]
+  ];
+  for (const [index, [buildingId, interactionId]] of spots.entries()) {
+    const gathered = applyPlayerEstateAction(save, {
+      action: "city-gather", buildingId, interactionId
+    }, new Date(at.getTime() + index * 1_000));
+    assert.equal(gathered.ok, true, buildingId + ":" + interactionId);
+    save = gathered.document;
+  }
+
+  const prefix = "nexus-daily-action:2026-12-27:world-life:hidden-object-hunt:";
+  const discoveries = save.inventory.harvestedNodes.filter((marker) => marker.startsWith(prefix));
+  assert.deepEqual(discoveries, spots.map(([buildingId, interactionId]) =>
+    prefix + buildingId + ":" + interactionId
+  ));
+
+  const forged = addNexusDailyActivityAction(
+    save, "world-life", "hidden-object-hunt", "forged-ui-event", "fake-find",
+    "2026-12-27", new Date(at.getTime() + 4_000)
+  );
+  assert.equal(forged.ok, false);
+  assert.equal(forged.status, 403);
+  assert.equal(forged.code, "SERVER_VERIFIED_ACTION_REQUIRED");
+
+  const claimed = addNexusDailyRewardClaim(
+    save, "world-life", "daily-discoveries", new Date(at.getTime() + 5_000)
+  );
+  assert.equal(claimed.ok, true);
+  assert.deepEqual(claimed.reward, { itemId: "seed", amount: 2 });
+  assert.equal(claimed.document.inventory.items.seed, 2);
 });
 
 test("online Nexus City market purchases use server prices and require the exact market counter", async () => {
@@ -1249,28 +1532,20 @@ test("online Nexus City sales and daily orders consume exact server-held invento
 });
 
 
-test("server validates all four Nexus City festival windows and grants fixed gifts once", async () => {
+test("server validates all twelve Nexus City festival stations and grants each fixed gift once", async () => {
   const events = [
-    {
-      id: "bloomlight", at: "2026-03-20T03:00:00.000Z",
-      buildingId: "city-building-greenhouse-02", interactionId: "seed-box",
-      drops: { petal: 2, seed: 1 }
-    },
-    {
-      id: "starfall", at: "2026-06-21T11:00:00.000Z",
-      buildingId: "city-building-observatory-09", interactionId: "telescope",
-      drops: { glass_bead: 1, seed: 1 }
-    },
-    {
-      id: "harvest", at: "2026-09-22T03:00:00.000Z",
-      buildingId: "city-building-market-workshop-05", interactionId: "counter",
-      drops: { seed: 2, leaf: 2 }
-    },
-    {
-      id: "snowglow", at: "2026-12-20T10:00:00.000Z",
-      buildingId: "city-building-riverside-inn-13", interactionId: "hearth",
-      drops: { petal: 1, glass_bead: 1 }
-    }
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seed-box", drops: { petal: 2, seed: 1 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seedling", drops: { petal: 2 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "watering", drops: { leaf: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "star-chart", drops: { glass_bead: 1, seed: 1 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "orrery", drops: { thread: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 2 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "counter", drops: { seed: 2, leaf: 2 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-07", interactionId: "dough-table", drops: { petal: 2, thread: 1 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "shelf", drops: { wood: 2 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", drops: { thread: 2, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-forest-cabin-17", interactionId: "hearth", drops: { leaf: 1, seed: 1 } }
   ];
   for (const event of events) {
     const database = fakeDatabase([
@@ -1293,11 +1568,68 @@ test("server validates all four Nexus City festival windows and grants fixed gif
     assert.equal(response.status, 200, event.id);
     assert.deepEqual(payload.save.inventory.items, event.drops, event.id);
     assert.deepEqual(payload.save.inventory.harvestedNodes, [
-      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
+      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id + ":" +
+      event.buildingId + ":" + event.interactionId
     ]);
     assert.equal(payload.save.estate.coins, 2400);
     assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
   }
+});
+
+test("server preserves legacy festival-wide claims for original stations while allowing added stations", async () => {
+  const at = "2026-03-20T03:00:00.000Z";
+  const legacyMarker = "nexus-city:festival:2026-03-20:bloomlight";
+  const legacySave = starterPlayerSave(at);
+  legacySave.inventory.harvestedNodes = [legacyMarker];
+  setSyncedTownClock(legacySave, at);
+
+  const originalDatabase = fakeDatabase([[{ document: legacySave, version: 1 }]]);
+  const original = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seed-box"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: originalDatabase.createSql, now: () => new Date(at)
+  });
+  assert.equal(original.status, 409);
+  assert.equal((await original.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
+
+  const addedDatabase = fakeDatabase([
+    [{ document: legacySave, version: 1 }],
+    [{ version: 2, updated_at: at }]
+  ]);
+  const added = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seedling"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: addedDatabase.createSql, now: () => new Date(at)
+  });
+  const payload = await added.json();
+  assert.equal(added.status, 200);
+  assert.deepEqual(payload.save.inventory.items, { petal: 2 });
+  assert.ok(payload.save.inventory.harvestedNodes.includes(legacyMarker));
+  assert.ok(payload.save.inventory.harvestedNodes.includes(
+    legacyMarker + ":city-building-greenhouse-02:seedling"
+  ));
+  assert.equal(payload.save.worldSystems.skillProgress.xp.community, 35);
+
+  const duplicateDatabase = fakeDatabase([[{ document: payload.save, version: 2 }]]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: {
+      action: "city-festival", festivalId: "bloomlight",
+      buildingId: "city-building-greenhouse-02", interactionId: "seedling"
+    }
+  }, "signed-token", "/api/player-save/estate"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => new Date(at)
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal((await duplicate.json()).code, "CITY_FESTIVAL_ALREADY_CLAIMED");
 });
 
 test("server rejects festival gifts outside the event window, at wrong stations and after claiming", async () => {
@@ -1347,12 +1679,20 @@ test("server rejects festival gifts outside the event window, at wrong stations 
 });
 
 
-test("server grants the four seasonal festival gifts using only the event's fixed window and resources", async () => {
+test("server grants all twelve seasonal festival gifts using only each station's fixed window and resources", async () => {
   const events = [
     { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seed-box", drops: { petal: 2, seed: 1 } },
-    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 1, seed: 1 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "seedling", drops: { petal: 2 } },
+    { id: "bloomlight", at: "2026-03-20T03:00:00.000Z", buildingId: "city-building-greenhouse-02", interactionId: "watering", drops: { leaf: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "star-chart", drops: { glass_bead: 1, seed: 1 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "orrery", drops: { thread: 2 } },
+    { id: "starfall", at: "2026-06-21T11:00:00.000Z", buildingId: "city-building-observatory-09", interactionId: "telescope", drops: { glass_bead: 2 } },
     { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "counter", drops: { seed: 2, leaf: 2 } },
-    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } }
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-07", interactionId: "dough-table", drops: { petal: 2, thread: 1 } },
+    { id: "harvest", at: "2026-09-22T03:00:00.000Z", buildingId: "city-building-market-workshop-05", interactionId: "shelf", drops: { wood: 2 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-artisan-guild-08", interactionId: "craft-table", drops: { thread: 2, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-riverside-inn-13", interactionId: "hearth", drops: { petal: 1, glass_bead: 1 } },
+    { id: "snowglow", at: "2026-12-20T10:00:00.000Z", buildingId: "city-building-forest-cabin-17", interactionId: "hearth", drops: { leaf: 1, seed: 1 } }
   ];
   for (const event of events) {
     const database = fakeDatabase([
@@ -1375,7 +1715,8 @@ test("server grants the four seasonal festival gifts using only the event's fixe
     assert.equal(response.status, 200, event.id);
     assert.deepEqual(payload.save.inventory.items, event.drops, event.id);
     assert.deepEqual(payload.save.inventory.harvestedNodes, [
-      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id
+      "nexus-city:festival:" + event.at.slice(0, 10) + ":" + event.id + ":" +
+      event.buildingId + ":" + event.interactionId
     ]);
     assert.equal(payload.save.estate.coins, 2400);
   }
@@ -1841,6 +2182,320 @@ test("server-authoritative resident gifts spend fixed seeds, apply favourite rul
   });
   assert.equal(duplicate.status, 409);
   assert.equal((await duplicate.json()).code, "FRIEND_GIFT_ALREADY_GIVEN");
+});
+
+test("server group hangouts save bounded memories and grant rapport only once per resident and activity", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const firstDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const first = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip", "npc_fern"],
+      kind: "picnic",
+      language: "vi"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: firstDatabase.createSql, now: () => at
+  });
+  const firstPayload = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstPayload.bondGain, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_pip, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_fern, 2);
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 2);
+  assert.deepEqual(firstPayload.save.npcChat.conversations.npc_mira.dailyHangouts, {
+    townDate: "2026-12-30", kinds: ["picnic"]
+  });
+  assert.ok(firstPayload.save.inventory.harvestedNodes.includes(
+    "nexus-social-hangout:2026-12-30:picnic:npc_mira"
+  ));
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+  assert.deepEqual(
+    firstPayload.save.npcChat.conversations.npc_mira.residentMemories.map((memory) => memory.partnerId).sort(),
+    ["npc_fern", "npc_pip"]
+  );
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.residentMemories[0].townDate, "2026-12-30");
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.residentMemories[0].summary.length > 0, true);
+
+  const duplicateDatabase = fakeDatabase([
+    [{ document: firstPayload.save, version: 2 }],
+    [{ version: 3, updated_at: at.toISOString() }]
+  ]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip", "npc_fern"],
+      kind: "picnic",
+      language: "vi"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => at
+  });
+  const duplicatePayload = await duplicate.json();
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicatePayload.bondGain, 0);
+  assert.equal(duplicatePayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(duplicatePayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+  assert.deepEqual(duplicatePayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic"]);
+
+  const secondKindDatabase = fakeDatabase([
+    [{ document: duplicatePayload.save, version: 3 }],
+    [{ version: 4, updated_at: at.toISOString() }]
+  ]);
+  const secondKind = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 3,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_pip"],
+      kind: "stargazing",
+      language: "en"
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: secondKindDatabase.createSql, now: () => at
+  });
+  const secondPayload = await secondKind.json();
+  assert.equal(secondKind.status, 200);
+  assert.equal(secondPayload.save.friendAdventure.friendship.npc_mira, 4);
+  assert.deepEqual(secondPayload.save.npcChat.conversations.npc_mira.dailyHangouts.kinds, ["picnic", "stargazing"]);
+  assert.equal(new Set(secondPayload.save.npcChat.conversations.npc_mira.residentMemories.map((memory) => memory.townDate + ":" + memory.partnerId)).size,
+    secondPayload.save.npcChat.conversations.npc_mira.residentMemories.length);
+  assert.equal(secondPayload.save.npcChat.conversations.npc_mira.residentMemories.length, 2);
+});
+
+test("server one-to-one hangouts store a daily memory and grant bond only once per activity", async () => {
+  const at = new Date("2026-12-30T02:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const firstDatabase = fakeDatabase([
+    [{ document: save, version: 1 }],
+    [{ version: 2, updated_at: at.toISOString() }]
+  ]);
+  const first = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: { type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: firstDatabase.createSql, now: () => at
+  });
+  const firstPayload = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstPayload.bondGain, 2);
+  assert.equal(firstPayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.rapport, 2);
+  assert.deepEqual(firstPayload.save.npcChat.conversations.npc_mira.dailyHangouts, {
+    townDate: "2026-12-30", kinds: ["tea-date"]
+  });
+  assert.equal(firstPayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+
+  const duplicateDatabase = fakeDatabase([
+    [{ document: firstPayload.save, version: 2 }],
+    [{ version: 3, updated_at: at.toISOString() }]
+  ]);
+  const duplicate = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 2,
+    action: { type: "hangout", residentId: "npc_mira", kind: "tea-date", language: "vi" }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: duplicateDatabase.createSql, now: () => at
+  });
+  const duplicatePayload = await duplicate.json();
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicatePayload.bondGain, 0);
+  assert.equal(duplicatePayload.save.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(duplicatePayload.save.npcChat.conversations.npc_mira.recentMessages.length, 2);
+});
+
+test("server social endpoint rejects forged and malformed group hangouts before SQL", async () => {
+  const database = fakeDatabase([]);
+  const invalid = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 1,
+    action: {
+      type: "group-hangout",
+      residentIds: ["npc_mira", "npc_mira"],
+      kind: "picnic",
+      language: "vi",
+      seeds: 999999
+    }
+  }, "signed-token", "/api/player-save/social"), env, {
+    verifyToken: signedIn, createSql: database.createSql
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).code, "INVALID_SOCIAL_REQUEST");
+  assert.equal(database.statements.length, 0);
+});
+
+test("server Friend Adventure start, progress, turn-in and retry use fixed quest rewards", () => {
+  const initial = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const originalSeeds = initial.friendAdventure.seeds;
+  const started = applyPlayerFriendQuestAction(initial, "start", "npc_mira");
+  assert.equal(started.ok, true);
+  assert.deepEqual(started.document.friendAdventure.activeQuest, {
+    questId: "quest-npc_mira",
+    friendId: "npc_mira",
+    progress: 0,
+    visitedTargetIds: []
+  });
+
+  const one = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_mira", "quest-action-quest-npc_mira-1",
+    "tree", "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(one.ok, true);
+  assert.equal(one.progress, 1);
+  assert.deepEqual(one.document.friendAdventure.activeQuest.visitedTargetIds, [
+    "astrix-multiverse-lobby:tree-meadow-01"
+  ]);
+  const duplicateTarget = applyPlayerFriendQuestAction(
+    one.document, "progress", "npc_mira", "quest-action-quest-npc_mira-2",
+    "tree", "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(duplicateTarget.alreadyApplied, true);
+  assert.equal(duplicateTarget.document.friendAdventure.activeQuest.progress, 1);
+
+  const two = applyPlayerFriendQuestAction(
+    duplicateTarget.document, "progress", "npc_mira", "quest-action-quest-npc_mira-2",
+    "tree", "astrix-multiverse-lobby:tree-park-02"
+  );
+  assert.equal(two.ok, true);
+  assert.equal(two.progress, 2);
+  const beforeTurnInSeeds = two.document.friendAdventure.seeds;
+  const turnedIn = applyPlayerFriendQuestAction(two.document, "turn-in", "npc_mira");
+  assert.equal(turnedIn.ok, true);
+  assert.equal(turnedIn.rewardSeeds, 5);
+  assert.equal(turnedIn.bondGain, 2);
+  assert.equal(turnedIn.document.friendAdventure.seeds, Math.min(10_000, beforeTurnInSeeds + 5));
+  assert.equal(turnedIn.document.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(turnedIn.document.friendAdventure.activeQuest, null);
+  assert.ok(turnedIn.document.friendAdventure.completedQuestIds.includes("quest-npc_mira"));
+
+  const retry = applyPlayerFriendQuestAction(turnedIn.document, "turn-in", "npc_mira");
+  assert.equal(retry.alreadyApplied, true);
+  assert.equal(retry.rewardSeeds, 0);
+  assert.equal(retry.document.friendAdventure.seeds, turnedIn.document.friendAdventure.seeds);
+  assert.equal(originalSeeds >= 0, true);
+});
+
+test("server Friend Adventure rejects wrong quest targets and forged quest givers", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_mira");
+  const wrongTarget = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_mira", "quest-action-1", "tree",
+    "astrix-multiverse-lobby:flower-bed-01"
+  );
+  assert.equal(wrongTarget.code, "INVALID_FRIEND_QUEST_PROGRESS");
+  const forgedGiver = applyPlayerFriendQuestAction(save, "start", "npc_not-a-giver");
+  assert.equal(forgedGiver.code, "INVALID_FRIEND_QUEST_GIVER");
+  const wrongFriend = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_pip", "quest-action-2", "flower",
+    "astrix-multiverse-lobby:flower-bed-01"
+  );
+  assert.equal(wrongFriend.code, "FRIEND_QUEST_NOT_ACTIVE");
+});
+
+test("server Friend Adventure validates each quest target family against the assigned resident", () => {
+  const cases = [
+    {
+      friendId: "npc_pip",
+      action: "flower",
+      targetId: "astrix-multiverse-lobby:flower-bed-meadow-01"
+    },
+    {
+      friendId: "npc_fern",
+      action: "house",
+      targetId: "astrix-multiverse-lobby:city-building-cottage-01"
+    },
+    {
+      friendId: "npc_mochi",
+      action: "friend",
+      targetId: "npc_pip"
+    },
+    {
+      friendId: "npc_aster",
+      action: "hangout",
+      targetId: "npc_velvet"
+    }
+  ];
+  for (const item of cases) {
+    const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+    const started = applyPlayerFriendQuestAction(save, "start", item.friendId);
+    assert.equal(started.ok, true, item.friendId + " should offer a quest");
+    const progress = applyPlayerFriendQuestAction(
+      started.document,
+      "progress",
+      item.friendId,
+      "quest-action-" + item.friendId,
+      item.action,
+      item.targetId
+    );
+    assert.equal(progress.ok, true, item.friendId + " should accept its canonical target");
+    assert.equal(progress.progress, 1);
+  }
+});
+
+test("server Friend Adventure rejects an object from the wrong target category", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_pip");
+  const wrongCategory = applyPlayerFriendQuestAction(
+    started.document,
+    "progress",
+    "npc_pip",
+    "quest-action-wrong-category",
+    "flower",
+    "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(wrongCategory.code, "INVALID_FRIEND_QUEST_PROGRESS");
+});
+
+test("server walk quest actions count each distinct step and deduplicate retries", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_biscuit");
+  let current = started.document;
+  for (let step = 1; step <= 4; step += 1) {
+    const actionId = "quest-walk-npc_biscuit-" + step;
+    const result = applyPlayerFriendQuestAction(
+      current, "progress", "npc_biscuit", actionId, "walk"
+    );
+    assert.equal(result.ok, true);
+    assert.equal(result.progress, step);
+    assert.deepEqual(
+      result.document.friendAdventure.activeQuest.visitedTargetIds,
+      Array.from({ length: step }, (_, index) => "walk-action:quest-walk-npc_biscuit-" + (index + 1))
+    );
+    const duplicate = applyPlayerFriendQuestAction(
+      result.document, "progress", "npc_biscuit", actionId, "walk"
+    );
+    assert.equal(duplicate.alreadyApplied, true);
+    assert.equal(duplicate.progress, step);
+    current = result.document;
+  }
+  assert.equal(current.friendAdventure.activeQuest.progress, 4);
+});
+
+test("server Friend Adventure endpoint applies a versioned start transaction", async () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const database = fakeDatabase([
+    [{ document: save, version: 8 }],
+    [{ version: 9, updated_at: "2027-01-02T04:00:01.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 8,
+    operation: "start",
+    friendId: "npc_mira"
+  }, "signed-token", "/api/player-save/friend-quest"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2027-01-02T04:00:01.000Z")
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.version, 9);
+  assert.equal(payload.save.friendAdventure.activeQuest.questId, "quest-npc_mira");
+  assert.equal(payload.rewardSeeds, 0);
+  assert.equal(database.statements.length, 2);
 });
 
 test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {

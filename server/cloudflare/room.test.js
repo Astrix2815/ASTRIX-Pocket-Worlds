@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PocketWorldRoom, normalizeRoomId, safeSignal } from "./src/room.js";
+import { PocketWorldRoom, normalizeRoomId, safeSignal, COOP_OBJECTIVE_ACTIONS, COOP_OBJECTIVE_STATIONS } from "./src/room.js";
 import { createPublicPlayerAccountId } from "./src/public-player-id.js";
 
 class FakeSocket {
@@ -91,6 +91,67 @@ function lastMessage(socket, type) {
 async function send(room, socket, message) {
   await room.webSocketMessage(socket, JSON.stringify(message));
 }
+
+async function moveToCoopStation(room, socket, activityId, objectiveId) {
+  const station = COOP_OBJECTIVE_STATIONS[activityId]?.[objectiveId];
+  assert.ok(station, 'objective must have a server-owned station');
+  for (let step = 0; step < 40; step += 1) {
+    const meta = socket.deserializeAttachment();
+    const distance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+    if (distance <= station.radius) return;
+    const x = meta.x === station.x ? meta.x : meta.x + Math.sign(station.x - meta.x);
+    const y = x === meta.x && meta.y !== station.y ? meta.y + Math.sign(station.y - meta.y) : meta.y;
+    await send(room, socket, { type: "move", x, y });
+    const moved = socket.deserializeAttachment();
+    assert.deepEqual(
+      { x: moved.x, y: moved.y },
+      { x, y },
+      "the server must accept the next adjacent tile on the route"
+    );
+  }
+  throw new Error("Could not reach co-op objective station " + activityId + ":" + objectiveId);
+}
+
+async function contributeCoopObjective(room, socket, sessionId, activityId, objectiveId, options = {}) {
+  const requirement = COOP_OBJECTIVE_ACTIONS[activityId]?.[objectiveId];
+  const station = COOP_OBJECTIVE_STATIONS[activityId]?.[objectiveId];
+  assert.ok(requirement, 'objective must have a server action requirement');
+  assert.ok(station, 'objective must have a server-owned station');
+  await moveToCoopStation(room, socket, activityId, objectiveId);
+
+  // Most tests model a cooperative partner accompanying the player to a new
+  // station. Negative coverage passes { bringPartnerNear: false } explicitly.
+  if (options.bringPartnerNear !== false) {
+    const current = socket.deserializeAttachment();
+    for (const peer of room.state.getWebSockets()) {
+      if (peer === socket) continue;
+      const peerMeta = peer.deserializeAttachment();
+      if (peerMeta?.channel === "lobby" && peerMeta.joined &&
+          peerMeta.publicAccountId !== current.publicAccountId) {
+        peer.serializeAttachment({ ...peerMeta, x: current.x, y: current.y });
+        break;
+      }
+    }
+  }
+
+  if (requirement.type === "move") {
+    const meta = socket.deserializeAttachment();
+    const candidates = [
+      { x: meta.x + 1, y: meta.y }, { x: meta.x - 1, y: meta.y },
+      { x: meta.x, y: meta.y + 1 }, { x: meta.x, y: meta.y - 1 }
+    ].filter(point => point.x >= 0 && point.x < 120 && point.y >= 0 && point.y < 120 &&
+      Math.abs(point.x - station.x) + Math.abs(point.y - station.y) <= station.radius);
+    if (!candidates.length) throw new Error('No one-tile move remains inside the station radius.');
+    const next = candidates[0];
+    await send(room, socket, { type: "move", x: next.x, y: next.y });
+  } else if (requirement.type === "emote") {
+    await send(room, socket, { type: "emote", emote: requirement.emote });
+  } else {
+    await send(room, socket, { type: "coop-interact", objectId: requirement.objectId });
+  }
+  await send(room, socket, { type: "coop-objective", sessionId, objectiveId });
+}
+
 
 async function authenticate(room, socket, userId) {
   await send(room, socket, { type: "authenticate", token: "valid:" + userId });
@@ -540,6 +601,126 @@ test("only the room owner may create or revoke private lobby invitations", async
   assert.equal(await state.storage.get("lobby:private"), undefined);
 });
 
+test("revoking a private invitation also removes that account from an active co-op session", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner-coop-revoke", "lobby", "coop-revoke-room");
+  const invitee = new FakeSocket("invitee-coop-revoke", "lobby", "coop-revoke-room");
+  [owner, invitee].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-coop-revoke");
+  await authenticate(room, invitee, "invitee-coop-revoke");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-revoke-room", displayName: "Owner" });
+  await send(room, owner, { type: "create-invite", maxUses: 2 });
+  const code = lastMessage(owner, "invite-created").code;
+  await send(room, invitee, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-revoke-room",
+    displayName: "Guest", invitationCode: code
+  });
+  await send(room, owner, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(owner, "coop-session-state").session.sessionId;
+  await send(room, invitee, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(owner, "coop-session-state").session.participants.length, 2);
+
+  await send(room, owner, { type: "revoke-invite", code });
+  assert.equal(invitee.closed.code, 1008);
+  const session = lastMessage(owner, "coop-session-state").session;
+  assert.equal(session.participants.length, 1);
+  assert.equal(session.participants[0].displayName, "Owner");
+  assert.equal(session.state, "waiting");
+});
+
+test("making a public lobby private removes kicked guests from its active co-op session", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner-lock-coop", "lobby", "lock-coop-room");
+  const guest = new FakeSocket("guest-lock-coop", "lobby", "lock-coop-room");
+  [owner, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-lock-coop");
+  await authenticate(room, guest, "guest-lock-coop");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "lock-coop-room", displayName: "Owner" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "lock-coop-room", displayName: "Guest" });
+  await send(room, owner, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(owner, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(owner, "coop-session-state").session.participants.length, 2);
+
+  await send(room, owner, { type: "create-invite", maxUses: 2 });
+  assert.equal(guest.closed.code, 1008);
+  const session = lastMessage(owner, "coop-session-state").session;
+  assert.equal(session.participants.length, 1);
+  assert.equal(session.participants[0].displayName, "Owner");
+  assert.equal(session.state, "waiting");
+});
+
+test("leaving a lobby removes the account from its active co-op session", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner-coop-leave", "lobby", "coop-leave-room");
+  const guest = new FakeSocket("guest-coop-leave", "lobby", "coop-leave-room");
+  [owner, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-coop-leave");
+  await authenticate(room, guest, "guest-coop-leave");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-leave-room", displayName: "Owner" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-leave-room", displayName: "Guest" });
+  await send(room, owner, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(owner, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, guest, { type: "leave" });
+
+  const session = lastMessage(owner, "coop-session-state").session;
+  assert.equal(session.participants.length, 1);
+  assert.equal(session.participants[0].displayName, "Owner");
+  assert.equal(session.state, "waiting");
+  assert.equal(guest.state.joined, false);
+});
+
+test("an explicit host Lobby leave cancels the co-op session instead of leaving a ghost host", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host-explicit-coop-leave", "lobby", "coop-explicit-leave");
+  const guest = new FakeSocket("guest-explicit-coop-leave", "lobby", "coop-explicit-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "host-explicit-coop-leave");
+  await authenticate(room, guest, "guest-explicit-coop-leave");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-leave", displayName: "Host" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-leave", displayName: "Guest" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
+
+  await send(room, host, { type: "leave" });
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.state, "cancelled");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].displayName, "Guest");
+  assert.equal(lastMessage(guest, "coop-session-state").session.state, "cancelled");
+});
+
+test("a co-op participant remains in the session when all sockets disconnect for reconnect", async () => {
+  const { room, state } = createRoom();
+  const owner = new FakeSocket("owner-coop-two-sockets", "lobby", "coop-two-sockets");
+  const guest = new FakeSocket("guest-coop-two-sockets", "lobby", "coop-two-sockets");
+  const guestSecond = new FakeSocket("guest-coop-two-sockets-second", "lobby", "coop-two-sockets");
+  [owner, guest, guestSecond].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, owner, "owner-coop-two-sockets");
+  await authenticate(room, guest, "guest-coop-two-sockets");
+  await authenticate(room, guestSecond, "guest-coop-two-sockets");
+  await send(room, owner, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-two-sockets", displayName: "Owner" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-two-sockets", displayName: "Guest" });
+  await send(room, guestSecond, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-two-sockets", displayName: "Guest" });
+  await send(room, owner, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(owner, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+
+  await room.webSocketClose(guest);
+  assert.equal(lastMessage(owner, "coop-session-state").session.participants.length, 2);
+  await room.webSocketClose(guestSecond);
+  const session = lastMessage(owner, "coop-session-state").session;
+  assert.equal(session.participants.length, 2);
+  assert.equal(session.participants.some((item) =>
+    item.displayName === "Guest" && item.playerId === "guest-coop-two-sockets"
+  ), true);
+});
+
 test("private invitation codes can be revoked and remove access already granted by that code", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner", "lobby", "revoke-room");
@@ -609,14 +790,98 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   await send(room, guest, { type: "coop-ready", sessionId: created.sessionId, ready: true });
   assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
 
+  await send(room, host, { type: "move", x: 61, y: 66 });
+  assert.equal(lastMessage(host, "error").code, "COOP_STEP_REQUIRED");
+  assert.deepEqual({ x: host.state.x, y: host.state.y }, { x: 65, y: 65 });
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "error").code, "COOP_STATION_REQUIRED");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
+  await contributeCoopObjective(room, host, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  await moveToCoopStation(room, host, "garden-tending", "water-plots");
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: host.state.x, y: host.state.y });
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  await send(room, host, { type: "coop-interact", objectId: "heartroot-planter-west" });
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  await send(room, host, { type: "coop-interact", objectId: "heartroot-planter-east" });
+  await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[1].contributions, 1);
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, false);
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
-  await send(room, guest, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
+  await contributeCoopObjective(room, guest, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, true);
   assert.equal(lastMessage(guest, "coop-session-state").session.objectives[0].complete, true);
+});
+
+test("validates each co-op check-in at its station with one-tile movement and a nearby partner", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("station-host", "lobby", "station-room");
+  const guest = new FakeSocket("station-guest", "lobby", "station-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "station-host-account");
+  await authenticate(room, guest, "station-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "station-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "station-room" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+
+  const objective = lastMessage(host, "coop-session-state").session.objectives[0];
+  assert.deepEqual(objective.station, {
+    x: 56, y: 76, radius: 1, actionType: "object",
+    objectId: "heartroot-planter-west", objectType: "planter"
+  });
+  await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
+  assert.equal(lastMessage(host, "error").code, "COOP_STATION_REQUIRED");
+
+  await send(room, host, { type: "move", x: 61, y: 66 });
+  assert.equal(lastMessage(host, "error").code, "COOP_STEP_REQUIRED");
+  assert.deepEqual({ x: host.state.x, y: host.state.y }, { x: 65, y: 65 });
+
+  await moveToCoopStation(room, host, "garden-tending", "prepare-soil");
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 100, y: 100 });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil", { bringPartnerNear: false });
+  assert.equal(lastMessage(host, "error").code, "COOP_PARTNER_REQUIRED");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
+
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 55, y: 76 });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  assert.deepEqual(lastMessage(host, "coop-session-state").session.objectives[0].station, {
+    x: 56, y: 76, radius: 1, actionType: "object",
+    objectId: "heartroot-planter-west", objectType: "planter"
+  });
+});
+
+test("defines a bounded server station and an action for every objective in all eight co-op activities", () => {
+  const activities = [
+    "festival-parade", "garden-tending", "photo-expedition",
+    "scavenger-relay", "arcade-party", "community-cleanup", "open-mic", "book-club"
+  ];
+  for (const activityId of activities) {
+    const objectives = Object.keys(COOP_OBJECTIVE_ACTIONS[activityId]);
+    assert.equal(objectives.length, 3, activityId);
+    assert.deepEqual(Object.keys(COOP_OBJECTIVE_STATIONS[activityId]).sort(), [...objectives].sort());
+    for (const objectiveId of objectives) {
+      const station = COOP_OBJECTIVE_STATIONS[activityId][objectiveId];
+      const requirement = COOP_OBJECTIVE_ACTIONS[activityId][objectiveId];
+      assert.ok(Number.isInteger(station.x) && station.x >= 0 && station.x < 120, activityId + ":" + objectiveId);
+      assert.ok(Number.isInteger(station.y) && station.y >= 0 && station.y < 120, activityId + ":" + objectiveId);
+      assert.equal(station.radius, 1, activityId + ":" + objectiveId);
+      assert.ok(["move", "emote", "object"].includes(requirement.type), activityId + ":" + objectiveId);
+      if (requirement.type === "emote") assert.ok(["wave", "heart", "dance", "cheer"].includes(requirement.emote));
+      if (requirement.type === "object") {
+        assert.equal(station.objectId, requirement.objectId, activityId + ":" + objectiveId);
+        assert.equal(station.objectType, requirement.objectType, activityId + ":" + objectiveId);
+        assert.match(requirement.objectId, /^[a-z0-9-]{3,64}$/);
+      }
+    }
+  }
 });
 
 test("requires the host to cancel a co-op session and rejects objectives outside the activity", async () => {
@@ -664,6 +929,118 @@ test("prevents non-participants and extra players from changing a co-op session"
   assert.equal(snapshot.participants.some((item) => item.playerId === "stranger"), true);
 });
 
+test("removes a co-op participant immediately when either account blocks them", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("block-coop-host", "lobby", "block-coop-room");
+  const guest = new FakeSocket("block-coop-guest", "lobby", "block-coop-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "block-coop-host-account");
+  await authenticate(room, guest, "block-coop-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "block-coop-room" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "block-coop-room" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
+
+  const guestAccountId = await createPublicPlayerAccountId("block-coop-guest-account");
+  await send(room, host, { type: "set-block-list", blockedAccountIds: [guestAccountId] });
+
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].accountId, await createPublicPlayerAccountId("block-coop-host-account"));
+  assert.equal(persisted.state, "waiting");
+  assert.deepEqual(persisted.participants[0].blockedAccountIds, [guestAccountId]);
+  assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
+  await send(room, guest, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
+
+  // The block must still hold if the blocker temporarily disconnects.
+  host.close(1006, "temporary network loss");
+  await room.webSocketClose(host);
+  await send(room, guest, { type: "coop-join", sessionId });
+  assert.equal(lastMessage(guest, "error")?.code, "COOP_PLAYER_BLOCKED");
+});
+
+test("completes every supported co-op activity only after two distinct accounts contribute to every objective", async () => {
+  const activities = [
+    ["festival-parade", ["route-markers", "float-ready", "crowd-cheer"]],
+    ["garden-tending", ["prepare-soil", "water-plots", "collect-seeds"]],
+    ["photo-expedition", ["landmark-shot", "wildlife-shot", "group-photo"]],
+    ["scavenger-relay", ["find-first-clue", "find-second-clue", "return-relic"]],
+    ["arcade-party", ["choose-arcade-game", "complete-round", "share-result"]],
+    ["community-cleanup", ["collect-litter", "sort-recycling", "restore-square"]],
+    ["open-mic", ["choose-song", "perform-set", "cheer-performer"]],
+    ["book-club", ["pick-story", "share-thought", "recommend-book"]]
+  ];
+
+  for (const [activityId, objectiveIds] of activities) {
+    const { room, state } = createRoom();
+    const host = new FakeSocket("host-" + activityId, "lobby", "room-" + activityId);
+    const guest = new FakeSocket("guest-" + activityId, "lobby", "room-" + activityId);
+    [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+    await authenticate(room, host, "host-account-" + activityId);
+    await authenticate(room, guest, "guest-account-" + activityId);
+    await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-" + activityId });
+    await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "room-" + activityId });
+    await send(room, host, { type: "coop-create", activityId });
+    const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+    await send(room, guest, { type: "coop-join", sessionId });
+    await send(room, host, { type: "coop-ready", sessionId, ready: true });
+    await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+    assert.equal(lastMessage(host, "coop-session-state").session.state, "active", activityId);
+
+    for (const objectiveId of objectiveIds) {
+      // Both players travel to the same server-owned station before either
+      // contributes, matching the live co-op route rather than teleporting.
+      await moveToCoopStation(room, host, activityId, objectiveId);
+      await moveToCoopStation(room, guest, activityId, objectiveId);
+      await contributeCoopObjective(room, host, sessionId, activityId, objectiveId);
+      assert.equal(
+        lastMessage(host, "coop-session-state").session.objectives.find((item) => item.id === objectiveId).complete,
+        false,
+        activityId + ":" + objectiveId + " must require a second account"
+      );
+      await contributeCoopObjective(room, guest, sessionId, activityId, objectiveId);
+    }
+    assert.equal(lastMessage(host, "coop-session-state").session.state, "completed", activityId);
+    assert.equal(lastMessage(guest, "coop-session-state").session.state, "completed", activityId);
+  }
+});
+
+test("filters persisted co-op participants using accountId-shaped block records", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("persisted-block-host", "lobby", "persisted-block-room");
+  const guest = new FakeSocket("persisted-block-guest", "lobby", "persisted-block-room");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "persisted-block-host-account");
+  await authenticate(room, guest, "persisted-block-guest-account");
+  const hostAccountId = await createPublicPlayerAccountId("persisted-block-host-account");
+  const guestAccountId = await createPublicPlayerAccountId("persisted-block-guest-account");
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "persisted-block-session",
+    roomId: "persisted-block-room",
+    activityId: "garden-tending",
+    state: "waiting",
+    hostAccountId,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: hostAccountId, playerId: host.id, displayName: "Host", blockedAccountIds: [guestAccountId], ready: false },
+      { accountId: guestAccountId, playerId: guest.id, displayName: "Guest", blockedAccountIds: [], ready: false }
+    ],
+    contributions: { "prepare-soil": [], "water-plots": [], "collect-seeds": [] }
+  });
+  await send(room, guest, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "persisted-block-room"
+  });
+  const snapshot = lastMessage(guest, "coop-session-state").session;
+  assert.equal(snapshot.participants.some((participant) => participant.displayName === "Host"), false);
+  assert.equal(snapshot.participants.some((participant) => participant.displayName === "Guest"), true);
+});
+
 test("limits stored private invitation records to 20 until each expires or is revoked", async () => {
   const { room, state } = createRoom();
   const owner = new FakeSocket("owner", "lobby", "invite-limit");
@@ -682,6 +1059,74 @@ test("limits stored private invitation records to 20 until each expires or is re
   assert.equal((await state.storage.list({ prefix: "lobby:invite:" })).size, 20);
 });
 
+
+test("preserves a guest's co-op readiness and contributions across a transient disconnect and reconnect", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("guest-reconnect-host", "lobby", "coop-guest-reconnect");
+  const guest = new FakeSocket("guest-before-reconnect", "lobby", "coop-guest-reconnect");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "guest-reconnect-host-account");
+  await authenticate(room, guest, "guest-reconnect-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, host, { type: "coop-ready", sessionId, ready: true });
+  await send(room, guest, { type: "coop-ready", sessionId, ready: true });
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
+  assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+
+  guest.close(1006, "temporary network loss");
+  await room.webSocketClose(guest);
+  const disconnected = await state.storage.get("lobby:coop-session");
+  assert.equal(disconnected.participants.length, 2);
+  const guestAccountId = await createPublicPlayerAccountId("guest-reconnect-account");
+  const hostAccountId = await createPublicPlayerAccountId("guest-reconnect-host-account");
+  assert.equal(disconnected.participants.find((item) => item.accountId === guestAccountId)?.ready, true);
+  assert.deepEqual(disconnected.contributions["prepare-soil"], [hostAccountId]);
+
+  const reconnectedRoom = new PocketWorldRoom(state, {}, async (token) => {
+    if (typeof token !== "string" || !token.startsWith("valid:")) return null;
+    return { sub: token.slice("valid:".length), role: "authenticated", exp: Math.floor(Date.now() / 1000) + 900 };
+  });
+  const reconnectedGuest = new FakeSocket("guest-after-reconnect", "lobby", "coop-guest-reconnect");
+  state.acceptWebSocket(reconnectedGuest);
+  await authenticate(reconnectedRoom, reconnectedGuest, "guest-reconnect-account");
+  await send(reconnectedRoom, reconnectedGuest, {
+    type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-guest-reconnect"
+  });
+  await send(reconnectedRoom, reconnectedGuest, { type: "coop-join", sessionId });
+  const restored = lastMessage(reconnectedGuest, "coop-session-state").session;
+  assert.equal(restored.sessionId, sessionId);
+  assert.equal(restored.state, "active");
+  assert.equal(restored.selfJoined, true);
+  assert.equal(restored.selfReady, true);
+  assert.equal(restored.participants.length, 2);
+  assert.equal(restored.objectives[0].contributions, 1);
+  assert.equal(restored.objectives[0].selfContributed, false);
+});
+
+test("removes a co-op guest after an explicit lobby leave while preserving transient reconnects", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("explicit-leave-host", "lobby", "coop-explicit-guest-leave");
+  const guest = new FakeSocket("explicit-leave-guest", "lobby", "coop-explicit-guest-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "explicit-leave-host-account");
+  await authenticate(room, guest, "explicit-leave-guest-account");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-guest-leave" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-explicit-guest-leave" });
+  await send(room, host, { type: "coop-create", activityId: "photo-expedition" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+  await send(room, guest, { type: "leave" });
+
+  const persisted = await state.storage.get("lobby:coop-session");
+  assert.equal(persisted.participants.length, 1);
+  assert.equal(persisted.participants[0].accountId, await createPublicPlayerAccountId("explicit-leave-host-account"));
+  assert.equal(lastMessage(guest, "left")?.type, "left");
+  assert.equal(lastMessage(host, "coop-session-state").session.participants.length, 1);
+});
 
 test("restores a persisted co-op session after the room instance restarts and the host reconnects", async () => {
   const { room, state } = createRoom();
@@ -719,4 +1164,143 @@ test("restores a persisted co-op session after the room instance restarts and th
   assert.equal(restored.selfJoined, true);
   assert.equal(restored.selfReady, true);
   assert.equal(restored.participants.length, 2);
+});
+
+
+test("removing co-op participants also clears their objective contribution history", async () => {
+  const { room, state } = createRoom();
+  const removedAccount = "pw_" + "1".repeat(32);
+  const retainedAccount = "pw_" + "2".repeat(32);
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "coop-contribution-cleanup",
+    roomId: "coop-cleanup-room",
+    activityId: "garden-tending",
+    state: "waiting",
+    hostAccountId: retainedAccount,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: retainedAccount, playerId: "host", displayName: "Host", ready: false },
+      { accountId: removedAccount, playerId: "guest", displayName: "Guest", ready: false }
+    ],
+    contributions: {
+      "prepare-soil": [removedAccount, retainedAccount],
+      "water-plots": [removedAccount],
+      "collect-seeds": [retainedAccount]
+    }
+  });
+
+  await room.removeCoopParticipants([removedAccount]);
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [retainedAccount]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [retainedAccount],
+    "water-plots": [],
+    "collect-seeds": [retainedAccount]
+  });
+});
+
+
+test("leaving a co-op activity removes the player's previous objective contributions", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host-coop-activity-leave", "lobby", "coop-activity-leave");
+  const guest = new FakeSocket("guest-coop-activity-leave", "lobby", "coop-activity-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "host-coop-activity-leave");
+  await authenticate(room, guest, "guest-coop-activity-leave");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-activity-leave", displayName: "Host" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-activity-leave", displayName: "Guest" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+
+  const stored = await state.storage.get("lobby:coop-session");
+  stored.contributions = {
+    "prepare-soil": [host.state.publicAccountId, guest.state.publicAccountId],
+    "water-plots": [guest.state.publicAccountId],
+    "collect-seeds": [host.state.publicAccountId]
+  };
+  await state.storage.put("lobby:coop-session", stored);
+  await send(room, guest, { type: "coop-leave", sessionId });
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [host.state.publicAccountId]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [host.state.publicAccountId],
+    "water-plots": [],
+    "collect-seeds": [host.state.publicAccountId]
+  });
+});
+
+
+test("removing a player after completion cannot reopen a terminal co-op session", async () => {
+  const { room, state } = createRoom();
+  const hostAccount = "pw_" + "3".repeat(32);
+  const departingAccount = "pw_" + "4".repeat(32);
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "coop-completed-cleanup",
+    roomId: "coop-completed-room",
+    activityId: "garden-tending",
+    state: "completed",
+    hostAccountId: hostAccount,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: hostAccount, playerId: "host", displayName: "Host", ready: true },
+      { accountId: departingAccount, playerId: "guest", displayName: "Guest", ready: true }
+    ],
+    contributions: {
+      "prepare-soil": [hostAccount, departingAccount],
+      "water-plots": [hostAccount, departingAccount],
+      "collect-seeds": [hostAccount, departingAccount]
+    }
+  });
+
+  await room.removeCoopParticipants([departingAccount]);
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.equal(session.state, "completed");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [hostAccount]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [hostAccount],
+    "water-plots": [hostAccount],
+    "collect-seeds": [hostAccount]
+  });
+});
+
+
+test("revoking a host after completion preserves the completed co-op result", async () => {
+  const { room, state } = createRoom();
+  const hostAccount = "pw_" + "5".repeat(32);
+  const guestAccount = "pw_" + "6".repeat(32);
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "coop-completed-host-revoked",
+    roomId: "coop-completed-host-room",
+    activityId: "garden-tending",
+    state: "completed",
+    hostAccountId: hostAccount,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: hostAccount, playerId: "host", displayName: "Host", ready: true },
+      { accountId: guestAccount, playerId: "guest", displayName: "Guest", ready: true }
+    ],
+    contributions: {
+      "prepare-soil": [hostAccount, guestAccount],
+      "water-plots": [hostAccount, guestAccount],
+      "collect-seeds": [hostAccount, guestAccount]
+    }
+  });
+
+  await room.removeCoopParticipants([hostAccount]);
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.equal(session.state, "completed");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [guestAccount]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [guestAccount],
+    "water-plots": [guestAccount],
+    "collect-seeds": [guestAccount]
+  });
 });

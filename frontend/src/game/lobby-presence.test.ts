@@ -10,6 +10,7 @@ import {
   CENTRAL_LOBBY_MAX_PLAYERS,
   CENTRAL_LOBBY_MAX_VOICE_PARTICIPANTS,
   getLobbyReconnectDelay,
+  getLobbyCoopObjectiveIdsForAction,
   normalizeLobbyRoomId,
   normalizeLobbyPlayer,
   resolveLobbyPresenceUrl,
@@ -124,6 +125,96 @@ describe('lobby reconnect backoff', () => {
     expect(getLobbyReconnectDelay(-10, () => 0.5)).toBe(500);
     expect(getLobbyReconnectDelay(Number.NaN, () => Number.NaN)).toBe(500);
     expect(getLobbyReconnectDelay(0, () => { throw new Error('entropy unavailable'); })).toBe(500);
+  });
+});
+
+describe('co-op objective action matching', () => {
+  const activeSession = {
+    sessionId: 'coop:garden-tending:friends-room:1',
+    activityId: 'garden-tending' as const,
+    state: 'active' as const,
+    createdAt: 1,
+    expiresAt: 10_000,
+    isHost: true,
+    selfJoined: true,
+    selfReady: true,
+    participants: [{ playerId: 'local-player', displayName: 'Mira', ready: true }],
+    objectives: [
+      {
+        id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: {
+          x: 56, y: 76, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-planter-west', objectType: 'planter'
+        }
+      },
+      {
+        id: 'water-plots', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: {
+          x: 72, y: 78, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-planter-east', objectType: 'planter'
+        }
+      },
+      {
+        id: 'collect-seeds', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: {
+          x: 56, y: 56, radius: 1, actionType: 'object' as const,
+          objectId: 'heartroot-flower-bed-west', objectType: 'flower-bed'
+        }
+      },
+      {
+        id: 'already-done', contributions: 2, required: 2, complete: true, selfContributed: true,
+        station: { x: 65, y: 64, radius: 1, actionType: 'move' as const }
+      }
+    ]
+  };
+
+  it('matches only the exact required world object at its server-authored station', () => {
+    expect(getLobbyCoopObjectiveIdsForAction(
+      activeSession, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual(['prepare-soil']);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      activeSession, { type: 'object', objectId: 'heartroot-planter-east' }, { x: 56, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      activeSession, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 58, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      activeSession, { type: 'object', objectId: 'heartroot-flower-bed-west' }, { x: 56, y: 56 }
+    )).toEqual(['collect-seeds']);
+  });
+
+  it('retains movement and emote matching for activities that do not yet have real task objects', () => {
+    const legacySession = {
+      ...activeSession,
+      objectives: [
+        {
+          id: 'legacy-move', contributions: 0, required: 2, complete: false, selfContributed: false,
+          station: { x: 65, y: 64, radius: 1, actionType: 'move' as const }
+        },
+        {
+          id: 'legacy-emote', contributions: 0, required: 2, complete: false, selfContributed: false,
+          station: { x: 68, y: 68, radius: 1, actionType: 'emote' as const, emote: 'heart' as const }
+        }
+      ]
+    };
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'move' }, { x: 65, y: 63 }))
+      .toEqual(['legacy-move']);
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'emote', emote: 'wave' }, { x: 68, y: 68 }))
+      .toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(legacySession, { type: 'emote', emote: 'heart' }, { x: 68, y: 68 }))
+      .toEqual(['legacy-emote']);
+  });
+
+  it('does not contribute before the session and player are active, joined and ready', () => {
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, state: 'waiting' }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, selfReady: false }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual([]);
+    expect(getLobbyCoopObjectiveIdsForAction(
+      { ...activeSession, selfJoined: false }, { type: 'object', objectId: 'heartroot-planter-west' }, { x: 56, y: 76 }
+    )).toEqual([]);
   });
 });
 
@@ -254,6 +345,86 @@ describe('public Central Lobby presence', () => {
     client.leave();
     expect(client.isConnected).toBe(false);
     expect(socket?.sent.at(-1)).toMatchObject({ type: 'leave' });
+  });
+
+  it('auto-submits a co-op objective after the real server-ordered move reaches its station', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
+    await client.join('Mira');
+    const socket = MockLobbyWebSocket.instances[0]!;
+    socket.onmessage?.({ data: JSON.stringify({
+      type: 'coop-session-state',
+      session: {
+        sessionId: 'coop:garden-tending:friends-room:1',
+        activityId: 'garden-tending',
+        state: 'active',
+        createdAt: 1,
+        expiresAt: Date.now() + 60_000,
+        isHost: true,
+        selfJoined: true,
+        selfReady: true,
+        participants: [{ playerId: 'local-player', displayName: 'Mira', ready: true }],
+        objectives: [{
+          id: 'prepare-soil', contributions: 0, required: 2,
+          complete: false, selfContributed: false,
+          station: { x: 66, y: 65, radius: 0, actionType: 'move' }
+        }]
+      }
+    }) });
+
+    client.updatePosition(66, 65);
+
+    expect(socket.sent.slice(-2)).toEqual([
+      { type: 'move', x: 66, y: 65 },
+      { type: 'coop-objective', sessionId: 'coop:garden-tending:friends-room:1', objectiveId: 'prepare-soil' }
+    ]);
+    client.leave();
+  });
+
+  it('auto-submits an emote objective after flushing the latest queued player position', async () => {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true,
+      value: MockLobbyWebSocket
+    });
+    const client = new LobbyPresenceClient('ws://localhost:8080/lobby', {}, testAccessToken);
+    await client.join('Mira');
+    const socket = MockLobbyWebSocket.instances[0]!;
+    socket.onmessage?.({ data: JSON.stringify({
+      type: 'coop-session-state',
+      session: {
+        sessionId: 'coop:festival-parade:friends-room:2',
+        activityId: 'festival-parade',
+        state: 'active',
+        createdAt: 1,
+        expiresAt: Date.now() + 60_000,
+        isHost: true,
+        selfJoined: true,
+        selfReady: true,
+        participants: [{ playerId: 'local-player', displayName: 'Mira', ready: true }],
+        objectives: [{
+          id: 'crowd-cheer', contributions: 0, required: 2,
+          complete: false, selfContributed: false,
+          station: { x: 65, y: 65, radius: 0, actionType: 'emote', emote: 'cheer' }
+        }]
+      }
+    }) });
+
+    client.updatePosition(65, 66);
+    vi.useFakeTimers();
+    client.updatePosition(65, 65);
+    client.sendEmote('cheer');
+
+    const messages = socket.sent.slice(-3).map((item) => item.type);
+    expect(messages).toEqual(['move', 'emote', 'coop-objective']);
+    expect(socket.sent.at(-1)).toMatchObject({
+      type: 'coop-objective',
+      sessionId: 'coop:festival-parade:friends-room:2',
+      objectiveId: 'crowd-cheer'
+    });
+    client.leave();
   });
 
   it('reconnects automatically to the same room and restores the last position', async () => {
@@ -563,9 +734,10 @@ describe('public Central Lobby presence', () => {
       value: MockLobbyWebSocket
     });
     const onCoopSession = vi.fn();
+    const onError = vi.fn();
     const client = new LobbyPresenceClient(
       'ws://localhost:8080/lobby',
-      { onCoopSession },
+      { onCoopSession, onError },
       testAccessToken
     );
     await client.join('Mira', 24, 18, 'friends-room');
@@ -584,7 +756,10 @@ describe('public Central Lobby presence', () => {
       selfJoined: true,
       selfReady: false,
       participants: [{ playerId: 'local-player', displayName: 'Mira', ready: false }],
-      objectives: [{ id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false }]
+      objectives: [{
+        id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: { x: 61, y: 66, radius: 1, actionType: 'move' }
+      }]
     };
     socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
     expect(client.coopSession).toMatchObject({
@@ -595,7 +770,24 @@ describe('public Central Lobby presence', () => {
       selfJoined: true
     });
     expect(onCoopSession).toHaveBeenLastCalledWith(client.coopSession);
+    expect(client.coopSession?.objectives[0]?.station).toEqual({
+      x: 61, y: 66, radius: 1, actionType: 'move'
+    });
 
+    const invalidStationSession = {
+      ...session,
+      objectives: [{
+        id: 'prepare-soil', contributions: 0, required: 2, complete: false, selfContributed: false,
+        station: { x: 120, y: 66, radius: 1, actionType: 'move' }
+      }]
+    };
+    const lastValidSession = client.coopSession;
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session: invalidStationSession }) });
+    // A malformed/untrusted snapshot must not erase a valid in-memory session.
+    expect(client.coopSession).toEqual(lastValidSession);
+    expect(onError).toHaveBeenLastCalledWith('The co-op session state returned by the server is invalid.');
+
+    socket.onmessage?.({ data: JSON.stringify({ type: 'coop-session-state', session }) });
     client.joinCoopSession();
     expect(socket.sent.at(-1)).toMatchObject({ type: 'coop-join', sessionId: 'coop-session-01' });
     client.setCoopReady(true);

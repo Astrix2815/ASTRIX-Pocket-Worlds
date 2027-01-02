@@ -187,11 +187,48 @@ export function getNexusSkillAwardForEstateAction(
     };
   }
 
-  if (action.action === 'city-festival' && typeof action.festivalId === 'string') {
+  if (action.action === 'city-festival' &&
+      typeof action.festivalId === 'string' &&
+      typeof action.buildingId === 'string' &&
+      typeof action.interactionId === 'string') {
+    const festivalStations: Readonly<Record<string, Readonly<Record<string, {
+      buildingId: string; interactionId: string; legacyClaim?: boolean;
+    }>>>> = {
+      bloomlight: {
+        seedSwap: { buildingId: 'city-building-greenhouse-02', interactionId: 'seed-box', legacyClaim: true },
+        flowerWeaving: { buildingId: 'city-building-greenhouse-02', interactionId: 'seedling' },
+        pollinatorTrail: { buildingId: 'city-building-greenhouse-02', interactionId: 'watering' }
+      },
+      starfall: {
+        constellationSketch: { buildingId: 'city-building-observatory-09', interactionId: 'star-chart' },
+        wishLantern: { buildingId: 'city-building-observatory-09', interactionId: 'orrery' },
+        meteorWatch: { buildingId: 'city-building-observatory-09', interactionId: 'telescope', legacyClaim: true }
+      },
+      harvest: {
+        marketTasting: { buildingId: 'city-building-market-workshop-05', interactionId: 'counter', legacyClaim: true },
+        recipeExchange: { buildingId: 'city-building-market-workshop-07', interactionId: 'dough-table' },
+        pumpkinWeighIn: { buildingId: 'city-building-market-workshop-05', interactionId: 'shelf' }
+      },
+      snowglow: {
+        lanternCraft: { buildingId: 'city-building-artisan-guild-08', interactionId: 'craft-table' },
+        warmDrinkShare: { buildingId: 'city-building-riverside-inn-13', interactionId: 'hearth', legacyClaim: true },
+        snowSculpture: { buildingId: 'city-building-forest-cabin-17', interactionId: 'hearth' }
+      }
+    };
+    const stations = Object.values(festivalStations[action.festivalId] ?? {});
+    const station = stations.find((candidate) =>
+      candidate.buildingId === action.buildingId &&
+      candidate.interactionId === action.interactionId
+    );
+    if (!station) return null;
+    // The three original festival stations keep their historical XP marker so
+    // old Player Save v8 skill ledgers remain idempotent. Added stations get a
+    // separate award marker and cannot suppress XP for the original activity.
+    const suffix = station.legacyClaim ? '' : ':' + action.buildingId + ':' + action.interactionId;
     return {
       skillId: 'community',
       xp: 35,
-      actionId: 'community:festival:' + day + ':' + action.festivalId
+      actionId: 'community:festival:' + day + ':' + action.festivalId + suffix
     };
   }
 
