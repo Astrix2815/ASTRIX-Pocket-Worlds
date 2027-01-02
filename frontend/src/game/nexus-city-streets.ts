@@ -57,7 +57,7 @@ export function applyNexusCityStreetPlan(
   // four-direction expansion that creates a broad paved band at every crossing.
   const streetCells: Array<{ x: number; y: number; sidewalk: boolean; sidewalkDx:number; sidewalkDy:number }> = [];
   for (const section of NEXUS_STREET_SECTIONS) {
-    if (!section.sidewalk && section.surface !== 'stone') continue;
+    if (!section.sidewalk && section.surface === undefined) continue;
     const [x0, y0] = section.from, [x1, y1] = section.to;
     const dx=x1-x0,dy=y1-y0;
     const [sidewalkDx,sidewalkDy]=Math.abs(dx)>=Math.abs(dy)?[0,1] as const:[1,0] as const;
