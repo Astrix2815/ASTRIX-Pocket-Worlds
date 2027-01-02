@@ -1250,93 +1250,89 @@ export class PlayScene extends Phaser.Scene {
       if (isOnlineAccountConfigured()) {
         // Online purchases must be decided by Neon, never by browser-held coins.
         const cloudClient = getPlayerSaveCloudClient();
-        const remote = await cloudClient.get<PlayerSaveDocument>();
-        let expectedVersion = remote.version;
+        // Commit the recovery snapshot before any cloud mutation. The helper
+        // retries only CAS conflicts, which means the attempted action was not
+        // committed and can safely be rebuilt from a fresh account snapshot.
+        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
 
-        if (remote.save === null) {
-          // Offline XP is local-only. A new cloud account starts with clean,
-          // server-owned skill progression rather than importing unverifiable XP.
-          const initialCloudSave = {
-            ...localSave,
-            worldSystems: {
-              ...localSave.worldSystems,
-              skillProgress: createDefaultNexusSkillProgress()
-            }
-          };
-          const created = await cloudClient.put(0, initialCloudSave);
-          expectedVersion = created.version;
-          const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
-          expectedVersion = initializedClock.version;
-          const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
-          writePlayerSave(window.localStorage, initializedSave);
-          this.worldClock = initializedSave.worldClock;
-        } else {
-          // parsePlayerSave migrates supported v2-v7 documents to the current Player Save v8
-          // shape, preserving existing Farm, world-life and UTC+7 clock state.
-          // Read the raw server version so the migration is committed before actions.
-          const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
-          const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
-          // Compare schema-normalized JSON, not object insertion order: Neon
-          // jsonb may return keys in a different order than browser localStorage.
-          const localEconomy = JSON.stringify({
-            estate: serializeEstateState(localSave.estate),
-            inventory: serializeInventoryState(localSave.inventory),
-            farm: serializeFarmState(localSave.farm)
-          });
-          const cloudEconomy = JSON.stringify({
-            estate: serializeEstateState(cloudSave.estate),
-            inventory: serializeInventoryState(cloudSave.inventory),
-            farm: serializeFarmState(cloudSave.farm)
-          });
-          if (localEconomy !== cloudEconomy) {
-            throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
-          }
-          // The cloud copy owns the authoritative clock and verified skill XP.
-          // Preserve local social/creator state, but do not upload device-only XP.
-          // This also prevents an offline-only skill change from blocking normal play.
-          const localForCloudSync = {
-            ...localSave,
-            worldClock: cloudSave.worldClock,
-            worldSystems: {
-              ...localSave.worldSystems,
-              skillProgress: cloudSave.worldSystems.skillProgress
-            }
-          };
-          if (rawCloudVersion !== 8 || serializePlayerSave(cloudSave) !== serializePlayerSave(localForCloudSync)) {
-            // Upgrade older save versions and sync non-authoritative progress while
-            // keeping economy, WorldClock and skill progression server-controlled.
-            const synchronized = await cloudClient.put(remote.version, localForCloudSync);
-            expectedVersion = synchronized.version;
-          }
-          if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
-              cloudSave.worldClock.paused) {
+        const committed = await retryPlayerSaveVersionConflicts(async () => {
+          const remote = await cloudClient.get<PlayerSaveDocument>();
+          let expectedVersion = remote.version;
+
+          if (remote.save === null) {
+            // Offline XP is local-only. A new cloud account starts with clean,
+            // server-owned skill progression rather than importing unverifiable XP.
+            const initialCloudSave = {
+              ...localSave,
+              worldSystems: {
+                ...localSave.worldSystems,
+                skillProgress: createDefaultNexusSkillProgress()
+              }
+            };
+            const created = await cloudClient.put(0, initialCloudSave);
+            expectedVersion = created.version;
             const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
             expectedVersion = initializedClock.version;
-            const initializedSave = parsePlayerSave(JSON.stringify(initializedClock.save));
-            writePlayerSave(window.localStorage, initializedSave);
-            this.worldClock = initializedSave.worldClock;
+          } else {
+            // parsePlayerSave migrates supported v2-v7 documents to the current
+            // Player Save v8 shape without discarding player-owned sections.
+            const rawCloudVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+            const cloudSave = parsePlayerSave(JSON.stringify(remote.save));
+            const localEconomy = JSON.stringify({
+              estate: serializeEstateState(localSave.estate),
+              inventory: serializeInventoryState(localSave.inventory),
+              farm: serializeFarmState(localSave.farm)
+            });
+            const cloudEconomy = JSON.stringify({
+              estate: serializeEstateState(cloudSave.estate),
+              inventory: serializeInventoryState(cloudSave.inventory),
+              farm: serializeFarmState(cloudSave.farm)
+            });
+            if (localEconomy !== cloudEconomy) {
+              throw new Error('Your local and cloud coins, land or inventory differ. Use the Player Save sync panel to resolve this before an online estate action; neither copy was replaced.');
+            }
+
+            // The cloud copy owns the authoritative clock and verified skill XP.
+            // Preserve local social/creator state, but never upload device-only XP.
+            const localForCloudSync = {
+              ...localSave,
+              worldClock: cloudSave.worldClock,
+              worldSystems: {
+                ...localSave.worldSystems,
+                skillProgress: cloudSave.worldSystems.skillProgress
+              }
+            };
+            if (rawCloudVersion !== 8 || serializePlayerSave(cloudSave) !== serializePlayerSave(localForCloudSync)) {
+              const synchronized = await cloudClient.put(remote.version, localForCloudSync);
+              expectedVersion = synchronized.version;
+            }
+            if (cloudSave.worldClock.schemaVersion !== 2 || cloudSave.worldClock.serverSyncAt === null ||
+                cloudSave.worldClock.paused) {
+              const initializedClock = await cloudClient.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+              expectedVersion = initializedClock.version;
+            }
           }
-        }
 
-        let action:PlayerEstateCloudAction;
-        if(detail.action==='buy-plot'&&detail.plotId){
-          action={action:'buy-plot',plotId:detail.plotId};
-        }else if(detail.action==='buy-material'&&detail.plotId&&detail.materialId){
-          action={action:'buy-material',plotId:detail.plotId,materialId:detail.materialId,packs:detail.packs??1};
-        }else if(detail.action==='build-house'&&detail.plotId&&detail.style){
-          action={action:'build-house',plotId:detail.plotId,style:detail.style};
-        }else if(
-          detail.action==='city-gather'||detail.action==='city-buy-stock'||
-          detail.action==='city-sell-stock'||detail.action==='city-order'||detail.action==='city-festival'||detail.action==='city-crop'||detail.action==='city-craft'||detail.action==='city-sell-crafted'
-        ){
-          action=detail;
-        }else{
-          throw new Error('Choose a valid town service action.');
-        }
+          let action: PlayerEstateCloudAction;
+          if (detail.action === 'buy-plot' && detail.plotId) {
+            action = { action: 'buy-plot', plotId: detail.plotId };
+          } else if (detail.action === 'buy-material' && detail.plotId && detail.materialId) {
+            action = { action: 'buy-material', plotId: detail.plotId, materialId: detail.materialId, packs: detail.packs ?? 1 };
+          } else if (detail.action === 'build-house' && detail.plotId && detail.style) {
+            action = { action: 'build-house', plotId: detail.plotId, style: detail.style };
+          } else if (
+            detail.action === 'city-gather' || detail.action === 'city-buy-stock' ||
+            detail.action === 'city-sell-stock' || detail.action === 'city-order' ||
+            detail.action === 'city-festival' || detail.action === 'city-crop' ||
+            detail.action === 'city-craft' || detail.action === 'city-sell-crafted'
+          ) {
+            action = detail;
+          } else {
+            throw new Error('Choose a valid town service action.');
+          }
+          return cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
+        });
 
-        // Commit the recovery snapshot before the irreversible server transaction.
-        backupPlayerSaveBeforeCloudReplace(window.localStorage, serializePlayerSave(localSave));
-        const committed = await cloudClient.performEstateAction<PlayerSaveDocument>(expectedVersion, action);
         onlineTransactionCommitted = true;
         const nextSave = parsePlayerSave(JSON.stringify(committed.save));
         writePlayerSave(window.localStorage, nextSave);
@@ -1348,8 +1344,7 @@ export class PlayScene extends Phaser.Scene {
           inventory: nextSave.inventory,
           farm: nextSave.farm,
           message: committed.message
-        };
-      } else {
+        }; else {
         // Offline Preview/Play remains playable, but never claims to be cloud-secure.
         let actionResult:EstateActionResult|NexusCityEconomyResult;
         if(detail.action==='city-gather'||detail.action==='city-buy-stock'||
