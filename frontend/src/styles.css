@@ -2731,7 +2731,8 @@ html[data-preview-mode="city"] .play-hud-copy:has(#play-nexus-skills-panel:not([
 .play-coop-session-objectives { display:grid; gap:6px; }
 .play-coop-objective { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:7px 8px; border:1px solid rgba(167,169,194,.14); border-radius:8px; background:rgba(10,12,25,.25); }
 .play-coop-objective span { color:#d8d8eb; font-size:9px; line-height:1.4; }
-.play-coop-objective button { width:auto; min-width:96px; min-height:30px; font-size:9px; }
+.play-coop-objective-station { grid-column:1; color:#91c9d5; font-size:8px; line-height:1.4; }
+.play-coop-objective button { grid-column:2; grid-row:1 / span 2; width:auto; min-width:96px; min-height:30px; font-size:9px; }
 .play-coop-footnote { margin:0; padding-top:9px; border-top:1px solid rgba(167,169,194,.14); color:#a7a9c2; font-size:9px; line-height:1.5; }
 #play-coop-open { width:100%; margin-top:8px; font-size:10px; }
 @media(max-width:540px) { .play-coop-actions { grid-template-columns:1fr; } .play-coop-shell { padding:14px; } }
