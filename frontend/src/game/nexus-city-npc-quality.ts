@@ -28,6 +28,7 @@ export interface NexusNpcQualityEntry {
   home: { x: number; y: number };
   birthday: { month: number; day: number };
   artReadiness: NexusNpcArtReadiness;
+  runtimeRenderer: 'native-code';
   reviewFlags: readonly string[];
   schedulePhases: readonly string[];
 }
@@ -39,6 +40,7 @@ export interface NexusNpcQualityReport {
   residentsWithBirthdays: number;
   residentsWithScheduleCoverage: number;
   sourceArtResidents: number;
+  codeDrawnNativeResidents: number;
   nativeIdentityRedraws: number;
   nativeProceduralFallbacks: number;
   unavailablePlayableSourceArt: number;
@@ -55,9 +57,8 @@ const FRAME_COMPLETENESS_PENDING = new Set(NPC_CHARACTER_ART_FRAME_COMPLETENESS_
 const IDENTITY_MAPPING_PENDING = new Set(NPC_CHARACTER_ART_MAPPING_REVIEW_IDS);
 
 /**
- * Reports the representation actually selected by Nexus PlayScene. A prebuilt
- * file existing in the repository is not counted as live source art unless the
- * city renderer explicitly allows that identity into NEXUS_PLAYABLE_SOURCE_ART_IDS.
+ * Reports the actual Nexus City runtime path. Every resident is drawn by the
+ * shared native pixel renderer; source sheets and compiled rigs are reference-only.
  */
 export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
   const positions = new Map(getNexusCityResidentPositions().map((resident) => [resident.id, resident]));
@@ -103,6 +104,7 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
       home: position ? { x: position.x, y: position.y } : { x: -1, y: -1 },
       birthday: birthday ? { month: birthday.month, day: birthday.day } : { month: 0, day: 0 },
       artReadiness,
+      runtimeRenderer: 'native-code',
       reviewFlags,
       schedulePhases
     };
@@ -114,7 +116,8 @@ export function getNexusCityNpcQualityReport(): NexusNpcQualityReport {
     uniqueHomes: new Set(entries.map((entry) => entry.home.x + ':' + entry.home.y)).size,
     residentsWithBirthdays: entries.filter((entry) => entry.birthday.month >= 1 && entry.birthday.month <= 12 && entry.birthday.day >= 1 && entry.birthday.day <= 31).length,
     residentsWithScheduleCoverage: entries.filter((entry) => entry.schedulePhases.length >= 4).length,
-    sourceArtResidents: entries.filter((entry) => entry.artReadiness === 'playable-source-rig').length,
+    sourceArtResidents: entries.filter((entry) => entry.runtimeRenderer !== 'native-code').length,
+    codeDrawnNativeResidents: entries.filter((entry) => entry.runtimeRenderer === 'native-code').length,
     nativeIdentityRedraws: entries.filter((entry) => entry.artReadiness === 'native-identity-redraw').length,
     nativeProceduralFallbacks: entries.filter((entry) => entry.artReadiness === 'native-procedural-fallback').length,
     unavailablePlayableSourceArt: entries.filter((entry) => PLAYABLE_SOURCE_ART.has(entry.id) && !getNpcCharacterArtSheet(entry.id)).length,
