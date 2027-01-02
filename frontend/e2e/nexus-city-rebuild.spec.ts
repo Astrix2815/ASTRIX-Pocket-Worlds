@@ -166,6 +166,8 @@ test('captures connected Nexus districts and a playable interior', async ({ page
       await expect(html).toHaveAttribute('data-npc-source-art-state','0/80');
       await expect(html).toHaveAttribute('data-npc-runtime-source-image-loads','0');
       await expect(html).toHaveAttribute('data-npc-code-drawn-resident-state','80/80');
+      await expect(html).toHaveAttribute('data-npc-native-role-motif-state','29/80');
+      await expect(html).toHaveAttribute('data-nexus-city-npc-quality-native-role-redraws','29');
     }
     await canvas.screenshot({ path: join(output, 'nexus-city-spawn.png') });
     await page.locator('#play-minimap-toggle').click();
