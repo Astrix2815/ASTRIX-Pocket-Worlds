@@ -7,6 +7,11 @@ const root = path.resolve(process.cwd(), '..');
 const sourceDir = path.join(root, 'images');
 const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
 const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
+const npcSourceManifest = JSON.parse(await readFile(path.join(sourceDir, 'npc-character-sheets', 'production-source-manifest.json'), 'utf8'));
+const nativeFallbackCharacterIds = npcSourceManifest.nativeFallbackIds;
+if (!Array.isArray(nativeFallbackCharacterIds) || nativeFallbackCharacterIds.length !== 16 || new Set(nativeFallbackCharacterIds).size !== 16) {
+  throw new Error('NPC native fallback manifest must list sixteen unique retired resident IDs.');
+}
 const paletteDocument = JSON.parse(await readFile(path.join(process.cwd(), 'src', 'game', 'pixel-art-palette.json'), 'utf8'));
 const pixelPalette = paletteDocument.colors.map((value) => Number.parseInt(value.slice(1), 16));
 const pixelPaletteLookup = new Map();
@@ -1175,6 +1180,8 @@ await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
     schemaVersion:8,rigSize:128,frameCount:26,paletteColorCount:pixelPalette.length,pixelGridSize:2,
+    runtimeResidentCount:buildReports.length+nativeFallbackCharacterIds.length,
+    nativeFallbackCharacterIds,
     expressionRig:'head-only-overlay-on-independent-head-anchor',
     legacyReferenceCharacters:buildReports.filter((c)=>c.sourceTier==='legacy-review').map((c)=>c.id),
     magnificProductionCharacters:buildReports.filter((c)=>c.sourceTier==='magnific-production-sheet').map((c)=>c.id),
