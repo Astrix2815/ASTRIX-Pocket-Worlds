@@ -133,7 +133,7 @@ describe('Nexus City walkable building interiors',()=>{
   it('resolves all five player-built house styles to their authored, reachable interiors',()=>{
     const expected = {
       cottage: { templateId: 'city-building-cottage-01', title: 'Meadow Cottage', kind: 'cottage' },
-      townhouse: { templateId: 'city-building-townhouse-03', title: 'Meadow Rowhouse', kind: 'cottage' },
+      townhouse: { templateId: 'city-building-townhouse-03', title: 'Meadow Rowhouse', kind: 'townhouse' },
       observatory: { templateId: 'city-building-observatory-09', title: 'Astral Dome Observatory', kind: 'observatory' },
       'forest-cabin': { templateId: 'city-building-forest-cabin-17', title: 'Pinecrest A-Frame', kind: 'forest-cabin' },
       'garden-house': { templateId: 'city-building-garden-house-19', title: 'Sunroom Garden House', kind: 'garden-house' }
@@ -235,6 +235,9 @@ describe('Nexus City walkable building interiors',()=>{
     for(const [buildingId,kind] of Object.entries(expected)){
       expect(getNexusInteriorLayout(buildingId)?.kind,buildingId+' room role').toBe(kind);
     }
+    expect(getNexusInteriorLayout('city-building-townhouse-03')?.interactions.map(item=>item.id))
+      .toEqual(['entry-console','staircase','reading-nook']);
+    expect(getNexusInteriorLayout('city-building-townhouse-16')?.kind).toBe('townhouse');
     expect(getNexusInteriorLayout('city-building-market-workshop-07')?.interactions.map(item=>item.id))
       .toEqual(['oven','display','dough-table']);
     expect(getNexusInteriorLayout('city-building-observatory-11')?.interactions.map(item=>item.id))
