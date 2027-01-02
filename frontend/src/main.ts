@@ -1886,10 +1886,24 @@ function queueOnlineFriendQuestAction(action: {
     onlineFriendQuestCommittedState = result.save.friendAdventure;
     if (playStatus) playStatus.textContent = result.message;
     renderFriendAdventure(action.friendId);
-  }).catch((error) => {
-    // A failed request must not leave an optimistic quest, seed or bond visible.
-    friendAdventureState = onlineFriendQuestCommittedState;
-    updatePlayerSave(window.localStorage, { friendAdventure: onlineFriendQuestCommittedState });
+  }).catch(async (error) => {
+    // Reconcile the rollback from the latest remote quest state when possible.
+    // The locally cached committed state may itself be stale when another
+    // device advanced the same friendship while this request was in flight.
+    let committedState = onlineFriendQuestCommittedState;
+    try {
+      if (isOnlineAccountConfigured()) {
+        const latest = await getPlayerSaveCloudClient().get<ReturnType<typeof readPlayerSave>>();
+        if (latest.save && latest.version >= 1 && latest.save.schemaVersion === 8) {
+          committedState = latest.save.friendAdventure;
+          onlineFriendQuestCommittedState = committedState;
+        }
+      }
+    } catch {
+      // Keep the last confirmed local checkpoint if the account is unreachable.
+    }
+    friendAdventureState = committedState;
+    updatePlayerSave(window.localStorage, { friendAdventure: committedState });
     renderFriendAdventure(action.friendId);
     if (playStatus) {
       playStatus.textContent = error instanceof Error
