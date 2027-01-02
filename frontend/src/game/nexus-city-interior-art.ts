@@ -53,7 +53,8 @@ export type NexusInteriorArtPropFamily =
   | 'clock-face'|'gear-wall'|'pendulum'|'rope-rack'|'herbal-shelf'
   | 'potting-bench'|'sunroom-window'|'home-tea-table'|'guestbook'
   | 'telescope'|'orrery'|'bed'|'hearth'|'boat'|'oven'
-  | 'entry-console'|'staircase'|'reading-nook';
+  | 'entry-console'|'staircase'|'reading-nook'
+  | 'arcade-cabinet'|'arcade-scoreboard'|'ticket-counter';
 
 const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=Object.freeze({
   'seed-box':'seed-box','watering':'watering-can','drying-rack':'herb-rack','herbs':'herb-rack',
@@ -66,6 +67,7 @@ const SPECIAL_PROP_FAMILIES:Readonly<Record<string,NexusInteriorArtPropFamily>>=
   'clock-face':'clock-face','gear-wall':'gear-wall','pendulum':'pendulum','rope-rack':'rope-rack',
   'herbal-shelf':'herbal-shelf','potting':'potting-bench','sunroom':'sunroom-window','table':'home-tea-table',
   'entry-console':'entry-console','staircase':'staircase','reading-nook':'reading-nook',
+  'arcade-cabinet':'arcade-cabinet','arcade-scoreboard':'arcade-scoreboard','ticket-counter':'ticket-counter',
   'bed':'bed','hearth':'hearth','boat':'boat','oven':'oven','orrery':'orrery','telescope':'telescope'
 });
 export function getNexusInteriorArtPropFamily(interactionId:string):NexusInteriorArtPropFamily|undefined{
@@ -479,6 +481,37 @@ function drawSpecialProp(ctx:CanvasContext,id:string,x:number,y:number,spec:Nexu
       rect(ctx,x-12,y-10,24,19,spec.rug);rect(ctx,x-2,y-17,4,34,spec.accent);
       rect(ctx,x-15,y-2,30,4,spec.accent);rect(ctx,x-10,y-10,20,3,spec.wall);
       rect(ctx,x-5,y-7,10,10,'#f1d58d');rect(ctx,x-2,y-4,4,4,spec.accentDark);return;
+    case 'arcade-cabinet':
+      rect(ctx,x-22,y+10,44,5,spec.floorLine);
+      rect(ctx,x-18,y-24,36,34,spec.accentDark);
+      rect(ctx,x-14,y-20,28,23,spec.floorLine);
+      rect(ctx,x-11,y-17,22,16,'#24334a');
+      rect(ctx,x-8,y-14,6,5,spec.accent);
+      rect(ctx,x+2,y-14,7,5,spec.rug);
+      rect(ctx,x-6,y-7,12,3,'#e7cc83');
+      rect(ctx,x-9,y+2,7,3,spec.rug);
+      rect(ctx,x+2,y+2,7,3,spec.accent);
+      rect(ctx,x-4,y+5,8,2,spec.wall);
+      return;
+    case 'arcade-scoreboard':
+      rect(ctx,x-27,y-20,54,40,spec.floorLine);
+      rect(ctx,x-23,y-16,46,32,spec.accentDark);
+      rect(ctx,x-19,y-12,38,24,'#263a55');
+      rect(ctx,x-15,y-9,30,3,spec.rug);
+      for(let row=0;row<3;row++){
+        rect(ctx,x-14,y-3+row*6,5,2,spec.accent);
+        rect(ctx,x-5,y-3+row*6,18-row*2,2,spec.wall);
+      }
+      rect(ctx,x-3,y+12,6,5,spec.floorLine);
+      return;
+    case 'ticket-counter':
+      drawShopCounter(ctx,x,y,spec);
+      rect(ctx,x-12,y-13,9,5,spec.wall);
+      rect(ctx,x-10,y-11,5,1,spec.accentDark);
+      rect(ctx,x+5,y-15,10,7,spec.rug);
+      rect(ctx,x+7,y-13,6,3,spec.wall);
+      rect(ctx,x+6,y-4,14,3,spec.accent);
+      return;
     case 'entry-console':
       drawTable(ctx,x,y,spec,true);
       rect(ctx,x-3,y-12,6,3,spec.accent);
