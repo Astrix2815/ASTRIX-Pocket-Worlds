@@ -123,7 +123,7 @@ describe('NPC character-sheet runtime art', () => {
   it('keeps all compiled NPC rigs out of Nexus City runtime',()=>{
     expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([]);
     expect(NPC_CHARACTER_ART_SHEETS.filter((sheet)=>sheet.runtimePreviewEligible)).toHaveLength(61);
-  });;
+  });
 
   it('loads only the requested, retained NPC files and rejects a retired legacy sheet', () => {
     const requested = ['npc_mira', 'npc_pip', 'npc_berry', 'npc_unknown'];
