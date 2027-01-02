@@ -56,7 +56,6 @@ export async function syncNexusDailyActivityAction(
   const authoritative = parsePlayerSave(JSON.stringify(result.save));
   // Keep only the server-owned clock heartbeat from the response; unrelated
   // local edits remain untouched and will be synced by their normal workflows.
-  const currentLocal = readPlayerSave(window.localStorage);
   updatePlayerSave(window.localStorage, {
     worldClock: authoritative.worldClock
   });
