@@ -1,0 +1,66 @@
+import { getWorldClockTownDate } from '../core/world-clock';
+import { getPlayerSaveCloudClient, isOnlineAccountConfigured } from './auth-client';
+import { mergeNexusActivityProgress, type NexusActivityProgressState } from './nexus-activity-progress';
+import { type PlayerDailyRewardProgressKind } from './player-save-cloud';
+import { readPlayerSave, updatePlayerSave, parsePlayerSave, type PlayerSaveDocument } from '../storage/player-save';
+
+export interface NexusDailyRewardClaimResult {
+  townDate: string;
+  reward: { itemId: 'wood' | 'leaf' | 'petal' | 'seed' | 'thread' | 'glass_bead'; amount: number };
+}
+
+/**
+ * Sync just the feature-owned progress ledger to the account save, then ask
+ * Neon to check the server WorldClock, completed mission and one-time claim.
+ * Inventory is only replaced with the server response after the claim succeeds.
+ */
+export async function syncAndClaimNexusDailyReward(
+  progressKind: PlayerDailyRewardProgressKind,
+  missionId: string
+): Promise<NexusDailyRewardClaimResult> {
+  if (!isOnlineAccountConfigured()) throw new Error('Sign in and configure cloud Player Save to claim this reward online.');
+
+  const localSave = readPlayerSave(window.localStorage);
+  const localProgress = (progressKind === 'daily-board'
+    ? localSave.worldSystems.activityProgress
+    : localSave.worldSystems.worldLifeProgress) as NexusActivityProgressState | null;
+  if (!localProgress || localProgress.missions.length < 1) throw new Error('The completed activity progress is not available locally.');
+  const completedMission = localProgress.missions.find((mission) => mission.id === missionId);
+  if (!completedMission?.completed) throw new Error('Complete the daily activity before claiming its reward.');
+
+  const cloud = getPlayerSaveCloudClient();
+  const snapshot = await cloud.get<PlayerSaveDocument>();
+  if (!snapshot.save || snapshot.version < 1) {
+    throw new Error('Upload or create your Player Save in the account panel before claiming online daily rewards.');
+  }
+  const remoteSave = parsePlayerSave(JSON.stringify(snapshot.save));
+  if (remoteSave.worldClock.paused || remoteSave.worldClock.serverSyncAt === null) {
+    throw new Error('Resume and sync the account WorldClock before claiming daily rewards.');
+  }
+  const serverTownDate = getWorldClockTownDate(remoteSave.worldClock);
+  if (localProgress.townDate !== serverTownDate) {
+    throw new Error('Your local activity day differs from the account town clock. Sync the town clock and try again.');
+  }
+
+  const field = progressKind === 'daily-board' ? 'activityProgress' : 'worldLifeProgress';
+  const remoteProgress = remoteSave.worldSystems[field] as NexusActivityProgressState | null;
+  const merged = remoteProgress && remoteProgress.townDate === localProgress.townDate
+    ? mergeNexusActivityProgress(remoteProgress, localProgress)
+    : localProgress;
+  const syncedSave: PlayerSaveDocument = {
+    ...remoteSave,
+    worldSystems: { ...remoteSave.worldSystems, [field]: merged }
+  };
+  const written = await cloud.put(snapshot.version, syncedSave);
+  const claimed = await cloud.performDailyRewardClaim(written.version, progressKind, missionId);
+  const authoritativeSave = parsePlayerSave(JSON.stringify(claimed.save));
+  const currentLocal = readPlayerSave(window.localStorage);
+  updatePlayerSave(window.localStorage, {
+    inventory: authoritativeSave.inventory,
+    worldSystems: {
+      ...currentLocal.worldSystems,
+      [field]: authoritativeSave.worldSystems[field]
+    }
+  });
+  return { townDate: claimed.townDate, reward: claimed.reward };
+}
