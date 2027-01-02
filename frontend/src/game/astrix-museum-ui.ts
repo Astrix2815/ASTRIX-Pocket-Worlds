@@ -1,4 +1,4 @@
-import { getAstrixMuseumBridgeClient, getAstrixMuseumPublicVisitorShare, linkDiscordAccount, unlinkDiscordAccount } from './auth-client';
+import { getAstrixMuseumBridgeClient, getAstrixMuseumPublicVisitorShare, getPlayerSaveCloudClient, isOnlineAccountConfigured, linkDiscordAccount, unlinkDiscordAccount } from './auth-client';
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import {
   ASTRIX_MUSEUM_GALLERIES,
@@ -12,6 +12,7 @@ import {
 import { getAstrixCurioExhibits, getAstrixMuseumVisitorTokenFromUrl, clearAstrixMuseumVisitorTokenFromUrl, type AstrixMuseumSnapshot } from './astrix-museum-bridge';
 import { getSavedAppLanguage } from './language';
 import { getMuseumCopy, getMuseumGalleryTitle, localizeMuseumError } from './museum-localization';
+import { syncAstrixMuseumGalleryLayoutToCloud } from './nexus-museum-cloud-sync';
 
 const LEGACY_STORAGE_PREFIX = 'astrix:museum-gallery:v1:';
 
@@ -150,6 +151,7 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     ui.link.disabled = value;
     ui.unlink.disabled = value;
     ui.share.disabled = value;
+    ui.cloudSync.disabled = value;
   };
 
   const renderShareList = async () => {
@@ -201,12 +203,25 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     }
   };
 
+  const pushCurrentLayoutToCloud = async () => {
+    if (!snapshot || !state) throw new Error(copy().cannotReach);
+    if (!isOnlineAccountConfigured()) throw new Error(copy().layoutSyncUnavailable);
+    return syncAstrixMuseumGalleryLayoutToCloud(
+      getPlayerSaveCloudClient(),
+      readPlayerSave(window.localStorage),
+      state
+    );
+  };
+
   const createVisitorLink = async () => {
     if (!snapshot || !state || busy) return;
     setBusy(true);
-    ui.shareStatus.textContent = copy().creating;
+    ui.shareStatus.textContent = copy().syncingLayout;
     ui.shareCreated.replaceChildren();
     try {
+      const synced = await pushCurrentLayoutToCloud();
+      setStatus(copy().layoutSynced(synced.version));
+      ui.shareStatus.textContent = copy().creating;
       const placements = state.placements.map((placement) => ({
         canonicalId: placement.canonicalId,
         galleryId: placement.galleryId,
@@ -407,11 +422,18 @@ export function mountAstrixMuseumUi(root: ParentNode = document): void {
     }
   });
   share.addEventListener('click', () => void createVisitorLink());
-  cloudSync.addEventListener('click', () => {
-    dialog.close();
-    const playerSavePanel = document.querySelector<HTMLElement>('.cloud-player-save-panel');
-    playerSavePanel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    document.querySelector<HTMLButtonElement>('#player-save-cloud-upload')?.focus({ preventScroll: true });
+  cloudSync.addEventListener('click', async () => {
+    if (busy || !snapshot || !state) return;
+    setBusy(true);
+    setStatus(copy().syncingLayout);
+    try {
+      const synced = await pushCurrentLayoutToCloud();
+      setStatus(copy().layoutSynced(synced.version));
+    } catch (error) {
+      setStatus(copy().layoutSyncFailed + ' ' + (error instanceof Error ? error.message : copy().cannotReach), true);
+    } finally {
+      setBusy(false);
+    }
   });
   unlink.addEventListener('click', async () => {
     if (busy || !window.confirm(copy().confirmUnlink)) return;
