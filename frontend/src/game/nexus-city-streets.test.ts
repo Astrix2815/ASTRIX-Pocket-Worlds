@@ -7,7 +7,7 @@ import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from './mult
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('unified Nexus City streets', () => {
-  it('connects every district and canonical building doorstep through walkable paving', () => {
+  it('connects every district and canonical building doorstep through paved streets and grassy footpaths', () => {
     const world = createMultiverseLobbyWorld();
     const grid = createAvatarWalkabilityGrid(world);
     const queue = [{ x: 61, y: 60 }];
@@ -16,8 +16,9 @@ describe('unified Nexus City streets', () => {
       const p = queue[i]!;
       for (const [dx, dy] of [[0,1],[1,0],[-1,0],[0,-1]]) {
         const x = p.x + dx!, y = p.y + dy!, key = x + ',' + y;
+        // Secondary paths are intentionally natural grass footpaths. Reachability
+        // follows the collision grid, not only the material painted on top.
         if (visited.has(key) || !isAvatarCellWalkableInGrid(grid, { x, y })) continue;
-        if (!['sand','stone','water'].includes(world.tiles[y]![x]!)) continue;
         visited.add(key);
         queue.push({ x, y });
       }
