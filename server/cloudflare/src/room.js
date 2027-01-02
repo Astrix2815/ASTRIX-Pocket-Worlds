@@ -854,10 +854,10 @@ export class PocketWorldRoom {
         ...session,
         participants,
         contributions,
-        state: hostRemoved
-          ? "cancelled"
-          : session.state === "completed" || session.state === "cancelled"
-            ? session.state
+        state: session.state === "completed" || session.state === "cancelled"
+          ? session.state
+          : hostRemoved
+            ? "cancelled"
             : participants.length >= 2 && participants.every((item) => item.ready)
               ? "active"
               : "waiting"
