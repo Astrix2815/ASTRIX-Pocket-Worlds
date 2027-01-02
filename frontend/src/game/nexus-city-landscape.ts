@@ -173,33 +173,30 @@ export function getNexusCityLandscapeFixtures(
       if(trees>0)groveIndex++;
     }
   }
-  // Neighbourhood infill: fill the empty grass parcels with small, clustered
-  // botanical details. The 8-cell sampling grid is staggered by a stable hash,
-  // so gardens feel hand-placed rather than stamped in a regular checkerboard.
-  const detailOffsets:readonly (readonly [number,number])[]=[
-    [0,0],[2,1],[-2,1],[1,2],[-1,-2],[3,-1],[-3,-1],[2,3],[-2,3]
-  ];
-  for(let cy=7;cy<world.height-7;cy+=7){
-    for(let cx=7;cx<world.width-7;cx+=7){
-      const district=getNexusCityDistrict(cx,cy);
-      if(!district)continue;
-      const seed=((cx*73856093)^(cy*19349663)^(district.length*83492791))>>>0;
-      if(seed%5===0)continue;
-      const choices=PLANTS[district];
+  // Neighbourhood infill: one small botanical group per staggered 7×7
+  // macro-cell. Search every tile in a macro-cell in a seed-shuffled order,
+  // so a paved path at the preferred point does not discard the whole garden.
+  const detailOffsets:readonly (readonly [number,number])[]=Object.freeze(
+    Array.from({length:49},(_,index)=>[index%7,Math.floor(index/7)] as const)
+  );
+  for(let cy=6;cy<world.height-7;cy+=7){
+    for(let cx=6;cx<world.width-7;cx+=7){
+      const baseDistrict=getNexusCityDistrict(cx+3,cy+3);
+      if(!baseDistrict)continue;
+      const seed=((cx*73856093)^(cy*19349663)^(baseDistrict.length*83492791))>>>0;
+      if(seed%6===0)continue;
       const offsetStart=(seed>>>9)%detailOffsets.length;
-      // Find the first clear tile in the seeded micro-cluster. A single-tile
-      // test plus a two-cell gap from critical anchors allows natural dense
-      // ground cover without paving/props or regular checkerboard repetition.
       for(let attempt=0;attempt<detailOffsets.length;attempt++){
         const offset=detailOffsets[(offsetStart+attempt)%detailOffsets.length]!;
         const x=cx+offset[0],y=cy+offset[1];
-        if(!isClearGrass(x,y,0,1))continue;
+        const district=getNexusCityDistrict(x,y);
+        if(!district||!isClearGrass(x,y,0,1))continue;
         if(strictBlockers.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2))continue;
+        const choices=PLANTS[district];
         const type=choices[((seed>>>13)+attempt)%choices.length]!;
-        const id='city-district-detail-'+district+'-'+cx+'-'+cy;
-        result.push({id,type,x,y});
-        // Ground-cover pieces can be adjacent; only exact occupancy is blocked
-        // for the next macro-cell so flower/fern/moss patches read as clusters.
+        result.push({id:'city-district-detail-'+district+'-'+cx+'-'+cy,type,x,y});
+        // Details may neighbour ordinary props, but exact occupancy is blocked
+        // for later macro-cells so no two generated objects share a tile.
         occupied.push({x,y});
         break;
       }
