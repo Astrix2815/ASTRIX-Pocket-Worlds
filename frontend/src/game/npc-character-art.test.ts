@@ -24,6 +24,7 @@ import {
   getNpcCharacterArtMappingReview,
   NPC_CHARACTER_ART_MAPPING_REVIEW_IDS,
   NPC_CHARACTER_ART_FRAME_COMPLETENESS_PENDING_IDS,
+  NPC_CHARACTER_ART_RETIRED_LEGACY_IDS,
   getNpcCharacterEmotionFrameIndex,
   getNpcCharacterAuthoredEmotionFrameIndex,
   getNpcCharacterRoutineEmotion,
@@ -96,8 +97,9 @@ describe('NPC character-sheet runtime art', () => {
   it('loads role-aligned replacement sheets and excludes the remaining provisional mapping', () => {
     const eligible = NPC_CHARACTER_ART_SHEETS.filter((sheet) => sheet.runtimePreviewEligible);
     const flagged = NPC_CHARACTER_ART_SHEETS.filter((sheet) => !sheet.runtimePreviewEligible);
-    expect(eligible).toHaveLength(77);
-    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual(['npc_aster','npc_orbit','npc_postmark']);
+    expect(eligible).toHaveLength(61);
+    expect(flagged.map((sheet)=>sheet.id).sort()).toEqual([...NPC_CHARACTER_ART_RETIRED_LEGACY_IDS,'npc_aster','npc_orbit','npc_postmark'].sort());
+    expect(NPC_CHARACTER_ART_RETIRED_LEGACY_IDS).toHaveLength(16);
     for(const sheet of flagged){
       expect(sheet.reviewNote).toBeTruthy();
       expect(getNpcCharacterArtSheet(sheet.id)).toBeUndefined();
