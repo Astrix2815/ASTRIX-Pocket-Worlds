@@ -10,6 +10,7 @@ import {
   createNexusLookbook,
   createNexusPhotoAlbum,
   importNexusCloudPhoto,
+  linkNexusPhotoCloudBackup,
   serializeNexusCreatorStudio,
   parseNexusCreatorStudio,
   type NexusCreatorStudioState
@@ -167,19 +168,31 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
     const actions=document.createElement('div');actions.className='creator-photo-actions';
     const save=makeNode('button','button button-quiet','Save changes');save.type='button';save.dataset.action='save-photo';
     const remove=makeNode('button','button button-quiet','Delete');remove.type='button';remove.dataset.action='delete-photo';
-    const cloudBackup=makeNode('button','button button-quiet',copy.cloudBackup);cloudBackup.type='button';
-    cloudBackup.disabled=!isOnlineAccountConfigured();
-    cloudBackup.title=cloudBackup.disabled?'Sign in and configure private cloud image storage to back up photos.':'Upload a private copy to your account cloud image library.';
-    const meta=makeNode('small','creator-photo-meta',new Date(photo.capturedAt).toLocaleString()+' · '+photo.sceneId);
+    const alreadyBackedUp=!!photo.cloudAssetId;
+    const cloudBackup=makeNode('button','button button-quiet',
+      alreadyBackedUp?copy.cloudBackedUp(photo.cloudAssetId!.slice(0,8)):copy.cloudBackup);
+    cloudBackup.type='button';
+    cloudBackup.disabled=alreadyBackedUp||!isOnlineAccountConfigured();
+    cloudBackup.title=alreadyBackedUp
+      ?'This photo already has a private cloud copy.'
+      :cloudBackup.disabled
+        ?'Sign in and configure private cloud image storage to back up photos.'
+        :'Upload a private copy to your account cloud image library.';
+    const meta=makeNode('small','creator-photo-meta',new Date(photo.capturedAt).toLocaleString()+' · '+photo.sceneId+
+      (photo.cloudAssetId?' · '+copy.cloudBackedUp(photo.cloudAssetId.slice(0,8)):''));
     cloudBackup.addEventListener('click',async()=>{
       cloudBackup.disabled=true;cloudBackup.textContent=copy.cloudUploading;
       try{
         const blob=await getNexusCreatorMediaBlob(photo.id);
         if(!blob)throw new Error(copy.cloudBackupMissing);
         const uploaded=await getPlayerAssetsClient().upload(blob);
-        cloudBackup.textContent=copy.cloudBackedUp(uploaded.id.slice(0,8));
-        meta.textContent+=' · '+copy.cloudBackedUp(uploaded.id.slice(0,8));
+        const backedUpAt=new Date().toISOString();
+        const next=linkNexusPhotoCloudBackup(state,photo.id,uploaded.id,backedUpAt);
+        // Persist the cloud UUID in Player Save v8 before presenting success.
+        saveState(next);
+        state=next;
         showStatus(copy.cloudBackedUp(uploaded.id.slice(0,8)));
+        render();
       }catch(error){
         cloudBackup.disabled=!isOnlineAccountConfigured();
         cloudBackup.textContent=copy.cloudBackup;
