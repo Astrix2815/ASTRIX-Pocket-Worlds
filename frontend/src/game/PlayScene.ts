@@ -1147,6 +1147,50 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  private async persistOnlineResidentHangout(
+    residentId: string,
+    kind: NpcHangoutKind
+  ): Promise<void> {
+    const cloud = getPlayerSaveCloudClient();
+    const remote = await cloud.get<PlayerSaveDocument>();
+    if (!remote.save || remote.version < 1) {
+      throw new Error('Create or upload your Player Save before saving online resident memories.');
+    }
+    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+    let expectedVersion = remote.version;
+    if (rawVersion !== 8) {
+      const upgraded = await cloud.put(expectedVersion, remoteSave);
+      expectedVersion = upgraded.version;
+    }
+    if (remoteSave.worldClock.paused) {
+      throw new Error('Resume the shared town clock before saving a resident hangout.');
+    }
+    if (remoteSave.worldClock.schemaVersion !== 2 || remoteSave.worldClock.serverSyncAt === null) {
+      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+      expectedVersion = synchronized.version;
+    }
+    const result = await cloud.performSocialAction(expectedVersion, {
+      type: 'hangout',
+      residentId,
+      kind,
+      language: this.npcLanguage
+    });
+    const authoritative = parsePlayerSave(JSON.stringify(result.save));
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: authoritative.friendAdventure,
+      npcChat: authoritative.npcChat,
+      worldClock: authoritative.worldClock
+    });
+    this.worldClock = authoritative.worldClock;
+    this.updateWorldAtmosphere();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: this.npcLanguage === 'vi'
+        ? 'Đã đồng bộ kỷ niệm và bond của cư dân lên tài khoản.'
+        : result.message
+    });
+  }
+
   private async persistOnlineResidentReply(
     residentId: string,
     replyId: 'listen' | 'cheer' | 'joke'
@@ -2084,20 +2128,37 @@ export class PlayScene extends Phaser.Scene {
         ? currentSave.npcChat
         : withNpcChatMemory(currentSave.npcChat, characterId, { ...previousMemory, rapport: startingBond });
       const hangout = shareNpcHangout(alignedChat, characterId, selected.hangout, this.npcLanguage, getWorldClockTownDate(this.worldClock));
-      const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, hangout.rapport);
-      updatePlayerSave(window.localStorage, {
-        npcChat: hangout.save,
-        friendAdventure: friendship.state
-      });
+      const displayBond = isOnlineAccountConfigured() ? startingBond : hangout.rapport;
+      if (isOnlineAccountConfigured()) {
+        const preview = getNpcChatMemory(hangout.save, characterId);
+        const previewSave = withNpcChatMemory(hangout.save, characterId, {
+          ...preview,
+          rapport: startingBond
+        });
+        updatePlayerSave(window.localStorage, { npcChat: previewSave });
+        void this.persistOnlineResidentHangout(characterId, selected.hangout).catch((error) => {
+          dispatchWindowEvent('astrix:play-interaction', {
+            message: this.npcLanguage === 'vi'
+              ? 'Chưa đồng bộ được kỷ niệm và bond với cư dân: ' + (error instanceof Error ? error.message : 'Hãy đồng bộ Player Save rồi thử lại.')
+              : 'The resident hangout was not synced to your account: ' + (error instanceof Error ? error.message : 'Sync your Player Save and retry.')
+          });
+        });
+      } else {
+        const friendship = syncFriendshipBond(currentSave.friendAdventure, characterId, hangout.rapport);
+        updatePlayerSave(window.localStorage, {
+          npcChat: hangout.save,
+          friendAdventure: friendship.state
+        });
+      }
       const hangoutActivities = selected.hangout === 'picnic' ? ['share-hangout', 'picnic']
         : selected.hangout === 'stargazing' ? ['share-hangout', 'stargazing']
           : selected.hangout === 'stroll' ? ['share-hangout', 'stroll']
             : selected.hangout === 'tea-date' ? ['share-hangout', 'tea-date']
               : selected.hangout === 'dance' ? ['share-hangout', 'dance'] : ['share-hangout'];
       this.recordDailyActivityAction(hangoutActivities, characterId);
-      const relationshipEmotion = getNpcCharacterRapportEmotion(hangout.rapport);
+      const relationshipEmotion = getNpcCharacterRapportEmotion(displayBond);
       if (relationshipEmotion) this.showNpcEmotion(target.id, relationshipEmotion, selected.duration);
-      message = hangout.response + ' · ' + getNpcRapportLabel(hangout.rapport, this.npcLanguage);
+      message = hangout.response + ' · ' + getNpcRapportLabel(displayBond, this.npcLanguage);
     } else if (action === 'details') {
       const details: Record<NpcChatLanguage, string> = {
         en: 'shows you a few favourite details from their outfit and keepsakes.',
