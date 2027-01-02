@@ -16,7 +16,8 @@ import {
   NEXUS_RUNTIME_MAPPED_SOURCE_IDS,
   NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS,
   NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,
-  NEXUS_PLAYABLE_SOURCE_ART_IDS
+  NEXUS_PLAYABLE_SOURCE_ART_IDS,
+  NEXUS_NATIVE_ROLE_MOTIFS
 } from './fine-voxel-character';
 
 describe('Nexus native reference-guided pixel character designs', () => {
@@ -74,24 +75,24 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
-  it('retires every legacy supplemental NPC board from runtime and keeps only exact or individually reviewed source rigs',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
-    expect(new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS).size).toBe(24);
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([
-      ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-      ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
-    ]);
-    for(const id of NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS){
-      expect(NEXUS_PLAYABLE_SOURCE_ART_IDS,id+' legacy supplemental sheet must not render in the city').not.toContain(id);
-      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must use the native identity redraw instead').toContain(id);
-    }
-    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
-      expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS,id+' must not be under art review').not.toContain(id);
-      if(NEXUS_RUNTIME_MAPPED_SOURCE_IDS.includes(id))expect(NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS,id+' must pass visual source review').toContain(id);
-      expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS,id+' must not use a provisional mapping').not.toContain(id);
+  it('keeps every NPC image source reference-only and disables all imported city rigs',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([]);
+    for(const id of NEXUS_NATIVE_IDENTITY_REDRAW_IDS){
       expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' must exist in the canonical roster').toBe(true);
-      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must retain a native fallback').toContain(id);
     }
+    for(const id of NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS){
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must be repainted by the native code renderer').toContain(id);
+    }
+    for(const id of NEXUS_VERIFIED_REFERENCE_SOURCE_IDS){
+      expect(WORLD_CHARACTERS.some(character=>character.id===id),id+' source remains design reference only').toBe(true);
+    }
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_aster');
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_orbit');
+    expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS).toContain('npc_postmark');
+    expect(NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS).toEqual(
+      expect.arrayContaining(['npc_bram','npc_puddle','npc_wisp','npc_berry','npc_sprout'])
+    );
+    expect(NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS).toHaveLength(40);
   });
 
   it('keeps fifty-one native residents on the identity redraw path',()=>{
@@ -111,6 +112,30 @@ describe('Nexus native reference-guided pixel character designs', () => {
     }
   });
 
+
+  it('gives every one of the remaining twenty-nine residents a role-specific native pixel prop',()=>{
+    const ids=Object.keys(NEXUS_NATIVE_ROLE_MOTIFS);
+    expect(ids).toHaveLength(29);
+    expect(new Set(Object.values(NEXUS_NATIVE_ROLE_MOTIFS)).size).toBeGreaterThanOrEqual(20);
+    for(const id of ids){
+      expect(NEXUS_NATIVE_IDENTITY_REDRAW_IDS,id+' must not duplicate a dedicated identity panel').not.toContain(id);
+      const character=getWorldCharacter(id);
+      const render=(value:Parameters<typeof drawFineVoxelCharacter>[3])=>{
+        const pixels:Array<[number,number,number,number,number]>=[];
+        let currentColour=0;
+        const graphics={
+          fillStyle:(colour:number)=>{currentColour=colour;},
+          fillRect:(x:number,y:number,width:number,height:number)=>pixels.push([currentColour,x,y,width,height])
+        } as unknown as import('phaser').GameObjects.Graphics;
+        drawFineVoxelCharacter(graphics,0,120,value,0,'down',{emotion:'neutral'});
+        return pixels;
+      };
+      const rolePixels=render(character);
+      const baselinePixels=render({...character,id:'npc-role-motif-baseline',style:getFineVoxelCharacterStyleIndices(id)});
+      expect(rolePixels.length,id+' role motif must add visible geometry').toBeGreaterThan(baselinePixels.length+4);
+      for(const [colour] of rolePixels)expect(ASTRIX_PIXEL_PALETTE,id+' role motif colour '+colour).toContain(colour);
+    }
+  });
 
   it('gives Aster, Orbit and Postmark distinct native pixel-art role props while source rigs remain blocked',()=>{
     const ids=['npc_aster','npc_orbit','npc_postmark'];
@@ -252,8 +277,10 @@ describe('Nexus native reference-guided pixel character designs', () => {
       expect(getFineVoxelCharacterStyleIndices(character.id))
         .toEqual(getFineVoxelCharacterStyleIndices(character.id));
     }
-    expect(new Set(WORLD_CHARACTERS.map(character =>
+    const identities=new Set(WORLD_CHARACTERS.map(character =>
       JSON.stringify(getFineVoxelCharacterStyleIndices(character.id))
-    )).size).toBeGreaterThan(20);
+    ));
+    expect(identities.size).toBe(WORLD_CHARACTERS.length);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
   });
 });

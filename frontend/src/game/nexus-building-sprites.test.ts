@@ -64,43 +64,28 @@ describe('Nexus City source-art integration',()=>{
     expect(ASTRIX_PIXEL_PALETTE).toHaveLength(32);
     expect(new Set(ASTRIX_PIXEL_PALETTE).size).toBe(32);
   });
-  it('loads only shared nature and path atlases while keeping unique interior room art',()=>{
-    expect(NEXUS_CITY_ATLAS_SOURCES.some(source=>source.file==='/images/nexus-city/source-atlases/magnific/buildings.jpg')).toBe(false);
-    expect(NEXUS_CITY_ATLAS_SOURCES).toHaveLength(2);
-    expect(NEXUS_CITY_ATLAS_SOURCES.filter(source=>source.kind==='buildings')).toHaveLength(0);
-    expect(NEXUS_CITY_ATLAS_SOURCES.slice(-2)).toEqual([
-      {key:'nexus-city-generated-nature-atlas',file:'/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',kind:'nature'},
-      {key:'nexus-city-generated-paths-atlas',file:'/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg',kind:'paths'}
-    ]);
-    expect(getNexusCityNatureTextureKey('woods-tree-01')).toBe('nexus-city-tree-v2-cell-0');
-    expect(getNexusCityNatureTextureKey('woods-tree-08')).toBe('nexus-city-tree-v2-cell-0');
+  it('loads no source atlases into Nexus City while keeping unique code-drawn interior room art',()=>{
+    expect(NEXUS_CITY_ATLAS_SOURCES).toEqual([]);
+    expect(getNexusCityNatureTextureKey('woods-tree-01')).toBeUndefined();
+    expect(getNexusCityNatureTextureKey('woods-tree-08')).toBeUndefined();
     expect(getNexusCityNatureTextureKey('unknown-tree-id')).toBeUndefined();
     expect(getNexusCityPathTextureKey('sand',10,10)).toBeUndefined();
+    expect(getNexusCityInteriorArtCoverage()).toEqual({buildings:20,uniqueRoomPlates:20,unassigned:0});
   });
-  it('maps reviewed furniture, market and garden prop cells to stable fixture art',()=>{
+  it('keeps source prop and path cell inventories as provenance only, never runtime textures',()=>{
     expect(NEXUS_CITY_PROP_ART_SOURCE_CELLS).toEqual([17,18,20,21,22,23,24,25,26,28,30,31,32,33,35]);
-    expect(getNexusCityPropTextureKey('atrium-bench-west','bench')).toBe('nexus-city-prop-v2-cell-18');
-    expect(getNexusCityPropTextureKey('market-stall-a','market-stall')).toBe('nexus-city-prop-v2-cell-28');
-    expect(getNexusCityPropTextureKey('market-cafe-table-west','cafe-table')).toBe('nexus-city-prop-v2-cell-22');
-    expect(getNexusCityPropTextureKey('market-flower-cart','flower-cart')).toBe('nexus-city-prop-v2-cell-33');
-    expect(getNexusCityPropTextureKey('atrium-notice-board','notice-board')).toBe('nexus-city-prop-v2-cell-31');
-    expect(getNexusCityPropTextureKey('meadow-planter-a','planter')).toBe('nexus-city-prop-v2-cell-20');
-    expect(getNexusCityPropTextureKey('observatory-forecourt-rock','rock')).toBe('nexus-city-prop-v2-cell-24');
-    expect(['nexus-city-prop-v2-cell-21','nexus-city-prop-v2-cell-25','nexus-city-prop-v2-cell-30'])
-      .toContain(getNexusCityPropTextureKey('riverside-reeds-west','reeds'));
-    expect(['nexus-city-prop-v2-cell-32','nexus-city-prop-v2-cell-35'])
-      .toContain(getNexusCityPropTextureKey('observatory-crystal-northwest','astral-crystal'));
-    expect(getNexusCityFixtureTextureKey('woods-tree-01','tree')).toBeUndefined();
     expect(NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS).toEqual([23,44]);
-    expect(getNexusCityPathFixtureTextureKey('river-bridge-west','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
-    expect(getNexusCityPathFixtureTextureKey('river-bridge-east','bridge')).toBe('nexus-city-path-fixture-v2-cell-23');
-    expect(getNexusCityPathFixtureTextureKey('river-waterfall-west','waterfall')).toBe('nexus-city-path-fixture-v2-cell-44');
-    expect(getNexusCityPathFixtureTextureKey('river-waterfall-east','waterfall')).toBe('nexus-city-path-fixture-v2-cell-44');
+    expect(getNexusCityPropTextureKey('atrium-bench-west','bench')).toBeUndefined();
+    expect(getNexusCityPropTextureKey('market-stall-a','market-stall')).toBeUndefined();
+    expect(getNexusCityPropTextureKey('market-cafe-table-west','cafe-table')).toBeUndefined();
+    expect(getNexusCityPropTextureKey('market-flower-cart','flower-cart')).toBeUndefined();
+    expect(getNexusCityPropTextureKey('observatory-forecourt-rock','rock')).toBeUndefined();
+    expect(getNexusCityPathFixtureTextureKey('river-bridge-west','bridge')).toBeUndefined();
+    expect(getNexusCityPathFixtureTextureKey('river-waterfall-east','waterfall')).toBeUndefined();
+    expect(getNexusCityFixtureTextureKey('woods-tree-01','tree')).toBeUndefined();
     expect(getNexusCityFixtureTextureKey('river-bridge-west','bridge')).toBeUndefined();
     expect(getNexusCityFixtureTextureKey('market-stall-a','market-stall')).toBeUndefined();
     expect(getNexusCityFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
-    expect(getNexusCityPathFixtureTextureKey('unknown-fixture','waterfall')).toBeUndefined();
-    expect(getNexusCityPathFixtureTextureKey('river-bridge-west','waterfall')).toBeUndefined();
   });
   it('rounds fractional atlas cells inward without cumulative row/column drift or neighbour bleed',()=>{
     // The Magnific building sheet uses fractional 204.8px cells (2048×1024 / 10×5).

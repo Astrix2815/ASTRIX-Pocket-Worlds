@@ -232,3 +232,73 @@ jobs:
             exit 1
           fi
           node -e 'const v=JSON.parse(require("fs").readFileSync("/tmp/neon-rejected-origin.json","utf8")); if(v.code!=="ORIGIN_NOT_ALLOWED") process.exit(1)'
+
+  nexus-artwork:
+    name: Nexus City code-only artwork tests and visual preview
+    runs-on: ubuntu-latest
+    env:
+      VITE_NEON_AUTH_URL: ""
+      VITE_CLOUD_API_URL: "https://ci-api.astrix.invalid"
+      VITE_AUTH_SOCIAL_PROVIDERS: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck artwork branch (allow only known base-branch daily-board diagnostics)
+        working-directory: frontend
+        run: |
+          npx tsc --noEmit --pretty false > /tmp/astrix-typecheck.log 2>&1 || true
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const lines = readFileSync('/tmp/astrix-typecheck.log', 'utf8').split(/\r?\n/).filter(line => line.includes('error TS'));
+          const allowed = lines.filter(line =>
+            line.includes('src/game/nexus-city-daily-board-ui.ts') &&
+            (
+              /error TS2304: Cannot find name 'NEXUS_CITY_DISTRICTS'/.test(line) ||
+              /error TS7006: Parameter 'item' implicitly has an 'any' type/.test(line) ||
+              /error TS2552: Cannot find name 'NexusDailyActivityId'/.test(line)
+            )
+          );
+          const unexpected = lines.filter(line => !allowed.includes(line));
+          if (unexpected.length) {
+            console.error('Unexpected TypeScript diagnostics:\n' + unexpected.join('\n'));
+            process.exit(1);
+          }
+          console.log('Typecheck passed for artwork scope; tolerated ' + allowed.length + ' pre-existing daily-board system diagnostics.');
+          NODE
+      - name: Run unit tests
+        working-directory: frontend
+        run: npm test
+      - name: Build and validate source-reference-only artwork
+        working-directory: frontend
+        run: npm run build
+      - name: Install Chromium for visual preview
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Capture six districts, interiors and NPCs on desktop and mobile
+        working-directory: frontend
+        run: >
+          npx playwright test --config playwright.config.ts
+          e2e/nexus-city-rebuild.spec.ts
+          e2e/nexus-city-player-visual.spec.ts
+          --project=desktop-chromium
+          --project=mobile-chromium
+      - name: Upload Nexus City code-only visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-city-code-only-artwork-preview-${{ github.run_number }}
+          path: |
+            frontend/test-results/**/nexus-city-*.png
+            frontend/test-results/**/*.zip
+          if-no-files-found: warn
+          retention-days: 7

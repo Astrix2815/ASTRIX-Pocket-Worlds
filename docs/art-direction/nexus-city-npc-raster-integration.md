@@ -1,3 +1,9 @@
+## Superseded runtime note — 2027-01-02
+
+This file is retained as historical source/build provenance only. Its references to Nexus City loading 35 source rigs are no longer current. Under the authoritative [code-only artwork policy](nexus-city-code-only-artwork-policy.md), all NPC source sheets and compiled rigs are reference/QA material only; Nexus City renders all 80 residents using the native Phaser code renderer. Aster, Orbit and Postmark use their bespoke native pixel identities.
+
+---
+
 # Nexus City NPC and building raster-art integration
 
 ## Canonical resident roster and source provenance

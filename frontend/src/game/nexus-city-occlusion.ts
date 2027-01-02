@@ -17,7 +17,7 @@ export interface NexusOcclusionActorBounds {
 /**
  * Fade only foreground scenery whose rendered bounds overlap the actor's
  * visible silhouette. The player is anchored at the feet; use the same
- * 110px shared actor height as the city renderer rather than a short,
+ * 88px shared actor height as the city renderer rather than a short,
  * hard-coded torso rectangle. Keep enough scenery visible to preserve
  * depth cues while making the resident readable underneath a canopy.
  */

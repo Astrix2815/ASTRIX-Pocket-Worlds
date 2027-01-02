@@ -285,11 +285,55 @@ export const NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS:readonly string[]=Object.fre
   'npc_iris','npc_orbit','npc_marina','npc_thistle','npc_cinder','npc_postmark','npc_echo','npc_fennel'
 ]);
 
-/** Only exact named sources and twelve individually reviewed runtime sheets are enabled in Nexus City. The sixteen older supplemental boards are retired from runtime; their residents use native identity redraws instead. */
-export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([
-  ...NEXUS_VERIFIED_REFERENCE_SOURCE_IDS,
-  ...NEXUS_VISUALLY_REVIEWED_RUNTIME_SOURCE_IDS
-]);
+/**
+ * Nexus City is deliberately code-rendered: every source sheet is reference-only.
+ * Keep the reviewed/provisional ID lists above for design provenance and QA, but
+ * never allow a source image or compiled image rig into the city runtime.
+ */
+export const NEXUS_PLAYABLE_SOURCE_ART_IDS:readonly string[]=Object.freeze([]);
+
+export type NexusNativeRoleMotif =
+  | 'book' | 'reef' | 'food' | 'feather' | 'flame' | 'cloud' | 'picnic'
+  | 'flower' | 'wind' | 'seedling' | 'boat' | 'locket' | 'flask' | 'lantern'
+  | 'letter' | 'chick' | 'hedgehog' | 'moth' | 'pond-pal' | 'tanuki'
+  | 'needle' | 'herb' | 'map' | 'glasshouse' | 'pottery' | 'music' | 'bread';
+
+/**
+ * Role motifs for the twenty-nine residents without a bespoke identity panel.
+ * Each motif is a tiny, native pixel prop painted from the resident palette;
+ * no source sheet, external sprite or atlas crop participates in the renderer.
+ */
+export const NEXUS_NATIVE_ROLE_MOTIFS:Readonly<Record<string,NexusNativeRoleMotif>>=Object.freeze({
+  npc_fable:'book',
+  npc_coral:'reef',
+  npc_waffle:'food',
+  npc_finch:'feather',
+  npc_ember:'flame',
+  npc_mallow:'cloud',
+  npc_sushi:'picnic',
+  npc_tulip:'flower',
+  npc_zuzu:'wind',
+  npc_bean:'seedling',
+  npc_captain:'boat',
+  npc_locket:'locket',
+  npc_fizz:'flask',
+  npc_sable:'lantern',
+  npc_momo:'letter',
+  npc_peep:'chick',
+  npc_acorn:'hedgehog',
+  npc_moth:'moth',
+  npc_bloop:'pond-pal',
+  npc_kumo:'tanuki',
+  npc_velvet:'needle',
+  npc_saffron:'herb',
+  npc_quill:'map',
+  npc_iris:'glasshouse',
+  npc_marina:'boat',
+  npc_thistle:'herb',
+  npc_cinder:'pottery',
+  npc_echo:'music',
+  npc_fennel:'bread'
+});
 
 export type FineVoxelCreatureTrait =
   | 'fox' | 'frog' | 'ghost' | 'puppy' | 'cat' | 'rabbit'
@@ -1434,6 +1478,97 @@ export function drawFineVoxelCharacter(
       break;
   }
 
+
+  // The remaining residents get a small profession/species prop painted from
+  // their own palette. It is deliberately part of the native rig, not a sprite.
+  const roleMotif=NEXUS_NATIVE_ROLE_MOTIFS[character.id];
+  if(roleMotif){
+    const ix=46,iy=57;
+    switch(roleMotif){
+      case 'book':
+        draw(outline,ix,iy,16,18);draw(p.trim,ix+2,iy+2,6,14);draw(p.accent,ix+9,iy+2,5,14);
+        draw(p.hair,ix+3,iy+5,4,2);draw(p.hair,ix+10,iy+5,3,2);draw(p.outfit,ix+7,iy+2,2,14);break;
+      case 'reef':
+        draw(outline,ix+2,iy+5,12,12);draw(p.accent,ix+4,iy+7,8,8);
+        draw(p.trim,ix+6,iy+2,4,5);draw(p.hair,ix+1,iy+11,4,3);draw(p.trim,ix+11,iy+10,4,3);break;
+      case 'food':
+        draw(outline,ix+1,iy+7,14,10);draw(p.accent,ix+3,iy+5,10,8);
+        draw(p.trim,ix+5,iy+3,6,3);draw(p.hair,ix+4,iy+10,2,2);draw(p.hair,ix+10,iy+10,2,2);break;
+      case 'feather':
+        draw(outline,ix+7,iy+1,4,15);draw(p.accent,ix+3,iy+3,7,8);draw(p.trim,ix+8,iy+1,6,8);
+        draw(p.hair,ix+5,iy+6,2,7);draw(p.outfit,ix+4,iy+9,4,3);break;
+      case 'flame':
+        draw(outline,ix+4,iy+3,8,14);draw(p.accent,ix+5,iy+5,6,10);
+        draw(p.trim,ix+7,iy+8,4,7);draw(p.hair,ix+2,iy+15,12,3);break;
+      case 'cloud':
+        draw(outline,ix+1,iy+9,15,8);draw(p.trim,ix+4,iy+5,6,7);draw(p.trim,ix+9,iy+7,6,7);
+        draw(p.accent,ix+4,iy+11,9,4);draw(p.hair,ix+12,iy+2,3,3);break;
+      case 'picnic':
+        draw(outline,ix+1,iy+8,15,9);draw(p.trim,ix+3,iy+10,11,5);
+        draw(p.accent,ix+4,iy+5,5,5);draw(p.hair,ix+10,iy+5,4,4);draw(p.outfit,ix+7,iy+9,2,7);break;
+      case 'flower':
+        draw(outline,ix+7,iy+6,4,11);draw(p.outfit,ix+2,iy+13,7,3);draw(p.outfit,ix+10,iy+11,5,3);
+        draw(p.accent,ix+4,iy+2,5,5);draw(p.trim,ix+8,iy,5,6);draw(p.accent,ix+11,iy+4,4,5);
+        draw(p.hair,ix+8,iy+4,3,3);break;
+      case 'wind':
+        draw(p.accent,ix+2,iy+4,11,2);draw(p.trim,ix+5,iy+8,10,2);
+        draw(p.accent,ix+1,iy+12,9,2);draw(p.hair,ix+12,iy+2,3,3);draw(p.trim,ix+13,iy+11,3,3);break;
+      case 'seedling':
+        draw(outline,ix+7,iy+8,3,9);draw(p.outfit,ix+3,iy+8,6,4);draw(p.outfit,ix+9,iy+5,6,4);
+        draw(p.accent,ix+4,iy+5,5,4);draw(p.trim,ix+10,iy+2,5,4);draw(p.hair,ix+7,iy+12,3,2);break;
+      case 'boat':
+        draw(outline,ix+1,iy+12,15,5);draw(p.outfit,ix+3,iy+13,11,2);
+        draw(p.trim,ix+7,iy+2,2,10);draw(p.accent,ix+2,iy+4,5,7);draw(p.hair,ix+10,iy+3,4,7);break;
+      case 'locket':
+        draw(outline,ix+5,iy+3,8,13);draw(p.trim,ix+7,iy+1,4,3);draw(p.accent,ix+7,iy+6,4,7);
+        draw(p.hair,ix+8,iy+8,2,3);draw(p.outfit,ix+8,iy+14,2,3);break;
+      case 'flask':
+        draw(outline,ix+6,iy+1,6,15);draw(p.trim,ix+7,iy,4,4);draw(p.accent,ix+4,iy+9,10,7);
+        draw(p.hair,ix+5,iy+8,3,2);draw(p.outfit,ix+11,iy+6,3,3);break;
+      case 'lantern':
+        draw(outline,ix+4,iy+4,9,12);draw(p.trim,ix+6,iy+2,5,3);draw(p.accent,ix+6,iy+7,5,6);
+        draw(p.hair,ix+8,iy+8,2,4);draw(p.outfit,ix+7,iy,3,2);break;
+      case 'letter':
+        draw(outline,ix+2,iy+5,14,11);draw(p.trim,ix+4,iy+7,10,7);
+        draw(p.accent,ix+4,iy+7,10,2);draw(p.outfit,ix+5,iy+9,8,5);draw(p.hair,ix+8,iy+9,3,2);break;
+      case 'chick':
+        draw(outline,ix+3,iy+7,12,9);draw(p.trim,ix+5,iy+5,8,8);draw(p.accent,ix+4,iy+10,4,3);
+        draw(p.hair,ix+13,iy+9,4,3);draw(p.outfit,ix+7,iy+15,2,3);draw(p.outfit,ix+12,iy+15,2,3);break;
+      case 'hedgehog':
+        draw(outline,ix+2,iy+8,14,9);draw(p.hair,ix+4,iy+4,10,7);draw(p.trim,ix+6,iy+7,8,7);
+        draw(p.accent,ix+3,iy+4,2,4);draw(p.accent,ix+8,iy+2,2,4);draw(p.accent,ix+13,iy+5,2,4);break;
+      case 'moth':
+        draw(outline,ix+7,iy+3,4,14);draw(p.accent,ix+1,iy+5,7,8);draw(p.trim,ix+10,iy+5,7,8);
+        draw(p.hair,ix+3,iy+7,3,4);draw(p.outfit,ix+12,iy+7,3,4);draw(p.trim,ix+6,iy,2,4);draw(p.trim,ix+10,iy,2,4);break;
+      case 'pond-pal':
+        draw(outline,ix+2,iy+9,13,7);draw(p.accent,ix+4,iy+7,9,8);draw(p.trim,ix+5,iy+2,3,5);
+        draw(p.trim,ix+10,iy+2,3,5);draw(p.hair,ix+6,iy+10,2,2);draw(p.hair,ix+10,iy+10,2,2);break;
+      case 'tanuki':
+        draw(outline,ix+2,iy+7,13,10);draw(p.outfit,ix+4,iy+8,9,7);
+        draw(p.accent,ix+4,iy+4,4,5);draw(p.trim,ix+10,iy+4,4,5);draw(p.hair,ix+7,iy+11,5,2);break;
+      case 'needle':
+        draw(outline,ix+3,iy+6,12,10);draw(p.accent,ix+5,iy+8,8,6);draw(p.trim,ix+7,iy+2,4,5);
+        draw(p.hair,ix+8,iy,2,4);draw(p.outfit,ix+4,iy+12,10,2);break;
+      case 'herb':
+        draw(outline,ix+7,iy+4,3,13);draw(p.outfit,ix+2,iy+4,7,5);draw(p.trim,ix+9,iy+2,6,5);
+        draw(p.accent,ix+3,iy+10,6,4);draw(p.hair,ix+9,iy+9,6,4);break;
+      case 'map':
+        draw(outline,ix+2,iy+4,14,13);draw(p.trim,ix+4,iy+6,10,9);
+        draw(p.accent,ix+5,iy+7,3,3);draw(p.hair,ix+10,iy+10,3,3);draw(p.outfit,ix+8,iy+6,2,8);break;
+      case 'glasshouse':
+        draw(outline,ix+3,iy+4,12,13);draw(p.trim,ix+5,iy+6,8,9);draw(p.accent,ix+8,iy+2,3,8);
+        draw(p.outfit,ix+6,iy+11,8,3);draw(p.hair,ix+9,iy+8,2,3);break;
+      case 'pottery':
+        draw(outline,ix+5,iy+3,8,3);draw(outline,ix+3,iy+6,12,8);draw(p.accent,ix+5,iy+8,8,5);
+        draw(p.trim,ix+5,iy+14,8,2);draw(p.hair,ix+8,iy+5,3,2);break;
+      case 'music':
+        draw(outline,ix+8,iy+2,3,13);draw(p.accent,ix+5,iy+12,6,5);draw(p.trim,ix+11,iy+3,5,3);
+        draw(p.hair,ix+14,iy+4,3,3);draw(p.outfit,ix+8,iy+5,2,3);break;
+      case 'bread':
+        draw(outline,ix+2,iy+7,14,9);draw(p.trim,ix+4,iy+5,10,8);draw(p.accent,ix+7,iy+6,4,3);
+        draw(p.hair,ix+5,iy+10,2,2);draw(p.hair,ix+11,iy+10,2,2);break;
+    }
+  }
 
   // A 24-bit tailor mark becomes a tiny woven motif on the sash, not a palette-only swap.
   const motif = idHash >>> 8;

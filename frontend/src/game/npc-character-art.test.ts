@@ -120,20 +120,9 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(eligible.map((sheet) => sheet.file)).size).toBe(eligible.length);
   });
 
-  it('restricts Nexus City source-rig loading to the 24 retained prebuilt identities',()=>{
-    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toHaveLength(24);
-    for(const id of NEXUS_PLAYABLE_SOURCE_ART_IDS){
-      const sheet=getNpcCharacterArtSheet(id);
-      expect(sheet?.id).toBe(id);
-      expect(sheet?.prebuiltRig).toBe(true);
-      expect(sheet?.runtimePreviewEligible).toBe(true);
-      expect(sheet?.reviewNote,id+' must not carry an unresolved identity/art-review note').toBeUndefined();
-      expect(getNpcCharacterArtSources([id])).toEqual([expect.objectContaining({
-        id,
-        file:'/images/npc-character-sprites/'+id+'-production.webp',
-        prebuiltRig:true
-      })]);
-    }
+  it('keeps all compiled NPC rigs out of Nexus City runtime',()=>{
+    expect(NEXUS_PLAYABLE_SOURCE_ART_IDS).toEqual([]);
+    expect(NPC_CHARACTER_ART_SHEETS.filter((sheet)=>sheet.runtimePreviewEligible)).toHaveLength(61);
   });
 
   it('loads only the requested, retained NPC files and rejects a retired legacy sheet', () => {
@@ -218,8 +207,8 @@ describe('NPC character-sheet runtime art', () => {
   it('keeps non-city source sheets on their compact shared scale',()=>{
     expect(NPC_CHARACTER_ART_DISPLAY_SCALE).toBeCloseTo(0.78,5);
     expect(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE *
-      (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y)).toBeCloseTo(110,8);
-    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-125.098,3);
+      (NPC_CHARACTER_ART_FOOT_PIVOT.y - NPC_CHARACTER_ART_VISIBLE_BODY_TOP_Y)).toBeCloseTo(88,8);
+    expect(getNpcCharacterArtEmotionAnchorY(NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE)).toBeCloseTo(-100.078,3);
     expect(getNpcCharacterArtRenderScale()).toBeCloseTo(0.78,5);
     expect(NPC_CHARACTER_ART_FOOT_PIVOT.y).toBe(116);
     expect(getNpcCharacterArtEmotionAnchorY()).toBeCloseTo(-90.48,2);

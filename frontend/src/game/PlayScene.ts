@@ -38,12 +38,12 @@ import { drawAstrixPlayerPixelCharacter, NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPL
 import type { PlayerCharacter } from './player-character';
 import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, recordNpcResidentExchange, shareNpcHangout, shareNpcGroupHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
-import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
+import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_NATIVE_ROLE_MOTIFS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
 import { createNpcNavigationGrid, getNpcCharacterId, getNpcStepTowardTarget, getNpcVisualAnimationFrame, getNpcWanderDestination } from './npc-routines';
 import { NEXUS_CITY_DISTRICTS, getNexusAmbientExchange, getNexusNpcRelationship, getNexusNpcRoutine, getNexusCityBusinessHours, getNexusCityFestival, shouldHideNpcForIndoorSleep, getNexusWorldAtmosphere, stripNexusAmbientSpeaker } from './nexus-city-life';
 import { getCenteredWorldBounds } from '../core/camera-bounds';
-import { getNexusCityCameraZoom, getNexusCityOverviewZoom } from './nexus-city-camera';
+import { getNexusCityCameraZoom, getNexusCityLandmarkCameraFrame, getNexusCityOverviewZoom } from './nexus-city-camera';
 import { getNexusMistFrame, getNexusRainFrame } from './nexus-city-weather';
 import { shouldSnapNexusRemoteMotion } from './nexus-city-remote-motion';
 import { getNexusOcclusionAlpha } from './nexus-city-occlusion';
@@ -97,9 +97,9 @@ import {
 const TILE_SIZE = WORLD_ART_STYLE.tileSize;
 // Pixel art is sampled on integer screen coordinates; keep the camera at native zoom.
 const WORLD_CHARACTER_PIXEL_SCALE = 2;
-// Native voxel actors are authored at 28px tall; reviewed source rigs use a
+// Native voxel actors are authored at 28px tall; design-reference rigs use a
 // 102px visible body (116px foot pivot minus the 14px transparent top margin).
-// Both are normalized to the shared 110px Nexus City actor-height contract.
+// Both native code-rendered forms share the 88px Nexus City actor-height contract.
 const NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE = NEXUS_CITY_VISUAL_SCALE.actorHeightPx / 28;
 const NEXUS_CITY_NPC_NAME_LABEL_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx;
 const NEXUS_CITY_NPC_LIFE_BUBBLE_OFFSET_Y = -NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorLifeBubbleGapPx;
@@ -345,11 +345,10 @@ export class PlayScene extends Phaser.Scene {
       getNexusRealmIdForWorldDocument(candidateWorldId) !== null;
     const rawWorld = candidate as { decorations?: unknown[] } | null;
     const decorations = Array.isArray(rawWorld?.decorations) ? rawWorld.decorations : [];
-    // Load only exact/review-cleared resident rigs in Nexus City. Their
-    // 128px source atlases are scaled to the same 64px foot-to-head height as
-    // the native 16x32 renderer at 2x. Unverified IDs stay on native fallback.
+    // Nexus City is code-only: every source sheet is reference material and
+    // no imported NPC rig is allowed into the map renderer.
     this.pendingNpcCharacterIds = this.pendingNexusCityAssets
-      ? [...NEXUS_PLAYABLE_SOURCE_ART_IDS]
+      ? []
       : [...new Set(decorations.flatMap((item) => {
           if (!item || typeof item !== 'object' || !('type' in item) || typeof item.type !== 'string') return [];
           const id = item.type === 'npc' ? 'npc_mira' : item.type;
@@ -2882,13 +2881,15 @@ export class PlayScene extends Phaser.Scene {
       strokeRun();
     };
 
-    // Render every authored district connector, not only the river. Each route
-    // gets a soft offset shadow and a narrow warm highlight so the one-cell
-    // navigation lanes read as continuous, hand-laid paths in the 2.5D view.
-    for (const route of NEXUS_CITY_SAND_ROUTES) {
-      traceRuns(route, 'sand', 0x514b42, 5.5, 0.16, 32);
-      traceRuns(route, 'sand', 0xd9c39b, 2.6, 0.38, 32);
-      traceRuns(route, 'sand', 0xf2dfb8, 1.0, 0.34, 32);
+    // Draw a narrow Stardew-like footpath directly over the grass layer.
+    // The 64×32 terrain diamond remains grass; only this 2px-grid stroke reads
+    // as a worn earth path, with a dark contact edge and a warm broken highlight.
+    for (const routeIndex of [0,1,3]) {
+      const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
+      if(!route)continue;
+      traceRuns(route, 'sand', 0x514b42, 10, 0.32, 40);
+      traceRuns(route, 'sand', 0x927955, 7, 0.94, 40);
+      traceRuns(route, 'sand', 0xd7bd8b, 3, 0.82, 40);
     }
     // The river uses a cool, restrained edge glint so it stays distinct from
     // the warm pedestrian network without becoming a bright outline.
@@ -2896,7 +2897,7 @@ export class PlayScene extends Phaser.Scene {
       'water',0x285b68,4,0.2,32);
     traceRuns(NEXUS_CITY_RIVER_ROUTE as typeof NEXUS_CITY_SAND_ROUTES[number],
       'water',0xc3e4d7,1.8,0.42,32);
-    document.documentElement.dataset.nexusCitySmoothRoadPaths=String(NEXUS_CITY_SAND_ROUTES.length);
+    document.documentElement.dataset.nexusCitySmoothRoadPaths='3';
     document.documentElement.dataset.nexusCitySmoothRiverPaths='1';
   }
 
@@ -2948,9 +2949,13 @@ export class PlayScene extends Phaser.Scene {
           const tile = this.world.tiles[y]?.[x] ?? 'grass';
           const neighbours = {
             north: y > 0 ? this.world.tiles[y - 1]?.[x] : undefined,
+            northEast: y > 0 && x + 1 < this.world.width ? this.world.tiles[y - 1]?.[x + 1] : undefined,
             east: x + 1 < this.world.width ? this.world.tiles[y]?.[x + 1] : undefined,
+            southEast: y + 1 < this.world.height && x + 1 < this.world.width ? this.world.tiles[y + 1]?.[x + 1] : undefined,
             south: y + 1 < this.world.height ? this.world.tiles[y + 1]?.[x] : undefined,
-            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined
+            southWest: y + 1 < this.world.height && x > 0 ? this.world.tiles[y + 1]?.[x - 1] : undefined,
+            west: x > 0 ? this.world.tiles[y]?.[x - 1] : undefined,
+            northWest: y > 0 && x > 0 ? this.world.tiles[y - 1]?.[x - 1] : undefined
           };
           if (isoProjection) {
             const elevation = getWorldTerrainElevationLevel(x + 0.5,y + 0.5,tile,this.pendingNexusCityAssets);
@@ -3271,7 +3276,7 @@ export class PlayScene extends Phaser.Scene {
         this.npcShadowGraphics.set(decoration.id,shadowGraphic);
       }
 
-      if (textureKey && this.textures.exists(textureKey)) {
+      if (!this.pendingNexusCityAssets && textureKey && this.textures.exists(textureKey)) {
         if (!actorImage || !actorImage.scene) {
           actorImage = this.add.sprite(0, 0, textureKey, getNpcCharacterArtFrameIndex(this.npcFacings.get(decoration.id) ?? 'down'))
             .setOrigin(0.5, NPC_CHARACTER_ART_FOOT_PIVOT.y / NPC_CHARACTER_ART_RIG_SIZE)
@@ -3318,7 +3323,7 @@ export class PlayScene extends Phaser.Scene {
       const currentEmotion=this.npcEmotionStates.get(decoration.id) ?? 'neutral';
       const authoredEmotionFrame=getNpcCharacterAuthoredEmotionFrameIndex(characterId,currentEmotion);
       let emotionImage=this.npcEmotionImages.get(decoration.id);
-      if(textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
+      if(!this.pendingNexusCityAssets&&textureKey&&this.textures.exists(textureKey)&&authoredEmotionFrame!==undefined){
         if(!emotionImage||!emotionImage.scene){
           emotionImage=this.add.sprite(0,this.getNpcActorEmotionAnchorY(),textureKey,authoredEmotionFrame)
             .setOrigin(0.5,0)
@@ -3439,16 +3444,22 @@ export class PlayScene extends Phaser.Scene {
           return !this.npcActorImages.has(decoration.id)&&nativeIdentityIds.has(id);
         }).length
       : 0;
-    const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
-    // Nexus City combines only exact/review-cleared source rigs with the native
-    // renderer. Both use a shared 64px foot-to-head display height; flagged and
-    // provisional mappings never become live assets automatically.
+    const nativeRoleMotifIds=new Set(Object.keys(NEXUS_NATIVE_ROLE_MOTIFS));
+    const nativeRoleMotifCount=this.pendingNexusCityAssets
+      ? [...this.npcDecorationsById.values()].filter((decoration)=>{
+          const id=decoration.type==='npc'?'npc_mira':decoration.type;
+          return !this.npcActorImages.has(decoration.id)&&nativeRoleMotifIds.has(id);
+        }).length
+      : 0;
+    const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount-nativeRoleMotifCount);
+    // Every Nexus City resident uses the same native code renderer. Source
+    // sheets remain available to art QA only and are never loaded by Play Mode.
     document.documentElement.dataset.npcArtState = getNpcCharacterArtCoverage(
       this.pendingNexusCityAssets ? [...this.npcGraphics.keys()] : [...this.npcActorImages.keys()],
       totalNpcCount
     );
     document.documentElement.dataset.npcArtMode = this.pendingNexusCityAssets
-      ? 'mixed-reviewed-source-rigs'
+      ? 'native-code-only'
       : 'sprite-sheet';
     document.documentElement.dataset.npcSourceArtState = this.pendingNexusCityAssets
       ? sourceRigCount + '/' + totalNpcCount
@@ -3460,13 +3471,22 @@ export class PlayScene extends Phaser.Scene {
       ? nativeRendererCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcReviewedSourceArtReferenceState = this.pendingNexusCityAssets
-      ? NEXUS_PLAYABLE_SOURCE_ART_IDS.length + '/80'
+      ? 'reference-only'
+      : 'not-applicable';
+    document.documentElement.dataset.npcRuntimeSourceImageLoads = this.pendingNexusCityAssets
+      ? '0'
+      : 'not-applicable';
+    document.documentElement.dataset.npcCodeDrawnResidentState = this.pendingNexusCityAssets
+      ? nativeRendererCount + '/' + totalNpcCount
+      : 'not-applicable';
+    document.documentElement.dataset.npcNativeRoleMotifState = this.pendingNexusCityAssets
+      ? nativeRoleMotifCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcNativeProceduralStyleState = this.pendingNexusCityAssets
       ? nativeProceduralCount + '/' + totalNpcCount
       : 'not-applicable';
     document.documentElement.dataset.npcSourceArtDisplayScale = this.pendingNexusCityAssets
-      ? NEXUS_CITY_NPC_CHARACTER_ART_DISPLAY_SCALE.toFixed(4)
+      ? 'not-used'
       : 'not-applicable';
     document.documentElement.dataset.npcNativeRendererScale = this.pendingNexusCityAssets
       ? String(NEXUS_CITY_NATIVE_CHARACTER_PIXEL_SCALE)
@@ -3507,6 +3527,7 @@ export class PlayScene extends Phaser.Scene {
       document.documentElement.dataset.nexusCityNpcQualityBirthdays = String(quality.residentsWithBirthdays) + '/80';
       document.documentElement.dataset.nexusCityNpcQualitySourceArt = String(quality.sourceArtResidents);
       document.documentElement.dataset.nexusCityNpcQualityNativeIdentityRedraws = String(quality.nativeIdentityRedraws);
+      document.documentElement.dataset.nexusCityNpcQualityNativeRoleRedraws = String(quality.nativeRoleRedraws);
       document.documentElement.dataset.nexusCityNpcQualityNativeProceduralFallbacks = String(quality.nativeProceduralFallbacks);
       document.documentElement.dataset.nexusCityNpcQualityBlockedArt = String(quality.blockedArtIdentities);
     }
@@ -4444,7 +4465,7 @@ export class PlayScene extends Phaser.Scene {
     )
       .setDepth(renderDepth + 5);
     this.playHud?.updatePlayerPosition(this.renderX, this.renderY);
-    if(!this.cityOverview)this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    if(!this.cityOverview)this.centerCamera();
   }
 
   private centerCamera(): void {
@@ -4452,7 +4473,49 @@ export class PlayScene extends Phaser.Scene {
     const renderPosition = this.usesNexusIsoProjection()
       ? this.getWorldRenderPoint(this.renderX, this.renderY)
       : alignMotionPointToPixel({ x: this.renderX, y: this.renderY });
-    this.cameras.main.centerOn(renderPosition.x, renderPosition.y);
+    const camera = this.cameras.main;
+
+    if (this.world.id === 'astrix-multiverse-lobby' && !this.nexusInteriorOverlay) {
+      const heartroot = this.cityFixturesById.get('nexus-world-tree');
+      if (heartroot) {
+        const playerCellX = this.renderX / TILE_SIZE;
+        const playerCellY = this.renderY / TILE_SIZE;
+        const closeToHeartroot =
+          Math.abs(playerCellX - (heartroot.x + 0.5)) <= 18 &&
+          Math.abs(playerCellY - (heartroot.y + 0.5)) <= 18;
+        if (closeToHeartroot) {
+          const anchor = this.getWorldRenderPoint(
+            (heartroot.x + 0.5) * TILE_SIZE,
+            (heartroot.y + 0.5) * TILE_SIZE
+          );
+          const bounds = getWorldTreeHeroRenderBounds(anchor.x, anchor.y);
+          const frame = getNexusCityLandmarkCameraFrame(
+            this.scale.displaySize,
+            bounds,
+            getNexusCityCameraZoom(this.scale.displaySize.width)
+          );
+          if (frame) {
+            if (document.documentElement.dataset.nexusCityLandmarkFrame !== 'true') {
+              document.documentElement.dataset.nexusCityLandmarkFrame = 'true';
+            }
+            if (Math.abs(camera.zoom - frame.zoom) > 0.001) camera.setZoom(frame.zoom);
+            camera.centerOn(frame.centerX, frame.centerY);
+            return;
+          }
+        }
+      }
+    }
+
+    if (document.documentElement.dataset.nexusCityLandmarkFrame !== 'false') {
+      document.documentElement.dataset.nexusCityLandmarkFrame = 'false';
+    }
+    // Restore the normal responsive town zoom once the player leaves the
+    // landmark's framing radius. Other realms keep their own camera contract.
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      const townZoom = getNexusCityCameraZoom(this.scale.displaySize.width);
+      if (Math.abs(camera.zoom - townZoom) > 0.001) camera.setZoom(townZoom);
+    }
+    camera.centerOn(renderPosition.x, renderPosition.y);
   }
 
   private updateCameraBounds(): void {

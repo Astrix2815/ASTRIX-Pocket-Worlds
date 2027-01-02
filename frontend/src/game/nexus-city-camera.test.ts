@@ -2,6 +2,7 @@ import {describe,expect,it} from 'vitest';
 import { NEXUS_2_5D_STYLE } from './nexus-city-projection';
 import {
   getNexusCityCameraZoom,
+  getNexusCityLandmarkCameraFrame,
   getNexusCityOverviewZoom,
   NEXUS_CITY_MOBILE_CAMERA_BREAKPOINT,
   NEXUS_CITY_MOBILE_CAMERA_ZOOM,
@@ -23,6 +24,30 @@ describe('Nexus City responsive pixel-grid camera',()=>{
     expect(getNexusCityCameraZoom(390)).toBe(NEXUS_CITY_MOBILE_CAMERA_ZOOM);
     expect(getNexusCityCameraZoom(559)).toBe(0.82);
     expect(32*getNexusCityCameraZoom(390)).toBeCloseTo(26.24,8);
+  });
+  it('frames the full Heartroot bounds on desktop without retaining the close gameplay zoom', () => {
+    const bounds = {left:524.8,top:-42.4,right:1475.2,bottom:929.6};
+    const frame = getNexusCityLandmarkCameraFrame({width:1440,height:960},bounds,1.24);
+    expect(frame).toBeDefined();
+    expect(frame?.zoom).toBeCloseTo((960-153.6)/972,8);
+    expect(frame?.centerX).toBeCloseTo(1000,8);
+    expect(frame?.centerY).toBeCloseTo(443.6,8);
+    expect((bounds.right-bounds.left)*(frame?.zoom??0)).toBeLessThanOrEqual(1440-172.8);
+    expect((bounds.bottom-bounds.top)*(frame?.zoom??0)).toBeLessThanOrEqual(960-153.6);
+  });
+  it('fits the whole Heartroot width on a narrow portrait viewport', () => {
+    const bounds = {left:524.8,top:-42.4,right:1475.2,bottom:929.6};
+    const frame = getNexusCityLandmarkCameraFrame({width:390,height:844},bounds,0.82);
+    expect(frame).toBeDefined();
+    expect(frame?.zoom).toBeCloseTo((390-46.8)/950.4,8);
+    expect((bounds.right-bounds.left)*(frame?.zoom??0)).toBeLessThanOrEqual(390-46.8);
+    expect((bounds.bottom-bounds.top)*(frame?.zoom??0)).toBeLessThanOrEqual(844-135.04);
+  });
+  it('rejects invalid landmark frame dimensions instead of producing a bad camera transform', () => {
+    expect(getNexusCityLandmarkCameraFrame({width:0,height:844},
+      {left:0,top:0,right:100,bottom:100},1)).toBeUndefined();
+    expect(getNexusCityLandmarkCameraFrame({width:390,height:844},
+      {left:100,top:100,right:100,bottom:200},1)).toBeUndefined();
   });
   it('fits the complete city in desktop and portrait viewports', () => {
     const world = { width: 7680, height: 3900 };

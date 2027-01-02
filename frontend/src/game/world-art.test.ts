@@ -45,15 +45,17 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
     expect(WORLD_TREE_HERO_ART_BOUNDS.height).toBeGreaterThan(10*WORLD_ART_STYLE.renderTileHeight);
     expect(WORLD_TREE_HERO_ART_BOUNDS.canopyWidth).toBeGreaterThan(500);
     expect(WORLD_TREE_HERO_ART_BOUNDS.rootWidth).toBeGreaterThan(450);
-    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(0.3);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBe(1.35);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBeGreaterThan(1);
+    expect(WORLD_TREE_HERO_DISPLAY_SCALE).toBeLessThanOrEqual(1.5);
   });
 
   it('keeps the entire Heartroot crown, trunk, roots and waterfall footprint inside camera culling bounds',()=>{
     const bounds=getWorldTreeHeroRenderBounds(1000,800);
-    expect(bounds.left).toBeCloseTo(894.4,8);
-    expect(bounds.top).toBeCloseTo(612.8,8);
-    expect(bounds.right).toBeCloseTo(1105.6,8);
-    expect(bounds.bottom).toBeCloseTo(828.8,8);
+    expect(bounds.left).toBeCloseTo(524.8,8);
+    expect(bounds.top).toBeCloseTo(-42.4,8);
+    expect(bounds.right).toBeCloseTo(1475.2,8);
+    expect(bounds.bottom).toBeCloseTo(929.6,8);
     expect(bounds.right-bounds.left).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.width*WORLD_TREE_HERO_DISPLAY_SCALE,8);
     expect(bounds.bottom-bounds.top).toBeCloseTo(WORLD_TREE_HERO_ART_BOUNDS.height*WORLD_TREE_HERO_DISPLAY_SCALE,8);
   });
@@ -61,15 +63,15 @@ describe('ASTRIX Nexus City cozy 16-bit pixel-art direction', () => {
   it('uses the exact Heartroot display scale for alternate camera-culling bounds',()=>{
     expect(getWorldTreeHeroRenderBounds(1000,800,0.25))
       .toEqual({left:912,top:644,right:1088,bottom:824});
-    // A larger caller value cannot expand the landmark beyond its source-art bounds.
+    // A larger caller value is capped at the safe 1.5× presentation limit.
     expect(getWorldTreeHeroRenderBounds(1000,800,2))
-      .toEqual({left:648,top:176,right:1352,bottom:896});
-    // Invalid scales fall back to the same 0.30× bounds used by the renderer.
+      .toEqual({left:472,top:-136,right:1528,bottom:944});
+    // Invalid scales fall back to the same 1.35× bounds used by the renderer.
     const fallback=getWorldTreeHeroRenderBounds(1000,800,0);
-    expect(fallback.left).toBeCloseTo(894.4,8);
-    expect(fallback.top).toBeCloseTo(612.8,8);
-    expect(fallback.right).toBeCloseTo(1105.6,8);
-    expect(fallback.bottom).toBeCloseTo(828.8,8);
+    expect(fallback.left).toBeCloseTo(524.8,8);
+    expect(fallback.top).toBeCloseTo(-42.4,8);
+    expect(fallback.right).toBeCloseTo(1475.2,8);
+    expect(fallback.bottom).toBeCloseTo(929.6,8);
   });
 
   it('locks terrain, NPCs and buildings to one 16px source grid rendered at 2×', () => {

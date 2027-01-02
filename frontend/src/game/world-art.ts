@@ -100,11 +100,13 @@ export function getCityFixtureAmbientMotion(type: CityFixtureType): CityFixtureA
 }
 export const WORLD_TREE_HERO_ART_BOUNDS = Object.freeze({width:704,height:720,canopyWidth:680,rootWidth:520} as const);
 /**
- * Render Heartroot as a clear town landmark without letting its raw 704×720
- * source drawing swallow the player, gateways or the surrounding plaza.
- * Its art bounds remain unchanged; only the projected presentation is scaled.
+ * Heartroot is the city's world-scale centrepiece. Keep its authored 704×720
+ * pixel geometry intact and enlarge only the projected presentation layer.
+ * The 1.35× render is approximately 950×972px, so the canopy reads above the
+ * six districts while the actual root contact point and world coordinates stay fixed.
  */
 export const WORLD_TREE_HERO_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.heartroot;
+export const WORLD_TREE_HERO_MAX_DISPLAY_SCALE = 1.5;
 
 export interface WorldTreeHeroRenderBounds {left:number;top:number;right:number;bottom:number;}
 /** Scaled canopy-to-buttress footprint, anchored at the tree's root point. */
@@ -114,7 +116,7 @@ export function getWorldTreeHeroRenderBounds(
   displayScale:number = WORLD_TREE_HERO_DISPLAY_SCALE
 ):WorldTreeHeroRenderBounds{
   const scale=Number.isFinite(displayScale)&&displayScale>0
-    ? Math.min(1,displayScale)
+    ? Math.min(WORLD_TREE_HERO_MAX_DISPLAY_SCALE,displayScale)
     : WORLD_TREE_HERO_DISPLAY_SCALE;
   const lowerExtent=96*scale;
   const topExtent=(WORLD_TREE_HERO_ART_BOUNDS.height-96)*scale;

@@ -24,13 +24,25 @@ describe('Nexus City 80-resident production quality gate', () => {
     }
   });
 
-  it('accounts for the actual city renderer path of all 80 residents', () => {
-    expect(report.sourceArtResidents).toBe(24);
-    expect(report.nativeIdentityRedraws).toBe(27);
-    expect(report.nativeProceduralFallbacks).toBe(29);
+  it('renders all 80 residents through the same native code-only pipeline', () => {
+    expect(report.sourceArtResidents).toBe(0);
+    expect(report.codeDrawnNativeResidents).toBe(80);
+    expect(report.nativeIdentityRedraws).toBe(51);
+    expect(report.nativeRoleRedraws).toBe(29);
+    expect(report.nativeProceduralFallbacks).toBe(0);
     expect(report.unavailablePlayableSourceArt).toBe(0);
     expect(report.blockedArtIdentities).toBe(0);
-    expect(report.sourceArtResidents + report.nativeIdentityRedraws + report.nativeProceduralFallbacks).toBe(80);
+    expect(report.entries.every((entry) => entry.runtimeRenderer === 'native-code')).toBe(true);
+    expect(report.sourceArtResidents + report.nativeIdentityRedraws + report.nativeRoleRedraws + report.nativeProceduralFallbacks).toBe(80);
+  });
+
+  it('keeps Aster, Orbit and Postmark as native code-drawn residents without imported rigs', () => {
+    for (const id of ['npc_aster', 'npc_orbit', 'npc_postmark']) {
+      const resident = report.entries.find((entry) => entry.id === id);
+      expect(resident, id).toBeDefined();
+      expect(resident?.runtimeRenderer).toBe('native-code');
+      expect(resident?.artReadiness).toBe('native-identity-redraw');
+    }
   });
 
   it('keeps known source-sheet review flags visible instead of treating candidates as approved art', () => {

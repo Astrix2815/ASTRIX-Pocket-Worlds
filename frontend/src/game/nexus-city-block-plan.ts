@@ -54,10 +54,10 @@ export const NEXUS_STREET_SECTIONS: readonly NexusStreetSection[] = [
   { from:[5,46], to:[33,46], sidewalk:false },
   // Residential greenway: garden walks south of the homestead plots.
   { from:[5,56], to:[35,56], sidewalk:false },
-  { from:[5,74], to:[35,74], sidewalk:false },
+  { from:[5,74], to:[35,74], sidewalk:false, surface:'sand' },
   { from:[7,56], to:[7,74], sidewalk:false },
   { from:[32,56], to:[32,74], sidewalk:false },
-  { from:[17,62], to:[17,74], sidewalk:false },
+  { from:[17,62], to:[17,74], sidewalk:false, surface:'sand' },
   { from:[7,68], to:[32,68], sidewalk:false },
   // Commercial blocks, service alleys and market courts.
   { from:[40,16], to:[79,16], sidewalk:true },
@@ -83,7 +83,8 @@ export const NEXUS_STREET_SECTIONS: readonly NexusStreetSection[] = [
   { from:[88,55], to:[88,74], sidewalk:false },
   { from:[112,55], to:[112,74], sidewalk:false },
   { from:[100,60], to:[100,74], sidewalk:false, surface:'stone' },
-  { from:[88,68], to:[112,68], sidewalk:false },
+  { from:[88,68], to:[112,68], sidewalk:false, surface:'sand' },
+  { from:[88,64], to:[114,64], sidewalk:false, surface:'sand' },
   // Heartroot civic square and its north/south approaches.
   { from:[45,48], to:[75,48], sidewalk:true },
   { from:[45,72], to:[75,72], sidewalk:true },
@@ -104,9 +105,9 @@ export const NEXUS_STREET_SECTIONS: readonly NexusStreetSection[] = [
   // South-bank greenway. Both sides connect through the existing bridges.
   { from:[44,98], to:[76,98], sidewalk:false },
   { from:[46,114], to:[76,114], sidewalk:false },
-  { from:[48,98], to:[48,114], sidewalk:false },
-  { from:[73,98], to:[73,114], sidewalk:false },
-  { from:[60,100], to:[60,114], sidewalk:false },
+  { from:[48,98], to:[48,114], sidewalk:false, surface:'sand' },
+  { from:[73,98], to:[73,114], sidewalk:false, surface:'sand' },
+  { from:[60,100], to:[60,114], sidewalk:false, surface:'sand' },
   { from:[48,109], to:[73,109], sidewalk:false },
   // Nature trails and forest clearing. Narrow gravel keeps the canopy green.
   { from:[90,84], to:[110,84], sidewalk:false },

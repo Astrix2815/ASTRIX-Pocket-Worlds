@@ -2,7 +2,7 @@ import { getNexusBuildingDoorstepCandidates } from './nexus-building-access';
 import { isNexusHomesteadLot, NEXUS_CITY_COURTS, NEXUS_STREET_SECTIONS } from './nexus-city-block-plan';
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import type { WorldDocument } from '../core/world';
-import { NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
+
 
 export interface CityStreetBuilding {
   id: string;
@@ -40,37 +40,41 @@ export function applyNexusCityStreetPlan(
     if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = surface;
   };
 
-  // Keep the two cross-town avenues to their authored one-cell carriageway.
-  // Their 2.5D edge treatment supplies visual width; widening the collision
-  // surface into adjacent cells erased the planted frontage strips and made
-  // entire blocks read as empty paved plazas.
-  for (const route of NEXUS_CITY_SAND_ROUTES.slice(0, 2)) {
-    for (const sample of sampleNexusCitySpline(route, 32)) {
-      pave(Math.round(sample.x), Math.round(sample.y));
-    }
-  }
-
-  // Build the district street sections before connecting their components.
-  // Sidewalks share the same clipped footprint and never cover water or lots.
-  const streetCells: Array<{ x: number; y: number; sidewalk: boolean }> = [];
+  // The three principal avenues are rendered as narrow code-painted path
+  // strokes over grass in PlayScene. Do not convert their whole isometric
+  // diamond cells to sand here.
+  // Render only the authored carriageways and stone alleys as paved surfaces.
+  // The remaining fine-grain sections stay walkable grass footpaths: this keeps
+  // the neighbourhood network usable without turning every block into a road grid.
+  // A sidewalk is a single planted-edge strip on one side of the lane, never a
+  // four-direction expansion that creates a broad paved band at every crossing.
+  const streetCells: Array<{ x: number; y: number; sidewalk: boolean; sidewalkDx?:number; sidewalkDy?:number }> = [];
   for (const section of NEXUS_STREET_SECTIONS) {
+    // Unspecified local connectors remain grass paths. Only surfaces
+    // explicitly authored for main avenues, market lanes and hardstands pave.
+    if (section.surface === undefined) continue;
     const [x0, y0] = section.from, [x1, y1] = section.to;
-    const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    const dx=x1-x0,dy=y1-y0;
+    const [sidewalkDx,sidewalkDy]=Math.abs(dx)>=Math.abs(dy)?[0,1] as const:[1,0] as const;
+    const steps = Math.max(Math.abs(dx), Math.abs(dy));
+    // Long surfaced sections recreate the old block-grid even when the
+    // primary splines are narrowed. Keep only short stone hardstands and
+    // compact gravel links; the main avenues are painted separately above.
+    if(section.surface==='stone'&&steps>10)continue;
+    if(section.surface==='sand'&&steps>14)continue;
     for (let step = 0; step <= steps; step++) {
-      const x = x0 + Math.sign(x1 - x0) * step;
-      const y = y0 + Math.sign(y1 - y0) * step;
+      const x = x0 + Math.sign(dx) * step;
+      const y = y0 + Math.sign(dy) * step;
       if (!walkable(x, y) || isNexusHomesteadLot(x, y)) continue;
       pave(x, y, section.surface);
-      streetCells.push({ x, y, sidewalk: section.sidewalk });
+      streetCells.push({ x, y, sidewalk: section.sidewalk, sidewalkDx, sidewalkDy });
     }
   }
-  for (const { x, y, sidewalk } of streetCells) {
+  for (const { x, y, sidewalk, sidewalkDx=0, sidewalkDy=0 } of streetCells) {
     if (!sidewalk) continue;
-    for (const [dx, dy] of NEIGHBORS) {
-      const nx = x + dx, ny = y + dy;
-      if (walkable(nx, ny) && !isNexusHomesteadLot(nx, ny) && world.tiles[ny]?.[nx] === 'grass') {
-        world.tiles[ny]![nx] = 'stone';
-      }
+    const nx=x+sidewalkDx,ny=y+sidewalkDy;
+    if (walkable(nx, ny) && !isNexusHomesteadLot(nx, ny) && world.tiles[ny]?.[nx] === 'grass') {
+      world.tiles[ny]![nx] = 'stone';
     }
   }
 
@@ -88,24 +92,31 @@ export function applyNexusCityStreetPlan(
         if (radius >= 0.65 && radius <= 1.06) surface = 'sand';
         if (kind === 'clearing' && Math.abs(u - v) < 0.19 && radius < 0.8) surface = 'sand';
       } else if (kind === 'terrace') {
-        if (radius <= 1.06) surface = radius > 0.8 ? 'sand' : 'stone';
+        // Terraces are framed gardens with a narrow walkable rim and a small
+        // stone viewing pad, not solid paved ellipses.
+        if (radius >= 0.82 && radius <= 1.06) surface = 'sand';
+        else if (radius <= 0.44) surface = 'stone';
       } else if (kind === 'market') {
         // Market courts are walkable public rooms, not solid paved rectangles.
         // Keep a slim perimeter promenade, a single central trading aisle and
         // compact vendor hardstands; leave planted breathing pockets between
         // stalls so the six-district city reads as an inhabited neighbourhood.
-        const edge = x === left || x === left + w - 1 || y === top || y === top + h - 1;
-        const aisle = Math.abs(x - (left + Math.floor(w / 2))) <= 0 ||
-          Math.abs(y - (top + Math.floor(h / 2))) <= 0;
+        // Each vendor court gets only two compact 2×2 display pads. The
+        // perimeter remains planted and the continuous market spine supplies
+        // circulation; repeating a full rim + cross aisle in every pocket court
+        // created a checkerboard of intersecting stone strips.
         const vendorPad = (
           (x >= left + 2 && x <= left + 3 && y >= top + 1 && y <= top + 2) ||
           (x >= left + w - 4 && x <= left + w - 3 && y >= top + h - 3 && y <= top + h - 2)
         );
-        if (edge) surface = 'sand';
-        else if (aisle || vendorPad) surface = 'stone';
+        if (vendorPad) surface = 'stone';
       } else {
-        // The civic square has planted corners, with a broad paved center.
-        if (!(Math.abs(u) > 0.69 && Math.abs(v) > 0.65)) surface = 'stone';
+        // A civic garden keeps a compact stone cross and medallion, with broad
+        // planted quadrants around the World Tree and community seating.
+        const centralCross=Math.abs(u)<=0.14||Math.abs(v)<=0.16;
+        const centralMedallion=radius<=0.34;
+        if (centralCross||centralMedallion) surface='stone';
+        else if (radius>=0.82&&radius<=1.06) surface='sand';
       }
       if (!surface) continue;
       pave(x, y, surface);
@@ -113,16 +124,10 @@ export function applyNexusCityStreetPlan(
     }
   }
 
-  // A narrow apron defines the street-facing foundations without turning the
-  // surrounding gardens into a continuous paved sheet.
-  for (const item of [...buildings, ...reserved.filter(item => item.building)]) {
-    const [w, h] = item.footprint;
-    const left = item.x - Math.floor(w / 2), top = item.y - Math.floor(h / 2);
-    for (let y = top - 1; y < top + h + 2; y++) for (let x = left - 1; x < left + w + 1; x++) {
-      const front = y >= top + h;
-      if (front || x === left - 1 || x === left + w || y === top - 1) pave(x, y, 'stone');
-    }
-  }
+  // Do not pave a perimeter around every building. The blueprint renderer
+  // already draws its own pixel foundation and contact shadow; the selected
+  // doorway below receives one threshold stone, while every other frontage
+  // stays grass so the block reads as planted ground rather than a stone grid.
 
   const network = new Uint8Array(width * height);
   const isStreet = (x: number, y: number) =>
@@ -166,8 +171,10 @@ export function applyNexusCityStreetPlan(
       if (network[cell]) {
         let current = cell;
         while (current !== -1) {
-          const px = current % width, py = Math.floor(current / width);
-          pave(px, py);
+          // Connectivity repair is a natural grass footpath, not another paved
+          // road. The authored road/court materials remain untouched; this
+          // prevents every hub, frontage and local hardstand from spawning its
+          // own stone/sand spoke across the neighbourhood.
           if (!network[current]) {
             network[current] = 1;
             connected.push(current);
@@ -203,7 +210,11 @@ export function applyNexusCityStreetPlan(
     const doorstep = getNexusBuildingDoorstepCandidates(building, building.footprint);
     const door = doorstep.find(point => walkable(point.x, point.y));
     // Use the same selected doorway as interaction and return-to-city logic.
-    if (door) connect([door]);
-    for (const point of doorstep) pave(point.x, point.y, 'stone');
+    if (door) {
+      connect([door]);
+      // One compact threshold stone identifies the actual selected doorway.
+      // Do not pave every alternative doorstep candidate around the frontage.
+      pave(door.x, door.y, 'stone');
+    }
   }
 }

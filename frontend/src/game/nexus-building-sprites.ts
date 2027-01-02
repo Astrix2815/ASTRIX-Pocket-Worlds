@@ -10,22 +10,11 @@ export interface NexusCityAtlasSource { key: string; file: string; kind: 'interi
 export interface NexusCityBuildingSpriteAssignment { id: string; atlasKey: string; quadrant: 0 | 1 | 2 | 3; cellIndex?: number; background?: 'magenta'; }
 
 /**
- * Reviewed source art already in the repository is loaded only for Nexus Play
- * Mode. All twenty building identities use distinct hand-authored, palette-quantized
- * Phaser blueprints. Generated building renders remain archived visual references.
+ * All Nexus City source images and atlases are design references only.
+ * Runtime terrain, foliage, props, bridges, buildings, gateways and rooms are
+ * rendered from the shared code painter and 32-colour palette.
  */
-export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([
-  {
-    key: 'nexus-city-generated-nature-atlas',
-    file: '/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg',
-    kind: 'nature'
-  },
-  {
-    key: 'nexus-city-generated-paths-atlas',
-    file: '/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg',
-    kind: 'paths'
-  }
-]);
+export const NEXUS_CITY_ATLAS_SOURCES: readonly NexusCityAtlasSource[] = Object.freeze([]);
 
 /** Slightly smaller building art keeps large landmarks from swallowing nearby paths and residents. */
 export const NEXUS_CITY_BUILDING_DISPLAY_SCALE = NEXUS_CITY_VISUAL_SCALE.buildingFit;
@@ -72,24 +61,9 @@ export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|
   return getNexusBuildingBlueprint(identity) ? 'code' : undefined;
 }
 
-const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
-  'woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04',
-  'woods-tree-05','woods-tree-06','woods-tree-07','woods-tree-08',
-  'woods-tree-09','woods-tree-10',
-  'meadow-tree-west-edge','meadow-tree-east-edge',
-  'market-tree-west-edge','market-tree-east-edge',
-  'atrium-tree-west-edge','atrium-tree-east-edge',
-  'observatory-tree-west-approach','observatory-tree-east-approach',
-  'riverside-tree-west-bank','riverside-tree-west-south-bank',
-  'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
-] as const);
-
-/** Seven reviewed tree silhouettes rotate deterministically across all twenty-four fixed district tree fixture IDs. */
-export function getNexusCityNatureTextureKey(decorationId:string):string|undefined {
-  const fixtureIndex=NEXUS_CITY_TREE_FIXTURE_IDS.indexOf(decorationId as typeof NEXUS_CITY_TREE_FIXTURE_IDS[number]);
-  if(fixtureIndex<0)return undefined;
-  const sourceCell=NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS[fixtureIndex%NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.length];
-  return sourceCell===undefined?undefined:'nexus-city-tree-v2-cell-'+sourceCell;
+/** Source tree atlases are reference-only; live trees use drawCityFixture. */
+export function getNexusCityNatureTextureKey(_decorationId:string):undefined {
+  return undefined;
 }
 
 export function getNexusCityBuildingArtCoverage():{total:number;raster:number;codeFallback:number;archivedSource:number;covered:number}{
@@ -442,7 +416,8 @@ function makeAtlasGridCrop(
   return trimAlpha(canvas);
 }
 
-function registerGridAtlas(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerGridAtlas(
   scene:Phaser.Scene,
   sourceKey:string,
   columns:number,
@@ -467,7 +442,8 @@ function registerGridAtlas(
   return count;
 }
 
-function registerSelectedGridAtlas(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerSelectedGridAtlas(
   scene:Phaser.Scene,
   sourceKey:string,
   indices:readonly number[],
@@ -518,7 +494,8 @@ function makeWideIsoDiamondCrop(
   return wide;
 }
 
-function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetPrefix:string):number{
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetPrefix:string):number{
   if(!scene.textures.exists(sourceKey))return 0;
   const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
   let count=0;
@@ -588,7 +565,8 @@ export function getNexusCityDecorationTextureKey(_type:string,_id:string):undefi
 }
 
 
-function registerModularComponentCrops(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerModularComponentCrops(
   scene:Phaser.Scene,
   sourceKey:string,
   sheetIndex:number
@@ -666,13 +644,15 @@ const NEXUS_CITY_TREE_SOURCE_CROPS = Object.freeze([
   {left:0.483,top:0,width:0.090,height:0.22}
 ] as const);
 
-function findNexusCityTreeCrops(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function findNexusCityTreeCrops(
   _source:CanvasImageSource&{width:number;height:number}
 ):{left:number;top:number;width:number;height:number}[]{
   return NEXUS_CITY_TREE_SOURCE_CROPS.map(rect=>({...rect}));
 }
 
-function makeNatureCrop(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function makeNatureCrop(
   source: CanvasImageSource & { width:number; height:number },
   rect: { left:number; top:number; width:number; height:number }
 ): HTMLCanvasElement | undefined {
@@ -711,32 +691,16 @@ export const NEXUS_CITY_PROP_ART_SOURCE_CELLS:readonly number[]=Object.freeze(
   [...new Set(Object.values(NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE).flat())].sort((a,b)=>a-b)
 );
 
-function getStableAtlasChoice(id:string,count:number):number {
-  let hash=2166136261;
-  for(let index=0;index<id.length;index+=1){
-    hash^=id.charCodeAt(index);
-    hash=Math.imul(hash,16777619);
-  }
-  return (hash>>>0)%count;
-}
-
-export function getNexusCityPropTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  const sourceCells=NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE[fixtureType];
-  if(!sourceCells?.length)return undefined;
-  const sourceCell=sourceCells[getStableAtlasChoice(fixtureId,sourceCells.length)];
-  return sourceCell===undefined?undefined:'nexus-city-prop-v2-cell-'+sourceCell;
+/** Source prop atlases are reference-only; live fixtures use drawCityFixture. */
+export function getNexusCityPropTextureKey(_fixtureId:string,_fixtureType:string):undefined {
+  return undefined;
 }
 
 export const NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS:readonly number[]=Object.freeze([23,44]);
 
-const NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS:Readonly<Record<string,Readonly<Record<string,number>>>>=Object.freeze({
-  bridge:Object.freeze({'river-bridge-west':23,'river-bridge-east':23}),
-  waterfall:Object.freeze({'river-waterfall-west':44,'river-waterfall-east':44})
-});
-
-export function getNexusCityPathFixtureTextureKey(fixtureId:string,fixtureType:string):string|undefined {
-  const sourceCell=NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS[fixtureType]?.[fixtureId];
-  return sourceCell===undefined?undefined:'nexus-city-path-fixture-v2-cell-'+sourceCell;
+/** Source bridge/path atlases are reference-only; live geometry is code-drawn. */
+export function getNexusCityPathFixtureTextureKey(_fixtureId:string,_fixtureType:string):undefined {
+  return undefined;
 }
 
 /** Outdoor source crops are archived; Play Mode always calls drawCityFixture instead. */
@@ -746,104 +710,36 @@ export function getNexusCityFixtureTextureKey(_fixtureId:string,_fixtureType:str
 
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
 
-/** Called only in Nexus Play Mode after the reviewed source atlases have loaded. */
+/** Register only code-generated room canvases. Never inspect cached source image atlases. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
-  let count=0;
-  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
   let interiorArtCount=0;
   for(const buildingId of Object.keys(NEXUS_CITY_INTERIOR_ASSIGNMENTS)){
     const key=getNexusCityInteriorTextureKey(buildingId);
     if(!key||scene.textures.exists(key))continue;
     const canvas=createNexusCityInteriorCanvas(buildingId);
     if(!canvas)continue;
-    scene.textures.addCanvas(key,canvas);interiorArtCount++;
+    scene.textures.addCanvas(key,canvas);
+    interiorArtCount++;
   }
-  document.documentElement.dataset.nexusCityInteriorArtCoverage=String(interiorArtCount)+'/20';
-  document.documentElement.dataset.nexusCityInteriorRenderer='20-unique-2px-pixel-rooms';
-  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer='twenty-hand-authored-palette-quantized-blueprints';
-  document.documentElement.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
-  document.documentElement.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
-  document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn';
-  document.documentElement.dataset.nexusCityBuildingArtCoverage=JSON.stringify(
+
+  const root=document.documentElement;
+  root.dataset.nexusCityArtworkSourcePolicy='reference-only';
+  root.dataset.nexusCityArtworkRuntimeRenderer='code-only';
+  root.dataset.nexusCityArtworkLoadedSourceCount='0';
+  root.dataset.nexusCityBuildingSourceArtCoverage='0/20';
+  root.dataset.nexusCityBuildingSourceCropCount='0';
+  root.dataset.nexusCityBuildingRasterDisplayCoverage='0/20';
+  root.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
+  root.dataset.nexusCityBuildingRenderer='code-blueprint';
+  root.dataset.nexusCityGatewayRenderer='hand-authored-nine-pixel-gateways';
+  root.dataset.nexusCityFixtureRenderer='hand-authored-2px-pixel-fixtures';
+  root.dataset.nexusCityOutdoorArtMode='code-drawn';
+  root.dataset.nexusCityBuildingArtCoverage=JSON.stringify(
     Object.fromEntries(NEXUS_BUILDING_BLUEPRINTS.map(blueprint=>[blueprint.id,1]))
   );
-  document.documentElement.dataset.nexusCityBuildingSourceCropCount='0';
-  document.documentElement.dataset.nexusCityBuildingSourceArtCoverage='0/20';
-  document.documentElement.dataset.nexusCityBuildingCodeBlueprintCoverage='20/20';
-  document.documentElement.dataset.nexusCityBuildingRenderer='twenty-hand-authored-palette-quantized-blueprints';
-  document.documentElement.dataset.nexusCityOutdoorArtMode='code-drawn-buildings-and-environment';
-  let modularComponentCount=0;
-  for(let i=0;i<4;i++){
-    const sourceKey='nexus-city-modular-buildings-'+i, targetKey='nexus-city-modular-transparent-'+i;
-    if(scene.textures.exists(sourceKey)){
-      modularComponentCount+=registerModularComponentCrops(scene,sourceKey,i);
-    }
-    if(scene.textures.exists(targetKey)||!scene.textures.exists(sourceKey))continue;
-    const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
-    const context=canvas.getContext('2d',{willReadFrequently:true});if(!context)continue;
-    context.drawImage(source,0,0);removeWhiteBorder(context,canvas.width,canvas.height);
-    const pixelAtlas=pixelateCanvas(canvas);
-    if(!pixelAtlas)continue;
-    scene.textures.addCanvas(targetKey,pixelAtlas);count++;
-  }
-  document.documentElement.dataset.nexusModuleComponents=String(modularComponentCount);
-  const natureKey='nexus-city-nature-atlas';
-  if(scene.textures.exists(natureKey)){
-    const source=scene.textures.get(natureKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
-    const treeCrops=findNexusCityTreeCrops(source);
-    treeCrops.forEach((rect,index)=>{
-      const key='nexus-city-tree-'+index;
-      if(scene.textures.exists(key))return;
-      const crop=makeNatureCrop(source,rect);
-      if(!crop)return;
-      const canvas=pixelateCanvas(crop,72,112);
-      if(!canvas)return;
-      scene.textures.addCanvas(key,canvas);count++;
-    });
-    document.documentElement.dataset.nexusCityTreeArt=String(
-      NEXUS_CITY_TREE_SOURCE_CROPS.filter((_,index)=>scene.textures.exists('nexus-city-tree-'+index)).length
-    );
-  }
-  // Seven complete first-row tree silhouettes from the new Magnific atlas.
-  // Cropped/non-tree lower-row props remain archived for later review.
-  count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS,9,4,'nexus-city-tree-v2-cell-',72,112,'paper');
-  document.documentElement.dataset.nexusCityTreeArtV2=String(
-    NEXUS_CITY_GENERATED_TREE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-tree-v2-cell-'+index)).length+'/7'
-  );
-  // Fifteen clean furniture, market, garden and landmark cells from the same
-  // reviewed sheet cover ninety-eight existing visual-only fixture positions.
-  count+=registerSelectedGridAtlas(scene,'nexus-city-generated-nature-atlas',NEXUS_CITY_PROP_ART_SOURCE_CELLS,9,4,'nexus-city-prop-v2-cell-',96,112,'paper');
-  document.documentElement.dataset.nexusCityPropArtV2=String(
-    NEXUS_CITY_PROP_ART_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-prop-v2-cell-'+index)).length+'/15'
-  );
-  // Only the complete arched bridge and waterfall chute are compatible with
-  // the live isometric fixture layer; raised ground/path tiles remain archived.
-  count+=registerSelectedGridAtlas(
-    scene,'nexus-city-generated-paths-atlas',NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS,
-    9,5,'nexus-city-path-fixture-v2-cell-',128,112,'paper'
-  );
-  document.documentElement.dataset.nexusCityPathFixtureArtV2=String(
-    NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS.filter(index=>scene.textures.exists('nexus-city-path-fixture-v2-cell-'+index)).length+'/2'
-  );
-  // Additional environment sheets are cut into individual 2px-grid sprites.
-  count+=registerGridAtlas(scene,'nexus-city-ground-atlas',9,5,'nexus-city-ground-',64,48,'paper');
-  count+=registerGridAtlas(scene,'nexus-city-path-atlas',14,8,'nexus-city-path-',64,48,'paper');
-  count+=registerGridAtlas(scene,'nexus-city-elevation-atlas',8,4,'nexus-city-elevation-',96,72,'paper');
-  count+=registerGridAtlas(scene,'nexus-city-biome-atlas',15,8,'nexus-city-biome-',64,56,'black');
-  count+=registerGridAtlas(scene,'nexus-city-vfx-atlas',7,4,'nexus-city-vfx-',96,96,'charcoal');
-  // Seasonal ambience is drawn directly in code; the mixed Gemini weather atlas stays archived.
-  // Magnific Auto v1: isolated transparent sprites from a coherent new city art pass.
-  count+=registerGridAtlas(scene,'nexus-city-ai-gates-atlas',3,2,'nexus-city-ai-gate-',128,152,'transparent');
-  count+=registerGridAtlas(scene,'nexus-city-ai-gates-secondary-atlas',2,2,'nexus-city-ai-gate-secondary-',128,152,'checkerboard');
-  count+=registerWideIsoDiamondAtlas(scene,'nexus-city-ai-road-atlas','nexus-city-ai-road-');
-  // Magnific Auto v2: sixteen isolated scenic fixture sprites. The source sheet
-  // uses checkerboard stock; border-connected paper removal clears it per cell.
-  count+=registerGridAtlas(scene,'nexus-city-ai-props-atlas',4,4,'nexus-city-ai-prop-',128,152,'checkerboard');
-  // The remaining generated atlases are intentionally reference-only. The
-  // corresponding live elements are painted by drawCityFixture and
-  // drawWorldDecoration so every district shares one crisp 2px pixel style.
-  document.documentElement.dataset.nexusCityCodeFixtureArt='phaser-pixel';
-  return count;
+  root.dataset.nexusCityInteriorArtCoverage=String(interiorArtCount)+'/20';
+  root.dataset.nexusCityInteriorRenderer='20-unique-2px-pixel-rooms';
+  root.dataset.nexusCitySourceAtlasRuntime='disabled';
+  root.dataset.nexusCityCodeFixtureArt='phaser-pixel';
+  return interiorArtCount;
 }

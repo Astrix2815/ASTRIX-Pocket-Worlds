@@ -7,7 +7,7 @@ import { createMultiverseLobbyWorld, NEXUS_CITY_PREVIEW_DISTRICTS } from './mult
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
 
 describe('unified Nexus City streets', () => {
-  it('connects every district and canonical building doorstep through walkable paving', () => {
+  it('connects every district and canonical building doorstep through paved streets and grassy footpaths', () => {
     const world = createMultiverseLobbyWorld();
     const grid = createAvatarWalkabilityGrid(world);
     const queue = [{ x: 61, y: 60 }];
@@ -16,8 +16,9 @@ describe('unified Nexus City streets', () => {
       const p = queue[i]!;
       for (const [dx, dy] of [[0,1],[1,0],[-1,0],[0,-1]]) {
         const x = p.x + dx!, y = p.y + dy!, key = x + ',' + y;
+        // Secondary paths are intentionally natural grass footpaths. Reachability
+        // follows the collision grid, not only the material painted on top.
         if (visited.has(key) || !isAvatarCellWalkableInGrid(grid, { x, y })) continue;
-        if (!['sand','stone','water'].includes(world.tiles[y]![x]!)) continue;
         visited.add(key);
         queue.push({ x, y });
       }
@@ -37,7 +38,11 @@ describe('unified Nexus City streets', () => {
       const blueprint = NEXUS_BUILDING_BLUEPRINTS.find(b => b.id === building.templateId)!;
       const candidates = getNexusBuildingDoorstepCandidates(building, blueprint.footprint);
       const door = candidates.find(p => isAvatarCellWalkableInGrid(grid, p));
-      if (!door || !visited.has(door.x + ',' + door.y)) missing.push({ id:building.id, door, candidates });
+      if (!door || !visited.has(door.x + ',' + door.y)) {
+        missing.push({ id:building.id, door, candidates });
+      } else {
+        expect(['stone','sand'], building.id + ' selected doorway hardstand').toContain(world.tiles[door.y]?.[door.x]);
+      }
     }
     expect(missing).toEqual([]);
   });
@@ -97,10 +102,14 @@ describe('unified Nexus City streets', () => {
     };
     expect(counts('garden').grass).toBeGreaterThan(10);
     expect(counts('clearing').grass).toBeGreaterThan(10);
-    expect(counts('square').stone).toBeGreaterThan(100);
-    // Market courts must keep real planted pockets between the promenade,
-    // trading aisle and vendor pads rather than becoming paved rectangles.
-    expect(counts('market').grass).toBeGreaterThan(20);
-    expect(counts('market').stone).toBeGreaterThan(100);
+    expect(counts('square').stone).toBeGreaterThan(25);
+    expect(counts('square').grass).toBeGreaterThan(45);
+    expect(counts('square').sand).toBeGreaterThan(10);
+    // Market courts keep planted pockets between the promenade, trading aisle
+    // and vendor pads instead of turning into solid paved rectangles.
+    expect(counts('market').grass).toBeGreaterThan(200);
+    expect(counts('market').stone).toBeGreaterThan(40);
+    // Aggregate counts guarantee that market courts are predominantly
+    // planted while enough compact vendor hardstands remain code-paved.
   });
 });

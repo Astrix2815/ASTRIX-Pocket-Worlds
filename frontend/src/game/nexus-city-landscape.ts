@@ -1,17 +1,8 @@
 import { createAvatarWalkabilityGrid, isAvatarCellWalkableInGrid } from '../core/world-avatar';
 import type { WorldDocument } from '../core/world';
-import { getNexusCityDistrict, type NexusCityDistrictId } from './nexus-city-block-plan';
+import { getNexusCityDistrict } from './nexus-city-block-plan';
 import type { LobbyCityFixture } from './multiverse-lobby';
-
-type Plant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush';
-const PLANTS: Record<NexusCityDistrictId, readonly Plant[]> = {
-  residential:['flower-bed','herb-patch','shrub'],
-  commercial:['flower-bed','shrub'],
-  creative:['mossy-stone','flower-bed','shrub'],
-  nature:['fern','berry-bush','mossy-stone'],
-  community:['fern','flower-bed','shrub'],
-  heartroot:['flower-bed','shrub','herb-patch']
-};
+import { getNexusDistrictArtProfile, NEXUS_CITY_DISTRICT_IDS } from './nexus-city-art-direction';
 
 /** Low planted borders fill greenways while leaving roads, doorways and saves unchanged. */
 export function getNexusCityLandscapeFixtures(
@@ -19,7 +10,16 @@ export function getNexusCityLandscapeFixtures(
 ): LobbyCityFixture[] {
   if (world.id !== 'astrix-multiverse-lobby') return [];
   const grid=createAvatarWalkabilityGrid(world);
-  const occupied=existing.map(({x,y})=>({x,y}));
+  // Keep a soft-spacing list for larger planting/trees, plus a strict blocker
+  // list for resident/building/portal anchors. Small ground-cover details may
+  // sit beside existing benches and pots, but never on top of them.
+  const strictBlockers=world.decorations
+    .filter(item=>item.type==='npc'||item.type==='house'||item.type==='portal')
+    .map(({x,y})=>({x,y}));
+  const occupied=[
+    ...existing.map(({x,y})=>({x,y})),
+    ...strictBlockers
+  ];
   const result:LobbyCityFixture[]=[];
   const beds:readonly (readonly [number,number])[]=[
     [5,58],[16,62],[29,58],[35,70],[7,74], // residential lanes
@@ -83,21 +83,21 @@ export function getNexusCityLandscapeFixtures(
     [47,61],[55,74],[66,76],[74,69],[57,89],[69,92],[80,104],[95,102],
     [107,109],[97,116],[18,85],[29,96]
   ];
-  const isClearGrass=(x:number,y:number,radius:number):boolean=>{
+  const isClearGrass=(x:number,y:number,radius:number,minimumGap=radius+2):boolean=>{
     for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
       if(world.tiles[y+dy]?.[x+dx]!=='grass'||!isAvatarCellWalkableInGrid(grid,{x:x+dx,y:y+dy}))return false;
     }
-    return !occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<radius+2);
+    return !occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<minimumGap);
   };
   const groveOffsets:readonly (readonly [number,number])[]=[
     [0,0],[3,1],[-3,1],[1,3],[-1,-3],[4,-2],[-4,-2],[2,-4],[-2,4]
   ];
-  for(let grove=0;grove<groves.length;grove++){
+  for(let grove=0;grove<groves.length;grove+=4){
     const [cx,cy]=groves[grove]!;
     let trees=0,bench=false;
     for(const [dx,dy] of groveOffsets){
       const x=cx+dx,y=cy+dy;
-      if(trees<3&&isClearGrass(x,y,1)){
+      if(trees<getNexusDistrictArtProfile(getNexusCityDistrict(cx,cy) ?? 'residential').groveTreeCount&&isClearGrass(x,y,1)){
         result.push({id:'city-grove-'+grove+'-tree-'+trees,type:'tree',x,y});
         occupied.push({x,y});trees++;
       }else if(trees>0&&!bench&&isClearGrass(x,y,0)){
@@ -117,19 +117,19 @@ export function getNexusCityLandscapeFixtures(
       if (occupied.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2)) continue;
       const district=getNexusCityDistrict(x,y);
       if (!district) continue;
-      const choices=PLANTS[district],type=choices[(bed+i)%choices.length]!;
+      const choices=getNexusDistrictArtProfile(district).plantFamilies,type=choices[(bed+i)%choices.length]!;
       result.push({id:'city-greenway-'+bed+'-'+i,type,x,y});
       occupied.push({x,y});
     }
   }
   // Guarantee that every district receives visible public greenery even when
   // later street/building edits consume one of the hand-authored planting beds.
-  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+  for(const district of NEXUS_CITY_DISTRICT_IDS){
     if(result.some(item=>getNexusCityDistrict(item.x,item.y)===district&&item.id.startsWith('city-greenway-')))continue;
     let placed=false;
     for(let y=4;y<world.height-4&&!placed;y++)for(let x=4;x<world.width-4&&!placed;x++){
       if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,0))continue;
-      const choices=PLANTS[district];
+      const choices=getNexusDistrictArtProfile(district).plantFamilies;
       const type=choices[result.length%choices.length]!;
       result.push({id:'city-greenway-fallback-'+district,type,x,y});
       occupied.push({x,y});
@@ -138,14 +138,14 @@ export function getNexusCityLandscapeFixtures(
   }
   // Apply the same safety net to public groves: one small grove per district
   // is guaranteed without placing trees on roads, water, plots or doorsteps.
-  for(const district of Object.keys(PLANTS) as NexusCityDistrictId[]){
+  for(const district of NEXUS_CITY_DISTRICT_IDS){
     if(result.some(item=>item.type==='tree'&&getNexusCityDistrict(item.x,item.y)===district))continue;
     let groveIndex=0;
     for(let y=4;y<world.height-4&&groveIndex<1;y++)for(let x=4;x<world.width-4&&groveIndex<1;x++){
       if(getNexusCityDistrict(x,y)!==district||!isClearGrass(x,y,1))continue;
       let trees=0;
       for(const [dx,dy] of groveOffsets){
-        if(trees>=3)break;
+        if(trees>=getNexusDistrictArtProfile(district).groveTreeCount)break;
         const tx=x+dx,ty=y+dy;
         if(!isClearGrass(tx,ty,1))continue;
         result.push({id:'city-grove-fallback-'+district+'-tree-'+trees,type:'tree',x:tx,y:ty});
@@ -164,5 +164,35 @@ export function getNexusCityLandscapeFixtures(
       if(trees>0)groveIndex++;
     }
   }
+  // Neighbourhood infill: one small botanical group per staggered 7×7
+  // macro-cell. Search every tile in a macro-cell in a seed-shuffled order,
+  // so a paved path at the preferred point does not discard the whole garden.
+  const detailOffsets:readonly (readonly [number,number])[]=Object.freeze(
+    Array.from({length:81},(_,index)=>[index%9,Math.floor(index/9)] as const)
+  );
+  for(let cy=6;cy<world.height-9;cy+=9){
+    for(let cx=6;cx<world.width-9;cx+=9){
+      const baseDistrict=getNexusCityDistrict(cx+4,cy+4);
+      if(!baseDistrict)continue;
+      const seed=((cx*73856093)^(cy*19349663)^(baseDistrict.length*83492791))>>>0;
+      if(seed%3===0)continue;
+      const offsetStart=(seed>>>9)%detailOffsets.length;
+      for(let attempt=0;attempt<detailOffsets.length;attempt++){
+        const offset=detailOffsets[(offsetStart+attempt)%detailOffsets.length]!;
+        const x=cx+offset[0],y=cy+offset[1];
+        const district=getNexusCityDistrict(x,y);
+        if(!district||!isClearGrass(x,y,0,1))continue;
+        if(strictBlockers.some(p=>Math.abs(p.x-x)+Math.abs(p.y-y)<2))continue;
+        const choices=getNexusDistrictArtProfile(district).plantFamilies;
+        const type=choices[((seed>>>13)+attempt)%choices.length]!;
+        result.push({id:'city-district-detail-'+district+'-'+cx+'-'+cy,type,x,y});
+        // Details may neighbour ordinary props, but exact occupancy is blocked
+        // for later macro-cells so no two generated objects share a tile.
+        occupied.push({x,y});
+        break;
+      }
+    }
+  }
+
   return result;
 }

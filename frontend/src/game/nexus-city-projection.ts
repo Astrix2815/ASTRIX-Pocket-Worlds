@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
+import { quantizePixelColor } from './pixel-art-palette';
 import { getNexusCityDistrict } from './nexus-city-block-plan';
+import { getNexusDistrictArtProfile, shouldPlaceNexusDistrictAccent } from './nexus-city-art-direction';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
@@ -64,17 +66,13 @@ export function getNexusIsoDistrictGroundAccent(
   cellY:number,
   hasWaterEdge=false
 ):NexusIsoDistrictGroundAccent|undefined{
-  const zone=getNexusIsoDistrictArtZone(cellX,cellY);
-  if(!zone)return undefined;
+  const district=getNexusCityDistrict(cellX,cellY);
+  if(!district)return undefined;
+  const profile=getNexusDistrictArtProfile(district);
   const seed=hashCell(cellX,cellY);
-  switch(zone){
-    case 'meadow-homes': return (seed&7)===5?'meadow-clover':undefined;
-    case 'market-street': return (seed&7)===3?'market-leaf':undefined;
-    case 'central-atrium': return (seed&7)===3?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&7)===5?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&1)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&3)===1?'woods-moss':undefined;
-  }
+  return shouldPlaceNexusDistrictAccent(district,seed,hasWaterEdge)
+    ? profile.accent
+    : undefined;
 }
 
 export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
@@ -284,7 +282,7 @@ function pixel(
   height: number,
   alpha = 1
 ): void {
-  graphics.fillStyle(color, alpha);
+  graphics.fillStyle(quantizePixelColor(color), alpha);
   graphics.fillRect(snap(x), snap(y), Math.max(STEP, snap(width)), Math.max(STEP, snap(height)));
 }
 
@@ -298,7 +296,7 @@ function pixelPolygon(
   if (points.length < 3) return;
   const minY = Math.floor(Math.min(...points.map((point) => point.y)) / STEP) * STEP;
   const maxY = Math.ceil(Math.max(...points.map((point) => point.y)) / STEP) * STEP;
-  graphics.fillStyle(color, alpha);
+  graphics.fillStyle(quantizePixelColor(color), alpha);
   for (let y = minY; y < maxY; y += STEP) {
     const scanY = y + STEP / 2;
     const intersections: number[] = [];
@@ -385,8 +383,8 @@ export function getNexusIsoGrassFlowerPalette(
 export type NexusIsoGrassGroundDetail='meadow-tuft'|'fern-patch'|'moss-patch'|'wildflower-bed';
 
 /**
- * Moderate, deterministic ground dressing: broad readable clusters instead of isolated
- * 2px leaf and petal flecks. The masks stay mutually exclusive to prevent checkerboard clutter. The bit masks are mutually exclusive.
+ * Moderate, deterministic ground dressing: broad readable clusters with intentional
+ * breathing room. The mutually exclusive masks leave open grass between planting groups.
  */
 export function getNexusIsoGrassGroundDetail(
   cellX:number,
@@ -399,9 +397,11 @@ export function getNexusIsoGrassGroundDetail(
   const centerX=1+((patchSeed>>>8)%6),centerY=1+((patchSeed>>>13)%6);
   const dx=Math.abs((cellX%8)-centerX),dy=Math.abs((cellY%8)-centerY);
   const roll=patchSeed%100;
-  if(roll<12&&dx+dy<=2)return 'wildflower-bed';
-  if(roll>=12&&roll<27&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
-  if(roll>=27&&roll<45&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
+  // Keep botanical clusters legible at gameplay zoom. Reserve most macro-cells
+  // as open meadow, then use a lower independent tuft rate for subtle texture.
+  if(roll<9&&dx+dy<=2)return 'wildflower-bed';
+  if(roll>=9&&roll<21&&((dx<=2&&dy<=1)||(dx<=1&&dy<=2)))return 'fern-patch';
+  if(roll>=21&&roll<35&&dx<=2&&dy<=2&&dx+dy<=3)return 'moss-patch';
   const tuftSeed=hashCell(cellX+509,cellY+701);
   if((tuftSeed&15)===0)return 'meadow-tuft';
   return undefined;
@@ -513,6 +513,29 @@ export function getNexusIsoWaterCornerJoinMask(
   return (north&&west?1:0)|(north&&east?2:0)|(east&&south?4:0)|(south&&west?8:0);
 }
 
+/** Corner joins for a rule-driven 8-neighbour terrain autotile.
+ * NW=1, NE=2, SE=4, SW=8. A corner joins only when both edge materials agree
+ * and the diagonal does not continue the current tile material.
+ */
+export function getNexusIsoTerrainCornerJoinMask(
+  tile:TileType,
+  neighbours:Pick<NexusIsoTileNeighbours,
+    'north'|'east'|'south'|'west'|'northEast'|'southEast'|'southWest'|'northWest'>
+):number{
+  const joins=[
+    {bit:1,first:neighbours.north,second:neighbours.west,diagonal:neighbours.northWest},
+    {bit:2,first:neighbours.north,second:neighbours.east,diagonal:neighbours.northEast},
+    {bit:4,first:neighbours.east,second:neighbours.south,diagonal:neighbours.southEast},
+    {bit:8,first:neighbours.south,second:neighbours.west,diagonal:neighbours.southWest}
+  ] as const;
+  return joins.reduce((mask,join)=>(
+    join.first!==undefined&&join.second!==undefined&&
+    join.first!==tile&&join.second!==tile&&join.first===join.second&&
+    join.diagonal!==tile
+      ?mask|join.bit:mask
+  ),0);
+}
+
 function drawIsoTerrainTransitions(
   graphics: Phaser.GameObjects.Graphics,
   points: readonly NexusIsoPoint[],
@@ -537,7 +560,9 @@ function drawIsoTerrainTransitions(
   }
 
   // Join adjoining shoreline ribbons at diamond corners, avoiding stair-step gaps.
-  const cornerMask=getNexusIsoWaterCornerJoinMask(tile,neighbours);
+  const cornerMask=tile==='water'
+    ?getNexusIsoWaterCornerJoinMask(tile,neighbours)
+    :getNexusIsoTerrainCornerJoinMask(tile,neighbours);
   const cornerScale=tile==='water'?1/3:1;
   const joins=[
     {bit:1,corner:points[0]!,first:{x:-12*cornerScale,y:6*cornerScale},middle:{x:0,y:12*cornerScale},last:{x:12*cornerScale,y:6*cornerScale},neighbour:neighbours.north},
@@ -577,7 +602,7 @@ export function drawNexusIsoGroundShadow(
     const oval = Math.sin(Math.PI * progress);
     const rowWidth = Math.max(STEP, snap(safeWidth * (0.58 + 0.42 * oval)));
     const rowAlpha = Math.max(0, Math.min(1, opacity * (0.58 + 0.42 * oval)));
-    graphics.fillStyle(color, rowAlpha);
+    graphics.fillStyle(quantizePixelColor(color), rowAlpha);
     graphics.fillRect(snap(centerX - rowWidth / 2), snap(centerY - safeHeight / 2 + row * STEP), rowWidth, STEP);
   }
 }

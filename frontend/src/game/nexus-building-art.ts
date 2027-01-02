@@ -5,11 +5,14 @@ import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import { getNexusSecondaryBuilding } from './nexus-secondary-buildings';
 import { getNexusCityDistrictAccent } from './nexus-city-ecosystem-artwork';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
+import { ASTRIX_MATERIAL_RAMPS, getNexusDistrictArtProfile } from './nexus-city-art-direction';
+import type { NexusCityDistrictId } from './nexus-city-block-plan';
 
 export interface NexusBuildingBlueprint {
   id: string;
   name: string;
   family: string;
+  district: NexusCityDistrictId;
   footprint: readonly [number, number];
   silhouette: string;
   signature: readonly string[];
@@ -17,26 +20,26 @@ export interface NexusBuildingBlueprint {
 
 /** Twenty authored landmarks: shared construction details, never a shared house silhouette. */
 export const NEXUS_BUILDING_BLUEPRINTS: readonly NexusBuildingBlueprint[] = Object.freeze([
-  { id: 'city-building-cottage-01', name: 'Meadow Cottage', family: 'meadow-cottage', footprint: [4, 4], silhouette: 'offset-gable-and-eyebrow-dormer', signature: ['offset roof ridge', 'stone chimney', 'covered porch', 'flower boxes'] },
-  { id: 'city-building-greenhouse-02', name: 'Glasshouse Conservatory', family: 'glasshouse', footprint: [5, 5], silhouette: 'curved-glass-vault-wing', signature: ['curved glazed roof', 'brass ribs', 'visible planting benches', 'ridge ventilator'] },
-  { id: 'city-building-townhouse-03', name: 'Meadow Rowhouse', family: 'meadow-rowhouse', footprint: [5, 6], silhouette: 'jettied-two-storey-gable', signature: ['projecting upper floor', 'balcony', 'three upper windows', 'stone ground floor'] },
-  { id: 'city-building-cottage-04', name: 'Riverside Cottage', family: 'riverside-cottage', footprint: [4, 4], silhouette: 'cross-gable-with-waterside-veranda', signature: ['cross gable', 'round attic window', 'waterside veranda', 'short dock'] },
-  { id: 'city-building-market-workshop-05', name: 'Market Hall', family: 'market-hall', footprint: [5, 4], silhouette: 'twin-gable-three-bay-shopfront', signature: ['paired roof peaks', 'three arched shop bays', 'striped canopy', 'hanging emblem'] },
-  { id: 'city-building-market-workshop-06', name: 'Clockwork Workshop', family: 'clockwork-workshop', footprint: [5, 4], silhouette: 'sawtooth-roof-and-tall-flue', signature: ['stepped sawtooth monitors', 'brick flue', 'double workshop doors', 'gear plaque'] },
-  { id: 'city-building-market-workshop-07', name: 'Village Bakery', family: 'village-bakery', footprint: [5, 4], silhouette: 'rounded-oven-roof-and-awning', signature: ['curved oven-like roof', 'oven chimney', 'bread display window', 'warm striped awning'] },
-  { id: 'city-building-artisan-guild-08', name: 'Artisan Guildhall', family: 'guildhall', footprint: [5, 5], silhouette: 'high-gable-and-offset-bell-tower', signature: ['high central gable', 'offset bell tower', 'arched entrance', 'guild crest'] },
-  { id: 'city-building-observatory-09', name: 'Astral Dome Observatory', family: 'astral-dome', footprint: [7, 7], silhouette: 'octagonal-drum-and-ribbed-dome', signature: ['faceted stone drum', 'ribbed dome', 'brass celestial ring', 'projecting telescope'] },
-  { id: 'city-building-observatory-10', name: 'Meridian Clocktower', family: 'meridian-clocktower', footprint: [7, 7], silhouette: 'slender-tower-with-copper-onion-cap', signature: ['slender tower shaft', 'star clock face', 'open viewing gallery', 'onion dome'] },
-  { id: 'city-building-observatory-11', name: 'Moon Archive', family: 'moon-archive', footprint: [7, 7], silhouette: 'stepped-hip-roof-and-lunar-rose-window', signature: ['stepped slate roof', 'moon rose window', 'stone buttresses', 'star-map frieze'] },
-  { id: 'city-building-artisan-guild-12', name: 'Creator Gallery', family: 'creator-gallery', footprint: [5, 5], silhouette: 'long-gallery-with-skylight-lanterns', signature: ['long gallery roof', 'two skylight lanterns', 'display glazing', 'hanging pennants'] },
-  { id: 'city-building-riverside-inn-13', name: 'Willowbank Inn', family: 'willowbank-inn', footprint: [6, 5], silhouette: 'broad-hip-roof-three-dormers', signature: ['broad roof plane', 'three dormers', 'deep timber veranda', 'waterside lanterns'] },
-  { id: 'city-building-cottage-14', name: 'Willow Cottage', family: 'willow-cottage', footprint: [4, 4], silhouette: 'bell-curved-roof-with-upturned-eaves', signature: ['curved upturned eaves', 'round attic window', 'hanging willow vines', 'small side porch'] },
-  { id: 'city-building-riverside-inn-15', name: 'Harbour Boathouse', family: 'harbour-boathouse', footprint: [6, 5], silhouette: 'boat-arch-and-upper-guest-rooms', signature: ['wide boat arch', 'upper guest windows', 'quay steps', 'rope mooring posts'] },
-  { id: 'city-building-townhouse-16', name: 'Canal Corner House', family: 'canal-corner-house', footprint: [5, 6], silhouette: 'paired-offset-gables-wraparound-balcony', signature: ['paired roof gables', 'wraparound balcony', 'projecting bay window', 'corner shopfront'] },
-  { id: 'city-building-forest-cabin-17', name: 'Pinecrest A-Frame', family: 'pinecrest-aframe', footprint: [4, 4], silhouette: 'full-height-steep-a-frame', signature: ['steep A-frame', 'exposed log ends', 'stone hearth chimney', 'deep timber porch'] },
-  { id: 'city-building-forest-cabin-18', name: 'Herbalist Cabin', family: 'herbalist-cabin', footprint: [4, 4], silhouette: 'cottage-with-drying-lean-to', signature: ['mossy gable', 'attached drying shed', 'hanging herb bundles', 'round apothecary window'] },
-  { id: 'city-building-garden-house-19', name: 'Sunroom Garden House', family: 'sunroom-garden-house', footprint: [5, 5], silhouette: 'stone-cottage-with-curved-glass-wing', signature: ['stone cottage core', 'curved conservatory wing', 'copper roof ribs', 'raised planting beds'] },
-  { id: 'city-building-cottage-20', name: 'Whisperwood Cottage', family: 'whisperwood-cottage', footprint: [4, 4], silhouette: 'low-mossed-hip-roof', signature: ['low broad hip roof', 'moss and vine edging', 'deep-set round door', 'woodland path'] }
+  { id: 'city-building-cottage-01', name: 'Meadow Cottage', family: 'meadow-cottage', district: 'residential', footprint: [4, 4], silhouette: 'offset-gable-and-eyebrow-dormer', signature: ['offset roof ridge', 'stone chimney', 'covered porch', 'flower boxes'] },
+  { id: 'city-building-greenhouse-02', name: 'Glasshouse Conservatory', family: 'glasshouse', district: 'residential', footprint: [5, 5], silhouette: 'curved-glass-vault-wing', signature: ['curved glazed roof', 'brass ribs', 'visible planting benches', 'ridge ventilator'] },
+  { id: 'city-building-townhouse-03', name: 'Meadow Rowhouse', family: 'meadow-rowhouse', district: 'residential', footprint: [5, 6], silhouette: 'jettied-two-storey-gable', signature: ['projecting upper floor', 'balcony', 'three upper windows', 'stone ground floor'] },
+  { id: 'city-building-cottage-04', name: 'Riverside Cottage', family: 'riverside-cottage', district: 'community', footprint: [4, 4], silhouette: 'cross-gable-with-waterside-veranda', signature: ['cross gable', 'round attic window', 'waterside veranda', 'short dock'] },
+  { id: 'city-building-market-workshop-05', name: 'Market Hall', family: 'market-hall', district: 'commercial', footprint: [5, 4], silhouette: 'twin-gable-three-bay-shopfront', signature: ['paired roof peaks', 'three arched shop bays', 'striped canopy', 'hanging emblem'] },
+  { id: 'city-building-market-workshop-06', name: 'Clockwork Workshop', family: 'clockwork-workshop', district: 'commercial', footprint: [5, 4], silhouette: 'sawtooth-roof-and-tall-flue', signature: ['stepped sawtooth monitors', 'brick flue', 'double workshop doors', 'gear plaque'] },
+  { id: 'city-building-market-workshop-07', name: 'Village Bakery', family: 'village-bakery', district: 'commercial', footprint: [5, 4], silhouette: 'rounded-oven-roof-and-awning', signature: ['curved oven-like roof', 'oven chimney', 'bread display window', 'warm striped awning'] },
+  { id: 'city-building-artisan-guild-08', name: 'Artisan Guildhall', family: 'guildhall', district: 'creative', footprint: [5, 5], silhouette: 'high-gable-and-offset-bell-tower', signature: ['high central gable', 'offset bell tower', 'arched entrance', 'guild crest'] },
+  { id: 'city-building-observatory-09', name: 'Astral Dome Observatory', family: 'astral-dome', district: 'creative', footprint: [7, 7], silhouette: 'octagonal-drum-and-ribbed-dome', signature: ['faceted stone drum', 'ribbed dome', 'brass celestial ring', 'projecting telescope'] },
+  { id: 'city-building-observatory-10', name: 'Meridian Clocktower', family: 'meridian-clocktower', district: 'creative', footprint: [7, 7], silhouette: 'slender-tower-with-copper-onion-cap', signature: ['slender tower shaft', 'star clock face', 'open viewing gallery', 'onion dome'] },
+  { id: 'city-building-observatory-11', name: 'Moon Archive', family: 'moon-archive', district: 'creative', footprint: [7, 7], silhouette: 'stepped-hip-roof-and-lunar-rose-window', signature: ['stepped slate roof', 'moon rose window', 'stone buttresses', 'star-map frieze'] },
+  { id: 'city-building-artisan-guild-12', name: 'Creator Gallery', family: 'creator-gallery', district: 'creative', footprint: [5, 5], silhouette: 'long-gallery-with-skylight-lanterns', signature: ['long gallery roof', 'two skylight lanterns', 'display glazing', 'hanging pennants'] },
+  { id: 'city-building-riverside-inn-13', name: 'Willowbank Inn', family: 'willowbank-inn', district: 'community', footprint: [6, 5], silhouette: 'broad-hip-roof-three-dormers', signature: ['broad roof plane', 'three dormers', 'deep timber veranda', 'waterside lanterns'] },
+  { id: 'city-building-cottage-14', name: 'Willow Cottage', family: 'willow-cottage', district: 'residential', footprint: [4, 4], silhouette: 'bell-curved-roof-with-upturned-eaves', signature: ['curved upturned eaves', 'round attic window', 'hanging willow vines', 'small side porch'] },
+  { id: 'city-building-riverside-inn-15', name: 'Harbour Boathouse', family: 'harbour-boathouse', district: 'community', footprint: [6, 5], silhouette: 'boat-arch-and-upper-guest-rooms', signature: ['wide boat arch', 'upper guest windows', 'quay steps', 'rope mooring posts'] },
+  { id: 'city-building-townhouse-16', name: 'Canal Corner House', family: 'canal-corner-house', district: 'community', footprint: [5, 6], silhouette: 'paired-offset-gables-wraparound-balcony', signature: ['paired roof gables', 'wraparound balcony', 'projecting bay window', 'corner shopfront'] },
+  { id: 'city-building-forest-cabin-17', name: 'Pinecrest A-Frame', family: 'pinecrest-aframe', district: 'nature', footprint: [4, 4], silhouette: 'full-height-steep-a-frame', signature: ['steep A-frame', 'exposed log ends', 'stone hearth chimney', 'deep timber porch'] },
+  { id: 'city-building-forest-cabin-18', name: 'Herbalist Cabin', family: 'herbalist-cabin', district: 'nature', footprint: [4, 4], silhouette: 'cottage-with-drying-lean-to', signature: ['mossy gable', 'attached drying shed', 'hanging herb bundles', 'round apothecary window'] },
+  { id: 'city-building-garden-house-19', name: 'Sunroom Garden House', family: 'sunroom-garden-house', district: 'residential', footprint: [5, 5], silhouette: 'stone-cottage-with-curved-glass-wing', signature: ['stone cottage core', 'curved conservatory wing', 'copper roof ribs', 'raised planting beds'] },
+  { id: 'city-building-cottage-20', name: 'Whisperwood Cottage', family: 'whisperwood-cottage', district: 'nature', footprint: [4, 4], silhouette: 'low-mossed-hip-roof', signature: ['low broad hip roof', 'moss and vine edging', 'deep-set round door', 'woodland path'] }
 ] as const);
 
 /** Convert a saved building center to the top-left corner of its grid footprint. */
@@ -828,7 +831,10 @@ export function drawNexusBuilding(
     'sunroom-garden-house': 'glass',
     'whisperwood-cottage': 'herbal'
   };
-  const palette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
+  const basePalette = PALETTES[paletteByFamily[blueprint.family] ?? 'cottage']!;
+  const districtProfile = getNexusDistrictArtProfile(blueprint.district);
+  const districtRamp = ASTRIX_MATERIAL_RAMPS[districtProfile.paletteRole];
+  const palette: Palette = { ...basePalette, accent: districtRamp[districtRamp.length - 1] ?? basePalette.accent };
   const painter = createPainter(graphics, Math.round(centerX), Math.round(centerY), blueprint.footprint);
   drawFamily(painter, palette, blueprint.family, atmosphere);
   if(frontageVariantId)drawNexusBuildingFrontageVariant(painter,palette,frontageVariantId);

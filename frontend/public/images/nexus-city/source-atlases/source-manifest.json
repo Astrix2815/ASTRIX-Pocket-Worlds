@@ -340,12 +340,12 @@
     {
       "id": "magnific-generated-paths-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/paths-bridges-atlas.jpg",
-      "role": "reviewed-paths-bridge-waterfall-runtime-source-atlas",
-      "runtimeLoaded": true,
+      "role": "archived-reference-only-paths-bridge-waterfall-atlas",
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "MBABJ8ODCm",
-      "reviewStatus": "Only complete arched-bridge cell 23 and waterfall-chute cell 44 are runtime-mapped; raised ground and road tiles remain archived because their geometry does not match the live 64x32 walkable grid.",
-      "runtimeIntegration": "Loaded as nexus-city-generated-paths-atlas in Nexus Play Mode. Only reviewed 9x5 cells 23 and 44 are cropped to stable bridge and waterfall fixture keys; all other cells remain reference-only.",
+      "reviewStatus": "Archived as design reference only; live bridges, waterfalls, trees and outdoor props are rendered by the shared code-only Phaser painter.",
+      "runtimeIntegration": "Reference-only. Do not preload or crop this atlas in Nexus City Play Mode. Use its silhouette/material ideas only when improving code-drawn fixtures.",
       "width": 1024,
       "height": 585
     },
@@ -362,12 +362,12 @@
     {
       "id": "magnific-generated-nature-20261228",
       "path": "/images/nexus-city/source-atlases/generated-20261228/nature-props-atlas.jpg",
-      "role": "reviewed-nature-and-prop-runtime-source-atlas",
-      "runtimeLoaded": true,
+      "role": "archived-reference-only-nature-props-atlas",
+      "runtimeLoaded": false,
       "provider": "Magnific",
       "creationId": "rgugX6vxtc",
-      "reviewStatus": "Seven complete first-row tree silhouettes and fifteen mapped furniture, market, garden and landmark prop cells are reviewed and loaded for runtime cropping; code-drawn fixtures remain fallback.",
-      "runtimeIntegration": "Loaded as nexus-city-generated-nature-atlas in Nexus Play Mode. Seven tree cells (9x4 atlas) and fifteen reviewed prop cells are keyed, alpha-trimmed and palette-quantized into stable fixture textures.",
+      "reviewStatus": "Archived as design reference only; live bridges, waterfalls, trees and outdoor props are rendered by the shared code-only Phaser painter.",
+      "runtimeIntegration": "Reference-only. Do not preload or crop this atlas in Nexus City Play Mode. Use its silhouette/material ideas only when improving code-drawn fixtures.",
       "width": 1024,
       "height": 585
     },

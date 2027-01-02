@@ -1,18 +1,32 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
-test('keeps the default player visible at the projected camera center',async({page})=>{
+test('keeps the default player visible in the Heartroot landmark camera frame',async({page})=>{
   await page.goto('/?preview=city');
   const canvas=page.locator('#game-canvas canvas');
   await expect(canvas).toBeVisible();
   await expect(page.locator('#play-position')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-city-landmark-frame','true');
   const check=async()=>{
-    const shot=await canvas.screenshot();
+    // Use viewport coordinates here: Phaser's canvas backing buffer can
+    // differ from its CSS size, while the player landmark ROI is defined in
+    // the visible page viewport shared by desktop and mobile previews.
+    const shot=await page.screenshot({animations:'disabled'});
     const image=sharp(shot);
     const {width,height}=await image.metadata();
     if(!width||!height)throw new Error('Canvas dimensions unavailable');
-    const region=await image.extract({left:Math.floor(width/2)-45,top:Math.floor(height/2)-100,width:90,height:100})
-      .removeAlpha().raw().toBuffer();
+    // Landmark framing centers the whole tree rather than forcing the player
+    // to the viewport midpoint. At the default spawn the avatar sits below
+    // the frame centre; sample its grounded on-screen position instead.
+    const landmarkFrame = await page.locator('html').getAttribute('data-nexus-city-landmark-frame') === 'true';
+    const regionTop = landmarkFrame ? Math.floor(height/2)+90 : Math.floor(height/2)-100;
+    const regionHeight = landmarkFrame ? 200 : 100;
+    const region=await image.extract({
+      left:Math.floor(width/2)-45,
+      top:regionTop,
+      width:90,
+      height:regionHeight
+    }).removeAlpha().raw().toBuffer();
     let playerAccentPixels=0;
     for(let i=0;i<region.length;i+=3){
       // The city lighting pass tints the player visor after palette
