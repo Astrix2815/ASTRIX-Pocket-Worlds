@@ -1434,6 +1434,21 @@ function renderNpcChat(friendId: string): void {
       playNpcChatTranscript.append(bubble);
     }
   }
+  if (memory.residentMemories?.length) {
+    const section = document.createElement('section');
+    section.className = 'npc-chat-resident-memories';
+    const heading = document.createElement('strong');
+    heading.textContent = translate('Neighbourhood memories', language);
+    section.append(heading);
+    for (const shared of memory.residentMemories.slice(-6).reverse()) {
+      const entry = document.createElement('p');
+      const partnerName = shared.partnerName || getWorldCharacterName(shared.partnerId);
+      entry.textContent = shared.townDate + ' · ' + partnerName + ' — ' + shared.summary;
+      section.append(entry);
+    }
+    playNpcChatTranscript.append(section);
+  }
+
   const dating = isNpcDating(memory);
   if (playNpcChatRapport) playNpcChatRapport.textContent = getNpcRapportLabel(memory.rapport, language, dating);
   if (playNpcDateInvite) {
