@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   handlePlayerSaveApi,
   applyPlayerEstateAction,
+  addNexusDailyActivityAction,
   addNexusDailyRewardClaim,
   MAX_PLAYER_SAVE_BYTES,
   validatePlayerSaveDocument
@@ -115,27 +116,24 @@ function request(method, body, token = "signed-token", path = "/api/player-save"
   });
 }
 
-test("server daily-board claims require completed same-day progress and grant one fixed reward once", () => {
-  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
-  save.worldSystems.activityProgress = {
-    schemaVersion: 1,
-    townDate: "2026-12-27",
-    missions: [{
-      id: "daily-2026-12-27-greet-resident",
-      activityId: "greet-resident",
-      goal: 1,
-      progress: 1,
-      completedActionIds: ["greet-action-001"],
-      countedTargetIds: [],
-      completed: true
-    }]
-  };
+test("server daily-board claims require verified same-day gameplay actions and grant one fixed reward once", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const initial = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    initial, "daily-board", "greet-resident", "greet-action-001", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
+  assert.equal(action.progress, 1);
+  assert.equal(action.goal, 1);
   const granted = addNexusDailyRewardClaim(
-    save, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+    action.document, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
   );
   assert.equal(granted.ok, true);
   assert.deepEqual(granted.reward, { itemId: "petal", amount: 1 });
   assert.equal(granted.document.inventory.items.petal, 1);
+  assert.ok(granted.document.inventory.harvestedNodes.includes(
+    "nexus-daily-action:2026-12-27:daily-board:greet-resident:npc_mira"
+  ));
   assert.ok(granted.document.inventory.harvestedNodes.includes(
     "nexus-daily-reward:2026-12-27:daily-board:greet-resident"
   ));
@@ -147,76 +145,61 @@ test("server daily-board claims require completed same-day progress and grant on
   assert.equal(granted.document.inventory.items.petal, 1);
 });
 
-test("server daily rewards reject a stale town day, uncompleted missions and invalid progress kinds", () => {
-  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
-  save.worldSystems.activityProgress = {
-    schemaVersion: 1,
-    townDate: "2026-12-27",
-    missions: [{
-      id: "daily-2026-12-27-greet-resident",
-      activityId: "greet-resident",
-      goal: 2,
-      progress: 1,
-      completedActionIds: ["greet-action-001"],
-      countedTargetIds: [],
-      completed: false
-    }]
-  };
+test("server daily rewards reject incomplete action ledgers, stale dates and invalid claim kinds", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const save = starterPlayerSave(at.toISOString());
+  const oneStroll = addNexusDailyActivityAction(
+    save, "daily-board", "stroll", "walk-step-001", undefined, "2026-12-27", at
+  );
+  assert.equal(oneStroll.ok, true);
   const incomplete = addNexusDailyRewardClaim(
-    save, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+    oneStroll.document, "daily-board", "daily-2026-12-27-stroll", new Date("2026-12-27T14:00:02.000Z")
   );
   assert.equal(incomplete.code, "DAILY_MISSION_NOT_COMPLETED");
 
-  const wrongDate = structuredClone(save);
-  wrongDate.worldSystems.activityProgress.townDate = "2026-12-28";
-  wrongDate.worldSystems.activityProgress.missions[0].id = "daily-2026-12-28-greet-resident";
   const stale = addNexusDailyRewardClaim(
-    wrongDate, "daily-board", "daily-2026-12-28-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+    oneStroll.document, "daily-board", "daily-2026-12-28-stroll", new Date("2026-12-27T14:00:02.000Z")
   );
-  assert.equal(stale.code, "DAILY_MISSION_NOT_COMPLETED");
+  assert.equal(stale.code, "INVALID_DAILY_REWARD_CLAIM");
 
   const invalidKind = addNexusDailyRewardClaim(
-    save, "client-supplied", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
+    oneStroll.document, "client-supplied", "daily-2026-12-27-greet-resident", at
   );
   assert.equal(invalidKind.code, "INVALID_DAILY_REWARD_CLAIM");
 });
 
-test("server World Life reward claims use their own fixed mission set and one-time ledger", () => {
-  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
-  // The legacy v1 envelope migrates this progress object into the canonical
-  // worldLifeProgress slot when its four stable World Life mission IDs match.
-  save.worldSystems.activityProgress = {
-    schemaVersion: 1,
-    townDate: "2026-12-27",
-    missions: [
-      { id: "daily-residents", activityId: "greet-resident", goal: 3, distinctTargets: true, progress: 3, completedActionIds: ["target:npc_mira", "target:npc_pip", "target:npc_fern"], countedTargetIds: ["npc_mira", "npc_pip", "npc_fern"], completed: true },
-      { id: "daily-stroll", activityId: "stroll-together", goal: 10, progress: 0, completedActionIds: [], countedTargetIds: [], completed: false },
-      { id: "daily-shops", activityId: "browse-shops", goal: 2, distinctTargets: true, progress: 0, completedActionIds: [], countedTargetIds: [], completed: false },
-      { id: "daily-discoveries", activityId: "hidden-object-hunt", goal: 3, distinctTargets: true, progress: 0, completedActionIds: [], countedTargetIds: [], completed: false }
-    ]
-  };
+test("server World Life rewards require three distinct resident actions and are claimable once", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  let save = starterPlayerSave(at.toISOString());
+  for (const [index, residentId] of ["npc_mira", "npc_pip", "npc_fern"].entries()) {
+    const action = addNexusDailyActivityAction(
+      save, "world-life", "greet-resident", "resident-greeting-" + index, residentId,
+      "2026-12-27", new Date(at.getTime() + index * 1_000)
+    );
+    assert.equal(action.ok, true);
+    save = action.document;
+  }
   const claimed = addNexusDailyRewardClaim(
-    save, "world-life", "daily-residents", new Date("2026-12-27T14:00:02.000Z")
+    save, "world-life", "daily-residents", new Date("2026-12-27T14:00:04.000Z")
   );
   assert.equal(claimed.ok, true);
   assert.deepEqual(claimed.reward, { itemId: "petal", amount: 2 });
   assert.equal(claimed.document.inventory.items.petal, 2);
   const duplicate = addNexusDailyRewardClaim(
-    claimed.document, "world-life", "daily-residents", new Date("2026-12-27T14:00:03.000Z")
+    claimed.document, "world-life", "daily-residents", new Date("2026-12-27T14:00:05.000Z")
   );
   assert.equal(duplicate.code, "DAILY_REWARD_ALREADY_CLAIMED");
 });
 
-test("server daily claims reject full inventory without recording a claim marker", () => {
-  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
+test("server daily claims reject a full inventory without recording a reward marker", () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    start, "daily-board", "greet-resident", "greet-full-bag", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
+  const save = structuredClone(action.document);
   save.inventory.items = { wood: 396, leaf: 396, petal: 396, seed: 396, thread: 396, glass_bead: 396 };
-  save.worldSystems.activityProgress = {
-    schemaVersion: 1, townDate: "2026-12-27",
-    missions: [{
-      id: "daily-2026-12-27-greet-resident", activityId: "greet-resident",
-      goal: 1, progress: 1, completedActionIds: ["greet-action-001"], countedTargetIds: [], completed: true
-    }]
-  };
   const result = addNexusDailyRewardClaim(
     save, "daily-board", "daily-2026-12-27-greet-resident", new Date("2026-12-27T14:00:02.000Z")
   );
@@ -224,30 +207,20 @@ test("server daily claims reject full inventory without recording a claim marker
   assert.equal(save.inventory.harvestedNodes.some((item) => item.startsWith("nexus-daily-reward:")), false);
 });
 
-test("daily reward endpoint authenticates, checks the save version and returns only server-granted materials", async () => {
-  const save = starterPlayerSave("2026-12-27T14:00:00.000Z");
-  save.worldSystems.activityProgress = {
-    schemaVersion: 1,
-    townDate: "2026-12-27",
-    missions: [{
-      id: "daily-2026-12-27-greet-resident",
-      activityId: "greet-resident",
-      goal: 1,
-      progress: 1,
-      completedActionIds: ["greet-action-001"],
-      countedTargetIds: [],
-      completed: true
-    }]
-  };
+test("daily reward endpoint authenticates, checks version and reads only server-recorded actions", async () => {
+  const at = new Date("2026-12-27T14:00:00.000Z");
+  const start = starterPlayerSave(at.toISOString());
+  const action = addNexusDailyActivityAction(
+    start, "daily-board", "greet-resident", "api-greeting-001", "npc_mira", "2026-12-27", at
+  );
+  assert.equal(action.ok, true);
   const database = fakeDatabase([
-    [{ document: save, version: 7 }],
+    [{ document: action.document, version: 7 }],
     [{ version: 8, updated_at: "2026-12-27T14:00:02.000Z" }]
   ]);
   const response = await handlePlayerSaveApi(
     request("POST", {
-      expectedVersion: 7,
-      progressKind: "daily-board",
-      missionId: "daily-2026-12-27-greet-resident"
+      expectedVersion: 7, progressKind: "daily-board", missionId: "daily-2026-12-27-greet-resident"
     }, "signed-token", "/api/player-save/daily-reward"),
     env,
     { verifyToken: signedIn, createSql: database.createSql, now: () => new Date("2026-12-27T14:00:02.000Z") }
