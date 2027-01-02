@@ -1101,6 +1101,52 @@ export class PlayScene extends Phaser.Scene {
     }
   }
 
+  private async persistOnlineGroupHangout(
+    residentIds: string[],
+    kind: NpcHangoutKind
+  ): Promise<void> {
+    const cloud = getPlayerSaveCloudClient();
+    const remote = await cloud.get<PlayerSaveDocument>();
+    if (!remote.save || remote.version < 1) {
+      throw new Error('Create or upload your Player Save before saving online group memories.');
+    }
+    const rawVersion = (remote.save as { schemaVersion?: unknown }).schemaVersion;
+    const remoteSave = parsePlayerSave(JSON.stringify(remote.save));
+    let expectedVersion = remote.version;
+    if (rawVersion !== 8) {
+      const upgraded = await cloud.put(expectedVersion, remoteSave);
+      expectedVersion = upgraded.version;
+    }
+    if (remoteSave.worldClock.paused) {
+      throw new Error('Resume the shared town clock before saving an online group hangout.');
+    }
+    let activeSave = remoteSave;
+    if (activeSave.worldClock.schemaVersion !== 2 || activeSave.worldClock.serverSyncAt === null) {
+      const synchronized = await cloud.syncWorldClock<PlayerSaveDocument>(expectedVersion, 'resume');
+      expectedVersion = synchronized.version;
+      activeSave = parsePlayerSave(JSON.stringify(synchronized.save));
+    }
+    const result = await cloud.performSocialAction(expectedVersion, {
+      type: 'group-hangout',
+      residentIds,
+      kind,
+      language: this.npcLanguage
+    });
+    const authoritative = parsePlayerSave(JSON.stringify(result.save));
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: authoritative.friendAdventure,
+      npcChat: authoritative.npcChat,
+      worldClock: authoritative.worldClock
+    });
+    this.worldClock = authoritative.worldClock;
+    this.updateWorldAtmosphere();
+    dispatchWindowEvent('astrix:play-interaction', {
+      message: this.npcLanguage === 'vi'
+        ? 'Đã đồng bộ bond và ký ức buổi gặp nhóm cho ' + residentIds.length + ' cư dân.'
+        : result.message
+    });
+  }
+
   private onEstateAction = (event: Event): void => {
     const detail = (event as CustomEvent<PlayerEstateCloudAction>).detail;
     if (!detail || typeof detail.action !== 'string') return;
@@ -1933,11 +1979,24 @@ export class PlayScene extends Phaser.Scene {
       const group=shareNpcGroupHangout(
         alignedChat,friendIds,selected.groupHangout,this.npcLanguage,getWorldClockTownDate(this.worldClock)
       );
-      let friendship=currentSave.friendAdventure;
-      for(const participant of group.participants){
-        friendship=syncFriendshipBond(friendship,participant.friendId,participant.rapport).state;
+      if (isOnlineAccountConfigured()) {
+        // The local chat transcript is a preview; rapport and one-time group
+        // bonuses are confirmed by Neon and never uploaded as client rewards.
+        updatePlayerSave(window.localStorage,{npcChat:group.save});
+        void this.persistOnlineGroupHangout(friendIds,selected.groupHangout).catch((error) => {
+          dispatchWindowEvent('astrix:play-interaction', {
+            message: this.npcLanguage === 'vi'
+              ? 'Buổi gặp đã diễn ra, nhưng chưa đồng bộ được bond và ký ức NPC lên tài khoản: ' + (error instanceof Error ? error.message : 'Hãy đồng bộ Player Save rồi thử lại.')
+              : 'The hangout played locally, but resident bonds and memories were not synced to your account: ' + (error instanceof Error ? error.message : 'Sync your Player Save and retry.')
+          });
+        });
+      } else {
+        let friendship=currentSave.friendAdventure;
+        for(const participant of group.participants){
+          friendship=syncFriendshipBond(friendship,participant.friendId,participant.rapport).state;
+        }
+        updatePlayerSave(window.localStorage,{npcChat:group.save,friendAdventure:friendship});
       }
-      updatePlayerSave(window.localStorage,{npcChat:group.save,friendAdventure:friendship});
       const groupEventId='npc-group:'+group.townDate+':'+group.kind+':'+friendIds.slice().sort().join('-');
       for(let index=0;index<group.participants.length;index+=1){
         const participant=group.participants[index]!;
