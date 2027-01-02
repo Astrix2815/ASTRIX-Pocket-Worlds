@@ -108,10 +108,10 @@ describe('Nexus City authored architecture', () => {
       expect(['residential','commercial','creative','community','nature']).toContain(blueprint.district);
       byDistrict.set(blueprint.district, (byDistrict.get(blueprint.district) ?? 0) + 1);
     }
-    expect(byDistrict.get('residential')).toBe(6);
+    expect(byDistrict.get('residential')).toBe(5);
     expect(byDistrict.get('commercial')).toBe(3);
     expect(byDistrict.get('creative')).toBe(5);
-    expect(byDistrict.get('community')).toBe(3);
+    expect(byDistrict.get('community')).toBe(4);
     expect(byDistrict.get('nature')).toBe(3);
     expect([...byDistrict.keys()].sort()).toEqual(['commercial','community','creative','nature','residential']);
   });
