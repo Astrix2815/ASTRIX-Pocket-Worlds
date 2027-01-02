@@ -252,8 +252,10 @@ describe('Nexus native reference-guided pixel character designs', () => {
       expect(getFineVoxelCharacterStyleIndices(character.id))
         .toEqual(getFineVoxelCharacterStyleIndices(character.id));
     }
-    expect(new Set(WORLD_CHARACTERS.map(character =>
+    const identities=new Set(WORLD_CHARACTERS.map(character =>
       JSON.stringify(getFineVoxelCharacterStyleIndices(character.id))
-    )).size).toBeGreaterThan(20);
+    ));
+    expect(identities.size).toBe(WORLD_CHARACTERS.length);
+    expect(WORLD_CHARACTERS).toHaveLength(80);
   });
 });
