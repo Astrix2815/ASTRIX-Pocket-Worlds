@@ -157,6 +157,7 @@ const plotsRoot = document.querySelector<HTMLElement>('#play-worldseed-plots');
 const seasonLabel = document.querySelector<HTMLElement>('#play-worldseed-season');
 const cloudSyncButton = document.createElement('button');
 cloudSyncButton.type = 'button';
+cloudSyncButton.id = 'play-worldseed-cloud-sync';
 cloudSyncButton.className = 'button button-quiet worldseed-cloud-sync';
 seasonLabel?.after(cloudSyncButton);
 let cloudSyncBusy = false;
