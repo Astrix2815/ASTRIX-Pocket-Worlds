@@ -8,6 +8,31 @@ export const MAX_PLAYER_SAVE_HARVESTS = 512;
 export const MAX_PLAYER_SAVE_INVENTORY_SLOTS = 24;
 export const MAX_PLAYER_SAVE_STACK = 99;
 
+const NEXUS_DAILY_BOARD_REWARDS = Object.freeze({
+  "greet-resident": { itemId: "petal", amount: 1 },
+  "share-hangout": { itemId: "leaf", amount: 1 },
+  "kind-reply": { itemId: "petal", amount: 1 },
+  "visit-districts": { itemId: "seed", amount: 1 },
+  "stroll": { itemId: "leaf", amount: 1 },
+  "visit-homes": { itemId: "wood", amount: 1 },
+  "gather-materials": { itemId: "seed", amount: 1 },
+  "picnic": { itemId: "leaf", amount: 2 },
+  "tea-date": { itemId: "glass_bead", amount: 1 },
+  "stargazing": { itemId: "glass_bead", amount: 1 },
+  "browse-shops": { itemId: "thread", amount: 1 },
+  "dance": { itemId: "petal", amount: 1 },
+  "tend-garden": { itemId: "seed", amount: 1 },
+  "workshop-production": { itemId: "thread", amount: 1 }
+});
+const NEXUS_WORLD_LIFE_REWARDS = Object.freeze({
+  "daily-residents": { itemId: "petal", amount: 2 },
+  "daily-stroll": { itemId: "leaf", amount: 2 },
+  "daily-shops": { itemId: "thread", amount: 1 },
+  "daily-discoveries": { itemId: "seed", amount: 2 }
+});
+const MAX_DAILY_BOARD_REWARD_CLAIMS = 3;
+const MAX_WORLD_LIFE_REWARD_CLAIMS = 4;
+
 const INVENTORY_ITEM_IDS = new Set([
   "wood", "leaf", "petal", "seed", "thread", "glass_bead", "petal_bookmark", "woven_lantern", "garden_stool", "starwind_chime"
 ]);
@@ -1231,6 +1256,80 @@ function addCityInventoryItem(items, itemId, amount) {
   return true;
 }
 
+function addNexusDailyRewardClaim(document, progressKind, missionId, now = new Date()) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before claiming daily rewards." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before claiming a daily reward." };
+  }
+  const syncedClock = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(syncedClock.worldTimeMs));
+  const rewards = progressKind === "daily-board" ? NEXUS_DAILY_BOARD_REWARDS
+    : progressKind === "world-life" ? NEXUS_WORLD_LIFE_REWARDS : null;
+  if (!rewards || typeof missionId !== "string" || missionId.length > 128 ||
+      !Object.prototype.hasOwnProperty.call(rewards, progressKind === "daily-board"
+        ? missionId.startsWith("daily-" + townDate + "-") ? missionId.slice(("daily-" + townDate + "-").length) : ""
+        : missionId)) {
+    return { ok: false, status: 400, code: "INVALID_DAILY_REWARD_CLAIM", message: "This daily reward is not available." };
+  }
+
+  const activityId = progressKind === "daily-board"
+    ? missionId.slice(("daily-" + townDate + "-").length)
+    : missionId;
+  const progress = progressKind === "daily-board"
+    ? next.worldSystems.activityProgress
+    : next.worldSystems.worldLifeProgress;
+  const mission = progress && progress.townDate === townDate
+    ? progress.missions.find((item) => item.id === missionId && item.activityId === activityId)
+    : undefined;
+  if (!mission || !mission.completed || mission.progress !== mission.goal || mission.goal < 1) {
+    return { ok: false, status: 409, code: "DAILY_MISSION_NOT_COMPLETED", message: "Complete this activity in the current town day before claiming its reward." };
+  }
+
+  const marker = "nexus-daily-reward:" + townDate + ":" + progressKind + ":" + activityId;
+  const previousClaims = next.inventory.harvestedNodes.filter((item) =>
+    item.startsWith("nexus-daily-reward:" + townDate + ":" + progressKind + ":"));
+  if (next.inventory.harvestedNodes.includes(marker)) {
+    return { ok: false, status: 409, code: "DAILY_REWARD_ALREADY_CLAIMED", message: "You have already claimed this daily activity reward." };
+  }
+  const claimLimit = progressKind === "daily-board" ? MAX_DAILY_BOARD_REWARD_CLAIMS : MAX_WORLD_LIFE_REWARD_CLAIMS;
+  if (previousClaims.length >= claimLimit) {
+    return { ok: false, status: 409, code: "DAILY_REWARD_LIMIT_REACHED", message: "You have claimed the available rewards for this daily activity set." };
+  }
+
+  const reward = rewards[activityId];
+  const items = { ...next.inventory.items };
+  if (!addCityInventoryItem(items, reward.itemId, reward.amount)) {
+    return { ok: false, status: 409, code: "INVENTORY_FULL", message: "Make room in your Pocket Inventory before claiming this reward." };
+  }
+  next.inventory.items = items;
+  // Keep a bounded, server-owned claim ledger in the existing protected inventory
+  // history. Old daily markers expire after 30 town days; harvest records remain.
+  const cutoff = new Date(Date.parse(townDate + "T00:00:00.000Z") - 30 * 86_400_000).toISOString().slice(0, 10);
+  const retainedHistory = next.inventory.harvestedNodes.filter((item) => {
+    const match = item.match(/^nexus-daily-reward:(\d{4}-\d{2}-\d{2}):/);
+    return !match || match[1] >= cutoff;
+  });
+  next.inventory.harvestedNodes = [...retainedHistory.filter((item) => item !== marker), marker]
+    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  next.worldClock = syncedClock;
+  next.updatedAt = now.toISOString();
+  const nextValidation = validatePlayerSaveDocument(next);
+  if (!nextValidation.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: nextValidation.message };
+  return {
+    ok: true,
+    document: JSON.parse(nextValidation.serialized),
+    townDate,
+    reward: { ...reward },
+    message: "Daily activity reward claimed."
+  };
+}
+
 function removeCityInventoryItem(items, itemId, amount) {
   if (!INVENTORY_ITEM_IDS.has(itemId) || !Number.isInteger(amount) || amount < 1 ||
       (items[itemId] ?? 0) < amount) return false;
@@ -1788,6 +1887,71 @@ function isValidPlayerSocialAction(action) {
   return false;
 }
 
+async function handlePlayerDailyRewardClaim(request, sql, ownerId, dependencies = {}) {
+  if (request.method.toUpperCase() !== "POST") {
+    return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
+      status: 405,
+      headers: { "content-type": "application/json", "cache-control": "no-store", allow: "POST" }
+    });
+  }
+  const parsed = await readBoundedJson(request);
+  if (parsed.error) return json({ error: parsed.error, code: parsed.code }, parsed.status);
+  const body = parsed.body;
+  if (!exactKeys(body, ["expectedVersion", "progressKind", "missionId"]) ||
+      !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+      body.expectedVersion > 2_147_483_646 ||
+      !["daily-board", "world-life"].includes(body.progressKind) ||
+      typeof body.missionId !== "string" || body.missionId.length < 1 || body.missionId.length > 128) {
+    return json({ error: "A valid versioned daily reward claim is required.", code: "INVALID_DAILY_REWARD_REQUEST" }, 400);
+  }
+
+  const rows = await run(sql,
+    "SELECT document, version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+    [ownerId]);
+  if (!rows[0]) return json({
+    error: "Create or upload your Player Save before claiming online daily rewards.",
+    code: "PLAYER_SAVE_NOT_FOUND",
+    currentVersion: 0
+  }, 409);
+  const currentVersion = Number(rows[0].version);
+  if (currentVersion !== body.expectedVersion) return json({
+    error: "A newer Player Save already exists. Sync it before claiming this reward.",
+    code: "VERSION_CONFLICT",
+    currentVersion
+  }, 409);
+
+  const applied = addNexusDailyRewardClaim(
+    rows[0].document, body.progressKind, body.missionId, dependencies.now?.() ?? new Date()
+  );
+  if (!applied.ok) return json({ error: applied.message, code: applied.code, currentVersion }, applied.status);
+  const updated = await run(sql,
+    "UPDATE pocket_player_saves SET document = ?::jsonb, " +
+    "version = version + 1, " +
+    "updated_at = GREATEST(clock_timestamp(), updated_at + interval '1 microsecond') " +
+    "WHERE owner_id = ? AND version = ? " +
+    "RETURNING version, updated_at",
+    [JSON.stringify(applied.document), ownerId, body.expectedVersion]);
+  if (!updated[0]) {
+    const current = await run(sql,
+      "SELECT version FROM pocket_player_saves WHERE owner_id = ? LIMIT 1",
+      [ownerId]);
+    return json({
+      error: "Another device changed your Player Save. Sync it before claiming this reward.",
+      code: "VERSION_CONFLICT",
+      currentVersion: current[0] ? Number(current[0].version) : 0
+    }, 409);
+  }
+  return json({
+    ok: true,
+    save: applied.document,
+    version: Number(updated[0].version),
+    updatedAt: updated[0].updated_at,
+    townDate: applied.townDate,
+    reward: applied.reward,
+    message: applied.message
+  });
+}
+
 async function handlePlayerSocialAction(request, sql, ownerId, dependencies = {}) {
   if (request.method.toUpperCase() !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed.", code: "METHOD_NOT_ALLOWED" }), {
@@ -2042,10 +2206,20 @@ export async function handlePlayerSaveApi(request, env, dependencies = {}) {
   }
 
   const url = new URL(request.url);
-  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social") {
+  if (url.pathname !== "/api/player-save" && url.pathname !== "/api/player-save/estate" && url.pathname !== "/api/player-save/world-clock" && url.pathname !== "/api/player-save/social" && url.pathname !== "/api/player-save/daily-reward") {
     return json({ error: "Not found." }, 404);
   }
   const method = request.method.toUpperCase();
+  if (url.pathname === "/api/player-save/daily-reward") {
+    const createSql = dependencies.createSql ?? neon;
+    const rawSql = createSql(env.DATABASE_URL);
+    const sql = dependencies.createSql ? rawSql : withRestrictedRole(rawSql);
+    try {
+      return await handlePlayerDailyRewardClaim(request, sql, user.sub, dependencies);
+    } catch {
+      return json({ error: "Could not claim this daily activity reward. Your previous Player Save was preserved.", code: "DAILY_REWARD_API_UNAVAILABLE" }, 503);
+    }
+  }
   if (url.pathname === "/api/player-save/social") {
     const createSql = dependencies.createSql ?? neon;
     const rawSql = createSql(env.DATABASE_URL);
