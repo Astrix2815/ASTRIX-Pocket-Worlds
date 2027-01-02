@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createNexusActivityProgress, isValidNexusActivityProgress, parseNexusActivityProgress, recordNexusActivityAction, serializeNexusActivityProgress } from './nexus-activity-progress';
+import { createNexusActivityProgress, isValidNexusActivityProgress, mergeNexusActivityProgress, parseNexusActivityProgress, recordNexusActivityAction, serializeNexusActivityProgress } from './nexus-activity-progress';
 
 describe('Nexus activity mission progress', () => {
   it('records matching gameplay actions and completes a bounded objective', () => {
@@ -117,6 +117,31 @@ describe('Nexus activity mission progress', () => {
     ]);
     expect(isValidNexusActivityProgress({ ...valid, extra: true })).toBe(false);
     expect(() => parseNexusActivityProgress('{broken')).toThrow();
+  });
+
+  it('merges same-day progress from two devices without double-counting distinct targets', () => {
+    const definitions = [
+      { id: 'daily-2027-01-04-greet-resident', activityId: 'greet-resident' as const, goal: 3, distinctTargets: true },
+      { id: 'daily-2027-01-04-stroll', activityId: 'stroll' as const, goal: 4 }
+    ];
+    const first = createNexusActivityProgress('2027-01-04', definitions);
+    const second = createNexusActivityProgress('2027-01-04', definitions);
+    const firstProgress = recordNexusActivityAction(first, {
+      actionId: 'greet-device-a', activityId: 'greet-resident', targetId: 'npc_mira', townDate: '2027-01-04'
+    });
+    const secondProgress = recordNexusActivityAction(second, {
+      actionId: 'greet-device-b', activityId: 'greet-resident', targetId: 'npc_pip', townDate: '2027-01-04'
+    });
+    const combined = mergeNexusActivityProgress(firstProgress, secondProgress);
+    expect(isValidNexusActivityProgress(combined)).toBe(true);
+    expect(combined.missions[0]).toMatchObject({
+      progress: 2, completed: false, countedTargetIds: ['npc_mira', 'npc_pip']
+    });
+    expect(combined.missions[0]?.completedActionIds).toHaveLength(2);
+    expect(() => mergeNexusActivityProgress(
+      createNexusActivityProgress('2027-01-04', definitions),
+      createNexusActivityProgress('2027-01-05', definitions)
+    )).toThrow();
   });
 
   it('supports daily-board mission IDs and enforces their specific NPC or event target', () => {
