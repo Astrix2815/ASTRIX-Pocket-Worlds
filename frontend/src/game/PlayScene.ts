@@ -4495,6 +4495,9 @@ export class PlayScene extends Phaser.Scene {
             getNexusCityCameraZoom(this.scale.displaySize.width)
           );
           if (frame) {
+            if (document.documentElement.dataset.nexusCityLandmarkFrame !== 'true') {
+              document.documentElement.dataset.nexusCityLandmarkFrame = 'true';
+            }
             if (Math.abs(camera.zoom - frame.zoom) > 0.001) camera.setZoom(frame.zoom);
             camera.centerOn(frame.centerX, frame.centerY);
             return;
@@ -4503,6 +4506,9 @@ export class PlayScene extends Phaser.Scene {
       }
     }
 
+    if (document.documentElement.dataset.nexusCityLandmarkFrame !== 'false') {
+      document.documentElement.dataset.nexusCityLandmarkFrame = 'false';
+    }
     // Restore the normal responsive town zoom once the player leaves the
     // landmark's framing radius. Other realms keep their own camera contract.
     if (this.world.id === 'astrix-multiverse-lobby') {
