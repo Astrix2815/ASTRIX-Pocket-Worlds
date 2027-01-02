@@ -2838,13 +2838,8 @@ window.addEventListener('astrix:play-interaction', (event) => {
           getInventoryItemCopy(drop.itemId, appLanguage).name + ' ×' + drop.amount
         ).join(' · ');
         if (playStatus) playStatus.textContent = copy.collected(summary) + (detail.message ? ' · ' + detail.message : '');
-        // Record the discovery in the world-life ledger and also feed
-        // material drops into the daily gathering mission when present.
-        dispatch('astrix:nexus-world-action', {
-          activityId: 'hidden-object-hunt',
-          targetId: detail.id,
-          actionId: 'collect:' + detail.id
-        });
+        // Resource pickup still feeds the Daily Board; World Life discovery
+        // rewards now come only from the server-authorized town-gather path.
         dispatch('astrix:daily-activity-action', {
           activityIds: ['gather-materials'],
           targetId: detail.id,
