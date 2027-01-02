@@ -70,6 +70,7 @@ import { drawNexusBuilding, getNexusBuildingFootprint, getNexusBuildingGridOrigi
 import { getNexusEstateHouseTemplateId } from './nexus-building-identity';
 import { getNexusBuildingDoorDistance, getNexusBuildingDoorThreshold } from './nexus-building-access';
 import { getNexusSecondaryBuilding, NEXUS_SECONDARY_BUILDINGS } from './nexus-secondary-buildings';
+import { isNexusMarketArcadeLaunchInteraction } from './nexus-city-frontage-interiors';
 import { ASTRIX_MUSEUM_GALLERY_BUILDING_ID } from './astrix-museum-gallery';
 import { createNexusRealmWorld, isNexusRealmId, getNexusRealmIdForWorldDocument, NEXUS_REALM_RETURN_PORTAL_ID } from './nexus-realm-worlds';
 import { getNexusWorldClockView } from './nexus-world-content';
@@ -2713,8 +2714,7 @@ export class PlayScene extends Phaser.Scene {
         });
         return;
       }
-      if(this.nexusInteriorLayout.buildingId==='market-shopfront-row-09' &&
-          action.id==='market-shopfront-row-09-arcade-cabinet'){
+      if(isNexusMarketArcadeLaunchInteraction(this.nexusInteriorLayout.buildingId,action.id)){
         dispatchWindowEvent('astrix:arcade-open',{
           buildingId:this.nexusInteriorLayout.buildingId,
           interactionId:action.id
