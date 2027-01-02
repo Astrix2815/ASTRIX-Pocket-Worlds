@@ -416,7 +416,8 @@ function makeAtlasGridCrop(
   return trimAlpha(canvas);
 }
 
-function registerGridAtlas(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerGridAtlas(
   scene:Phaser.Scene,
   sourceKey:string,
   columns:number,
@@ -441,7 +442,8 @@ function registerGridAtlas(
   return count;
 }
 
-function registerSelectedGridAtlas(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerSelectedGridAtlas(
   scene:Phaser.Scene,
   sourceKey:string,
   indices:readonly number[],
@@ -492,7 +494,8 @@ function makeWideIsoDiamondCrop(
   return wide;
 }
 
-function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetPrefix:string):number{
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerWideIsoDiamondAtlas(scene:Phaser.Scene,sourceKey:string,targetPrefix:string):number{
   if(!scene.textures.exists(sourceKey))return 0;
   const source=scene.textures.get(sourceKey).getSourceImage() as CanvasImageSource&{width:number;height:number};
   let count=0;
@@ -562,7 +565,8 @@ export function getNexusCityDecorationTextureKey(_type:string,_id:string):undefi
 }
 
 
-function registerModularComponentCrops(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function registerModularComponentCrops(
   scene:Phaser.Scene,
   sourceKey:string,
   sheetIndex:number
@@ -640,13 +644,15 @@ const NEXUS_CITY_TREE_SOURCE_CROPS = Object.freeze([
   {left:0.483,top:0,width:0.090,height:0.22}
 ] as const);
 
-function findNexusCityTreeCrops(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function findNexusCityTreeCrops(
   _source:CanvasImageSource&{width:number;height:number}
 ):{left:number;top:number;width:number;height:number}[]{
   return NEXUS_CITY_TREE_SOURCE_CROPS.map(rect=>({...rect}));
 }
 
-function makeNatureCrop(
+/** Reference/QA utility only; never called by Nexus City Play Mode. */
+export function makeNatureCrop(
   source: CanvasImageSource & { width:number; height:number },
   rect: { left:number; top:number; width:number; height:number }
 ): HTMLCanvasElement | undefined {
