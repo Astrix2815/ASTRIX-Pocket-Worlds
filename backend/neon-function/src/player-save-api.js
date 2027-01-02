@@ -1983,6 +1983,34 @@ function preserveServerManagedSocialProgress(currentDocument, nextDocument) {
   return next;
 }
 
+function getNexusResidentDisplayName(residentId) {
+  return residentId.replace(/^npc_/, "").split(/[_-]+/)
+    .map((part) => part ? part[0].toUpperCase() + part.slice(1) : "")
+    .join(" ");
+}
+
+function createNexusResidentHangoutMemory(partnerId, kind, language, townDate) {
+  const names = {
+    picnic: { en: "a picnic", vi: "buổi picnic", ja: "ピクニック", "zh-CN": "野餐", hi: "पिकनिक", ko: "피크닉" },
+    stargazing: { en: "stargazing", vi: "buổi ngắm sao", ja: "星空観察", "zh-CN": "观星", hi: "तारों को देखना", ko: "별 관측" },
+    photo: { en: "a photo walk", vi: "chuyến dạo chụp ảnh", ja: "写真散歩", "zh-CN": "摄影漫步", hi: "फ़ोटो सैर", ko: "사진 산책" },
+    stroll: { en: "a neighbourhood stroll", vi: "buổi dạo phố", ja: "街歩き", "zh-CN": "街区散步", hi: "पड़ोस की सैर", ko: "동네 산책" },
+    "tea-date": { en: "a tea circle", vi: "buổi trà", ja: "お茶会", "zh-CN": "茶会", hi: "चाय बैठक", ko: "차 모임" },
+    dance: { en: "a group dance", vi: "buổi nhảy nhóm", ja: "グループダンス", "zh-CN": "集体舞会", hi: "समूह नृत्य", ko: "단체 춤" }
+  };
+  const activity = names[kind][language];
+  const partnerName = getNexusResidentDisplayName(partnerId);
+  const summaries = {
+    en: "Shared " + activity + " with " + partnerName + ".",
+    vi: "Đã cùng " + partnerName + " tham gia " + activity + ".",
+    ja: partnerName + "と" + activity + "を楽しみました。",
+    "zh-CN": "和" + partnerName + "一起参加了" + activity + "。",
+    hi: partnerName + " के साथ " + activity + " किया।",
+    ko: partnerName + "와(과) " + activity + "을(를) 함께했어요."
+  };
+  return { townDate, partnerId, partnerName, summary: summaries[language] };
+}
+
 function applyPlayerSocialAction(document, action, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || document.schemaVersion !== 8) {
@@ -2054,12 +2082,24 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
       const kinds = hangouts.kinds.includes(action.kind)
         ? hangouts.kinds
         : [...hangouts.kinds, action.kind].slice(-6);
+      const partnerIds = residentIds.filter((partnerId) => partnerId !== residentId);
+      const newResidentMemories = partnerIds.map((partnerId) =>
+        createNexusResidentHangoutMemory(partnerId, action.kind, action.language, townDate)
+      );
+      const residentMemories = [
+        ...(conversation.residentMemories ?? []).filter((memory) =>
+          !newResidentMemories.some((nextMemory) =>
+            nextMemory.townDate === memory.townDate && nextMemory.partnerId === memory.partnerId
+          )),
+        ...newResidentMemories
+      ].slice(-6);
       conversations[residentId] = {
         ...conversation,
-        messageCount: Math.min(100000, conversation.messageCount + (repeated ? 0 : 1)),
+        messageCount: Math.min(100000, conversation.messageCount + 1),
         rapport,
         dailyHangouts: { townDate, kinds },
         sharedMoments: [...new Set([...(conversation.sharedMoments ?? []), action.kind])].slice(-12),
+        residentMemories,
         recentMessages: [
           ...conversation.recentMessages.slice(-10),
           { role: "player", text: copy.player(label) },
