@@ -102,6 +102,20 @@ describe('Nexus City authored architecture', () => {
     expect(getNexusBuildingBlueprint('estate-house-cottage-lot-northwest')).toBeUndefined();
   });
 
+  it('assigns every authored building to a district-specific architecture family', () => {
+    const byDistrict = new Map<string, number>();
+    for (const blueprint of NEXUS_BUILDING_BLUEPRINTS) {
+      expect(['residential','commercial','creative','community','nature']).toContain(blueprint.district);
+      byDistrict.set(blueprint.district, (byDistrict.get(blueprint.district) ?? 0) + 1);
+    }
+    expect(byDistrict.get('residential')).toBe(6);
+    expect(byDistrict.get('commercial')).toBe(3);
+    expect(byDistrict.get('creative')).toBe(5);
+    expect(byDistrict.get('community')).toBe(3);
+    expect(byDistrict.get('nature')).toBe(3);
+    expect([...byDistrict.keys()].sort()).toEqual(['commercial','community','creative','nature','residential']);
+  });
+
   it('matches the established world-avatar collision footprint for every static building ID', () => {
     const collisionFootprint = (id: string): readonly [number, number] => {
       if (id.includes('observatory')) return [7, 7];
