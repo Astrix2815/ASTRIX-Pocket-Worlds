@@ -563,9 +563,10 @@ describe('public Central Lobby presence', () => {
       value: MockLobbyWebSocket
     });
     const onCoopSession = vi.fn();
+    const onError = vi.fn();
     const client = new LobbyPresenceClient(
       'ws://localhost:8080/lobby',
-      { onCoopSession },
+      { onCoopSession, onError },
       testAccessToken
     );
     await client.join('Mira', 24, 18, 'friends-room');
