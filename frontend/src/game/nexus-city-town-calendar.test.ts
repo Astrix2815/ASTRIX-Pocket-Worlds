@@ -20,8 +20,25 @@ describe('Nexus City upcoming town calendar', () => {
       title: 'Bloomlight Gathering',
       district: 'Meadow Homes',
       districtId: 'meadow-homes',
-      timeLabel: '10:00–18:00'
+      timeLabel: '10:00–18:00',
+      festivalId: 'bloomlight',
+      eventId: 'bloomlight'
     }));
+  });
+
+  it('exposes all four seasonal festivals as joinable co-op events', () => {
+    const festivalDates = [
+      ['2026-03-20', 'bloomlight'],
+      ['2026-06-21', 'starfall'],
+      ['2026-09-22', 'harvest'],
+      ['2026-12-20', 'snowglow']
+    ] as const;
+    for (const [date, festivalId] of festivalDates) {
+      const calendar = getNexusCityTownCalendar(createWorldClockAtTownDate(date, 12, 0), 'en', 1);
+      expect(calendar.events).toContainEqual(expect.objectContaining({
+        type: 'festival', festivalId, eventId: festivalId
+      }));
+    }
   });
 
   it('includes the resident birthday on its scheduled town date', () => {
