@@ -1992,11 +1992,12 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
   let message = "Resident interaction saved.";
   let bondGain = 0;
 
-  if (action.type === "group-hangout") {
+  if (action.type === "group-hangout" || action.type === "hangout") {
     const copy = SOCIAL_HANGOUT_COPY[action.language];
     const label = copy.labels[action.kind];
+    const residentIds = action.type === "group-hangout" ? action.residentIds : [action.residentId];
     const conversations = { ...next.npcChat.conversations };
-    for (const residentId of action.residentIds) {
+    for (const residentId of residentIds) {
       const conversation = conversations[residentId] ?? {
         messageCount: 0,
         rapport: 0,
@@ -2041,7 +2042,7 @@ function applyPlayerSocialAction(document, action, now = new Date()) {
     }
     next.friendAdventure = { ...state, friendship, dailyInteractions: currentDaily };
     next.npcChat = { ...next.npcChat, conversations };
-    message = copy.summary;
+    message = action.type === "group-hangout" ? copy.summary : "Resident hangout memory saved.";
   } else if (action.type === "gift") {
     const gift = typeof action.giftId === "string"
       ? SOCIAL_GIFTS.find((item) => item.id === action.giftId)
@@ -2133,6 +2134,12 @@ function isValidPlayerSocialAction(action) {
       action.residentIds.length >= 2 && action.residentIds.length <= 5 &&
       action.residentIds.every((id) => typeof id === "string" && SOCIAL_RESIDENT_IDS.includes(id)) &&
       new Set(action.residentIds).size === action.residentIds.length &&
+      SOCIAL_HANGOUT_KINDS.has(action.kind) &&
+      SOCIAL_HANGOUT_LANGUAGES.has(action.language);
+  }
+  if (action.type === "hangout") {
+    return exactKeys(action, ["type", "residentId", "kind", "language"]) &&
+      typeof action.residentId === "string" && SOCIAL_RESIDENT_IDS.includes(action.residentId) &&
       SOCIAL_HANGOUT_KINDS.has(action.kind) &&
       SOCIAL_HANGOUT_LANGUAGES.has(action.language);
   }
