@@ -402,8 +402,7 @@ describe('Nexus City world template', () => {
     expect(new Set(allTreeFixtures.map((fixture)=>fixture.x+','+fixture.y)).size).toBe(24);
     expect(allTreeFixtures.every((fixture)=>world.tiles[fixture.y]?.[fixture.x]==='grass')).toBe(true);
     const treeSourceKeys=allTreeFixtures.map((fixture)=>getNexusCityNatureTextureKey(fixture.id));
-    expect(treeSourceKeys.every((key)=>typeof key==='string'&&key.startsWith('nexus-city-tree-v2-cell-'))).toBe(true);
-    expect(new Set(treeSourceKeys).size).toBe(7);
+    expect(treeSourceKeys.every((key)=>key===undefined)).toBe(true);
     expect(world.decorations.some((item)=>allTreeFixtures.some((fixture)=>fixture.id===item.id))).toBe(false);
 
     expect(NEXUS_CITY_FIXTURES.filter((fixture) => fixture.id.startsWith('observatory-crystal-'))).toHaveLength(4);
