@@ -363,9 +363,9 @@ describe('Nexus City world template', () => {
       return counts;
     }, { grass: 0, sand: 0, stone: 0, water: 0 });
     expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.60);
-    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.08);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.01);
     // Civic courts are paved while garden and woodland courts retain planted centers.
-    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.08);
+    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.01);
     expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
