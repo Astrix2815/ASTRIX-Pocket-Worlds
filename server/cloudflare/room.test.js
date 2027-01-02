@@ -960,6 +960,10 @@ test("completes every supported co-op activity only after two distinct accounts 
     assert.equal(lastMessage(host, "coop-session-state").session.state, "active", activityId);
 
     for (const objectiveId of objectiveIds) {
+      // Both players travel to the same server-owned station before either
+      // contributes, matching the live co-op route rather than teleporting.
+      await moveToCoopStation(room, host, activityId, objectiveId);
+      await moveToCoopStation(room, guest, activityId, objectiveId);
       await contributeCoopObjective(room, host, sessionId, activityId, objectiveId);
       assert.equal(
         lastMessage(host, "coop-session-state").session.objectives.find((item) => item.id === objectiveId).complete,
