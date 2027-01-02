@@ -33,6 +33,57 @@ describe("PlayerSaveCloudClient", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("records a daily activity action with server date, optional target and version", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/daily-activity");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 7,
+        progressKind: "daily-board",
+        activityId: "greet-resident",
+        actionId: "greet-action-001",
+        townDate: "2027-01-02",
+        targetId: "npc_mira"
+      });
+      return response({
+        ok: true,
+        alreadyRecorded: false,
+        save,
+        version: 8,
+        updatedAt: "2027-01-02T03:00:00.000Z",
+        townDate: "2027-01-02",
+        progress: 1,
+        goal: 1,
+        message: "Daily activity action recorded."
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    await expect(client.performDailyActivityAction(
+      7, "daily-board", "greet-resident", "greet-action-001", "2027-01-02", "npc_mira"
+    )).resolves.toMatchObject({ version: 8, progress: 1, goal: 1, alreadyRecorded: false });
+  });
+
+  it("accepts a server duplicate without a version bump and rejects unsupported targets", async () => {
+    const fetcher = vi.fn(async () => response({
+      ok: true,
+      alreadyRecorded: true,
+      save,
+      version: 7,
+      townDate: "2027-01-02",
+      progress: 1,
+      goal: 1,
+      message: "Daily activity action was already recorded."
+    }));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "signed-jwt", fetcher);
+    await expect(client.performDailyActivityAction(
+      7, "daily-board", "greet-resident", "greet-action-002", "2027-01-02", "npc_mira"
+    )).resolves.toMatchObject({ alreadyRecorded: true, version: 7 });
+    await expect(client.performDailyActivityAction(
+      7, "daily-board", "admin-reward", "action-1", "2027-01-02"
+    )).rejects.toThrow();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("claims a completed daily reward through the versioned account endpoint", async () => {
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(String(input)).toBe("https://cloud.example/api/v1/player-save/daily-reward");
