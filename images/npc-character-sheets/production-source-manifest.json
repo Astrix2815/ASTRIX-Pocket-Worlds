@@ -830,5 +830,23 @@
     "npc_sheet_69_input_file_68.png",
     "npc_sheet_70_input_file_69.png"
   ],
-  "supplementalMagnificMappings": []
+  "supplementalMagnificMappings": [],
+  "nativeFallbackIds": [
+    "npc_fern",
+    "npc_bram",
+    "npc_nori",
+    "npc_tofu",
+    "npc_kiko",
+    "npc_puddle",
+    "npc_wisp",
+    "npc_sunny",
+    "npc_biscuit",
+    "npc_pebble",
+    "npc_berry",
+    "npc_clover",
+    "npc_miso",
+    "npc_button",
+    "npc_sprout",
+    "npc_bubbles"
+  ]
 }
