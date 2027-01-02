@@ -124,16 +124,10 @@ export function applyNexusCityStreetPlan(
     }
   }
 
-  // A narrow apron defines the street-facing foundations without turning the
-  // surrounding gardens into a continuous paved sheet.
-  for (const item of [...buildings, ...reserved.filter(item => item.building)]) {
-    const [w, h] = item.footprint;
-    const left = item.x - Math.floor(w / 2), top = item.y - Math.floor(h / 2);
-    for (let y = top - 1; y < top + h + 2; y++) for (let x = left - 1; x < left + w + 1; x++) {
-      const front = y >= top + h;
-      if (front || x === left - 1 || x === left + w || y === top - 1) pave(x, y, 'stone');
-    }
-  }
+  // Do not pave a perimeter around every building. The blueprint renderer
+  // already draws its own pixel foundation and contact shadow; the selected
+  // doorway below receives one threshold stone, while every other frontage
+  // stays grass so the block reads as planted ground rather than a stone grid.
 
   const network = new Uint8Array(width * height);
   const isStreet = (x: number, y: number) =>
