@@ -28,7 +28,8 @@ describe('Nexus City 80-resident production quality gate', () => {
     expect(report.sourceArtResidents).toBe(0);
     expect(report.codeDrawnNativeResidents).toBe(80);
     expect(report.nativeIdentityRedraws).toBe(51);
-    expect(report.nativeProceduralFallbacks).toBe(29);
+    expect(report.nativeRoleRedraws).toBe(29);
+    expect(report.nativeProceduralFallbacks).toBe(0);
     expect(report.unavailablePlayableSourceArt).toBe(0);
     expect(report.blockedArtIdentities).toBe(0);
     expect(report.entries.every((entry) => entry.runtimeRenderer === 'native-code')).toBe(true);
