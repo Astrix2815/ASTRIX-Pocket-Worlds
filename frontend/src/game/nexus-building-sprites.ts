@@ -61,18 +61,6 @@ export function getNexusCityBuildingArtMode(id:string):NexusCityBuildingArtMode|
   return getNexusBuildingBlueprint(identity) ? 'code' : undefined;
 }
 
-const NEXUS_CITY_TREE_FIXTURE_IDS = Object.freeze([
-  'woods-tree-01','woods-tree-02','woods-tree-03','woods-tree-04',
-  'woods-tree-05','woods-tree-06','woods-tree-07','woods-tree-08',
-  'woods-tree-09','woods-tree-10',
-  'meadow-tree-west-edge','meadow-tree-east-edge',
-  'market-tree-west-edge','market-tree-east-edge',
-  'atrium-tree-west-edge','atrium-tree-east-edge',
-  'observatory-tree-west-approach','observatory-tree-east-approach',
-  'riverside-tree-west-bank','riverside-tree-west-south-bank',
-  'meadow-tree-09','market-tree-10','riverside-tree-11','observatory-tree-12'
-] as const);
-
 /** Source tree atlases are reference-only; live trees use drawCityFixture. */
 export function getNexusCityNatureTextureKey(_decorationId:string):undefined {
   return undefined;
@@ -697,26 +685,12 @@ export const NEXUS_CITY_PROP_ART_SOURCE_CELLS:readonly number[]=Object.freeze(
   [...new Set(Object.values(NEXUS_CITY_PROP_SOURCE_CELLS_BY_TYPE).flat())].sort((a,b)=>a-b)
 );
 
-function getStableAtlasChoice(id:string,count:number):number {
-  let hash=2166136261;
-  for(let index=0;index<id.length;index+=1){
-    hash^=id.charCodeAt(index);
-    hash=Math.imul(hash,16777619);
-  }
-  return (hash>>>0)%count;
-}
-
 /** Source prop atlases are reference-only; live fixtures use drawCityFixture. */
 export function getNexusCityPropTextureKey(_fixtureId:string,_fixtureType:string):undefined {
   return undefined;
 }
 
 export const NEXUS_CITY_PATH_FIXTURE_SOURCE_CELLS:readonly number[]=Object.freeze([23,44]);
-
-const NEXUS_CITY_PATH_FIXTURE_ASSIGNMENTS:Readonly<Record<string,Readonly<Record<string,number>>>>=Object.freeze({
-  bridge:Object.freeze({'river-bridge-west':23,'river-bridge-east':23}),
-  waterfall:Object.freeze({'river-waterfall-west':44,'river-waterfall-east':44})
-});
 
 /** Source bridge/path atlases are reference-only; live geometry is code-drawn. */
 export function getNexusCityPathFixtureTextureKey(_fixtureId:string,_fixtureType:string):undefined {
@@ -730,7 +704,7 @@ export function getNexusCityFixtureTextureKey(_fixtureId:string,_fixtureType:str
 
 /** Stable per-tree species assignment; the saved world only stores the tree ID. */
 
-/** Called only in Nexus Play Mode after the reviewed source atlases have loaded. */
+/** Called in Nexus Play Mode to register code-generated interiors and runtime policy metadata. */
 export function registerNexusCityArtTextures(scene:Phaser.Scene):number{
   let count=0;
   document.documentElement.dataset.nexusCityArtworkSourcePolicy='reference-only';
