@@ -137,6 +137,67 @@ export function isAvatarCellWalkableInGrid(grid: AvatarWalkabilityGrid, cell: Gr
     grid.blocked[cell.y * grid.width + cell.x] === 0;
 }
 
+/**
+ * Find a shortest cardinal route to any walkable tile inside a target radius.
+ * The returned path excludes the starting cell and includes its final tile.
+ * A null result means the target is outside the map or no walkable approach exists.
+ */
+export function findAvatarPathInGrid(
+  grid: AvatarWalkabilityGrid,
+  start: GridCell,
+  target: GridCell,
+  targetRadius = 0
+): AvatarPosition[] | null {
+  if (!Number.isInteger(target.x) || !Number.isInteger(target.y) ||
+      !isInsideGrid(target, grid.width, grid.height) ||
+      !Number.isInteger(start.x) || !Number.isInteger(start.y) ||
+      !isAvatarCellWalkableInGrid(grid, start)) return null;
+
+  const radius = Number.isFinite(targetRadius)
+    ? Math.max(0, Math.min(8, Math.floor(targetRadius)))
+    : 0;
+  const cellCount = grid.width * grid.height;
+  const parents = new Int32Array(cellCount);
+  parents.fill(-2);
+  const queue = new Int32Array(cellCount);
+  const startIndex = start.y * grid.width + start.x;
+  let read = 0;
+  let write = 0;
+  queue[write++] = startIndex;
+  parents[startIndex] = -1;
+  let goalIndex = -1;
+
+  while (read < write) {
+    const currentIndex = queue[read++]!;
+    const x = currentIndex % grid.width;
+    const y = Math.floor(currentIndex / grid.width);
+    if (Math.abs(x - target.x) + Math.abs(y - target.y) <= radius) {
+      goalIndex = currentIndex;
+      break;
+    }
+    for (const delta of CARDINAL_NEIGHBORS) {
+      const nextX = x + delta.x;
+      const nextY = y + delta.y;
+      if (nextX < 0 || nextY < 0 || nextX >= grid.width || nextY >= grid.height) continue;
+      const nextIndex = nextY * grid.width + nextX;
+      if (parents[nextIndex] !== -2 || grid.blocked[nextIndex] !== 0) continue;
+      parents[nextIndex] = currentIndex;
+      queue[write++] = nextIndex;
+    }
+  }
+
+  if (goalIndex < 0) return null;
+  const path: AvatarPosition[] = [];
+  for (let cursor = goalIndex; cursor !== startIndex;) {
+    path.push({ x: cursor % grid.width, y: Math.floor(cursor / grid.width) });
+    const parent = parents[cursor]!;
+    if (parent < 0) return null;
+    cursor = parent;
+  }
+  path.reverse();
+  return path;
+}
+
 export function hasAvatarExit(world: WorldDocument, cell: GridCell): boolean {
   return isAvatarCellWalkable(world, cell) && CARDINAL_NEIGHBORS.some((delta) =>
     isAvatarCellWalkable(world, { x: cell.x + delta.x, y: cell.y + delta.y })
