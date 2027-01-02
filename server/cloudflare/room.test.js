@@ -1139,3 +1139,38 @@ test("restores a persisted co-op session after the room instance restarts and th
   assert.equal(restored.selfReady, true);
   assert.equal(restored.participants.length, 2);
 });
+
+
+test("removing co-op participants also clears their objective contribution history", async () => {
+  const { room, state } = createRoom();
+  const removedAccount = "pw_" + "1".repeat(32);
+  const retainedAccount = "pw_" + "2".repeat(32);
+  await state.storage.put("lobby:coop-session", {
+    sessionId: "coop-contribution-cleanup",
+    roomId: "coop-cleanup-room",
+    activityId: "garden-tending",
+    state: "waiting",
+    hostAccountId: retainedAccount,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 60_000,
+    participants: [
+      { accountId: retainedAccount, playerId: "host", displayName: "Host", ready: false },
+      { accountId: removedAccount, playerId: "guest", displayName: "Guest", ready: false }
+    ],
+    contributions: {
+      "prepare-soil": [removedAccount, retainedAccount],
+      "water-plots": [removedAccount],
+      "collect-seeds": [retainedAccount]
+    }
+  });
+
+  await room.removeCoopParticipants([removedAccount]);
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [retainedAccount]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [retainedAccount],
+    "water-plots": [],
+    "collect-seeds": [retainedAccount]
+  });
+});
