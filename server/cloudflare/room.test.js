@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PocketWorldRoom, normalizeRoomId, safeSignal, COOP_OBJECTIVE_ACTIONS } from "./src/room.js";
+import { PocketWorldRoom, normalizeRoomId, safeSignal, COOP_OBJECTIVE_ACTIONS, COOP_OBJECTIVE_STATIONS } from "./src/room.js";
 import { createPublicPlayerAccountId } from "./src/public-player-id.js";
 
 class FakeSocket {
@@ -92,13 +92,37 @@ async function send(room, socket, message) {
   await room.webSocketMessage(socket, JSON.stringify(message));
 }
 
+async function moveToCoopStation(room, socket, activityId, objectiveId) {
+  const station = COOP_OBJECTIVE_STATIONS[activityId]?.[objectiveId];
+  assert.ok(station, 'objective must have a server-owned station');
+  for (let step = 0; step < 40; step += 1) {
+    const meta = socket.deserializeAttachment();
+    const distance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+    if (distance <= station.radius) return;
+    const x = meta.x === station.x ? meta.x : meta.x + Math.sign(station.x - meta.x);
+    const y = x === meta.x && meta.y !== station.y ? meta.y + Math.sign(station.y - meta.y) : meta.y;
+    await send(room, socket, { type: "move", x, y });
+    assert.notEqual(lastMessage(socket, "error")?.code, "COOP_STEP_REQUIRED");
+  }
+  throw new Error("Could not reach co-op objective station " + activityId + ":" + objectiveId);
+}
+
 async function contributeCoopObjective(room, socket, sessionId, activityId, objectiveId) {
   const requirement = COOP_OBJECTIVE_ACTIONS[activityId]?.[objectiveId];
+  const station = COOP_OBJECTIVE_STATIONS[activityId]?.[objectiveId];
   assert.ok(requirement, 'objective must have a server action requirement');
+  assert.ok(station, 'objective must have a server-owned station');
+  await moveToCoopStation(room, socket, activityId, objectiveId);
   if (requirement.type === "move") {
     const meta = socket.deserializeAttachment();
-    const x = meta.x < 119 ? meta.x + 1 : meta.x - 1;
-    await send(room, socket, { type: "move", x, y: meta.y });
+    const candidates = [
+      { x: meta.x + 1, y: meta.y }, { x: meta.x - 1, y: meta.y },
+      { x: meta.x, y: meta.y + 1 }, { x: meta.x, y: meta.y - 1 }
+    ].filter(point => point.x >= 0 && point.x < 120 && point.y >= 0 && point.y < 120 &&
+      Math.abs(point.x - station.x) + Math.abs(point.y - station.y) <= station.radius);
+    if (!candidates.length) throw new Error('No one-tile move remains inside the station radius.');
+    const next = candidates[0];
+    await send(room, socket, { type: "move", x: next.x, y: next.y });
   } else {
     await send(room, socket, { type: "emote", emote: requirement.emote });
   }
@@ -743,11 +767,15 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   await send(room, guest, { type: "coop-ready", sessionId: created.sessionId, ready: true });
   assert.equal(lastMessage(host, "coop-session-state").session.state, "active");
 
+  await send(room, host, { type: "move", x: 61, y: 66 });
+  assert.equal(lastMessage(host, "error").code, "COOP_STEP_REQUIRED");
+  assert.deepEqual({ x: host.state.x, y: host.state.y }, { x: 65, y: 65 });
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "prepare-soil" });
-  assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
+  assert.equal(lastMessage(host, "error").code, "COOP_STATION_REQUIRED");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
   await contributeCoopObjective(room, host, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
+  await moveToCoopStation(room, host, "garden-tending", "water-plots");
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
   assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
   await send(room, host, { type: "emote", emote: "wave" });
