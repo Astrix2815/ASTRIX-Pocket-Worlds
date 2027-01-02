@@ -1332,6 +1332,14 @@ export class PlayScene extends Phaser.Scene {
           }
           let actionVersion = prepared.version;
           const preparedSave = parsePlayerSave(JSON.stringify(prepared.save));
+          const preparedEconomy = JSON.stringify({
+            estate: serializeEstateState(preparedSave.estate),
+            inventory: serializeInventoryState(preparedSave.inventory),
+            farm: serializeFarmState(preparedSave.farm)
+          });
+          if (preparedEconomy !== localEconomy) {
+            throw new Error('Another device changed your coins, land or inventory during estate preparation. Sync the Player Save before retrying this action.');
+          }
           if (preparedSave.worldClock.schemaVersion !== 2 ||
               preparedSave.worldClock.serverSyncAt === null ||
               preparedSave.worldClock.paused) {
