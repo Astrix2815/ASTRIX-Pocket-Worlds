@@ -381,7 +381,7 @@ window.addEventListener('astrix:daily-activity-action', (event) => {
         void enqueueNexusDailyActivityAction(
           'daily-board',
           activityId,
-          detail.actionId + ':' + activityId,
+          detail.actionId,
           townDate,
           verifiedTarget
         ).catch((error) => {
