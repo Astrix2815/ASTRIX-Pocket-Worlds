@@ -1,5 +1,6 @@
 import { getNexusCitySurfaceElevation } from './nexus-city-projection';
 import { describe, expect, it } from 'vitest';
+import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
 import {
   NEXUS_2_5D_STYLE,
   canTraverseNexusIsoSlope,
@@ -546,6 +547,28 @@ describe('Nexus City soft-isometric projection', () => {
     drawNexusIsoTileTop(plain.graphics,640,320,'grass',20,20);
     drawNexusIsoTileTop(blended.graphics,640,320,'grass',20,20,{north:'sand'});
     expect(blended.rects.length).toBeGreaterThan(plain.rects.length);
+  });
+
+  it('keeps terrain, material joins, cliff faces, foundations and shadows inside the shared 32-colour palette',()=>{
+    const colours:number[]=[];
+    const graphics={
+      fillStyle:(colour:number)=>colours.push(colour),
+      fillRect:()=>undefined
+    } as unknown as import('phaser').GameObjects.Graphics;
+    const neighbours={
+      north:'sand' as const,northEast:'grass' as const,east:'stone' as const,
+      southEast:'water' as const,south:'water' as const,southWest:'grass' as const,
+      west:'sand' as const,northWest:'sand' as const
+    };
+    for(const tile of ['grass','sand','stone','water'] as const){
+      drawNexusIsoTileTop(graphics,640,320,tile,100,20,neighbours,'summer',true);
+    }
+    drawNexusIsoTileCliffs(graphics,100,20,'grass','water','water',120,'summer',true);
+    drawNexusIsoBuildingFoundation(graphics,96,16,5,5,1,120);
+    drawNexusIsoGroundShadow(graphics,640,320,40,10,0x263a35,0.3);
+    const palette=new Set(ASTRIX_PIXEL_PALETTE);
+    expect(colours.length).toBeGreaterThan(50);
+    expect(colours.every(colour=>palette.has(colour))).toBe(true);
   });
 
   it('draws contact shadows as four crisp pixel-snapped rows', () => {
