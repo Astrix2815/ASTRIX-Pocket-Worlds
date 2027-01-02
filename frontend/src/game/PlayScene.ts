@@ -7,6 +7,7 @@ import {
 } from '../core/world';
 import {
   createAvatarWalkabilityGrid,
+  findAvatarPathInGrid,
   findAvatarSpawn,
   hasAvatarExit,
   findNearbyDecoration,
@@ -267,6 +268,9 @@ export class PlayScene extends Phaser.Scene {
   private nexusInteriorUsesDefaultAvatar = false;
   private nexusInteriorFacing: AvatarDirection = 'down';
   private nexusInteriorWalkTimer?: Phaser.Time.TimerEvent;
+  private coopNavigationTimer?: Phaser.Time.TimerEvent;
+  private coopNavigationGraphics?: Phaser.GameObjects.Graphics;
+  private coopNavigationPath: AvatarPosition[] = [];
   private nexusInteriorRestoreVisibility?: {
     avatarImage:boolean;avatarGraphics:boolean;avatarShadowGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
   };
@@ -523,6 +527,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
     window.addEventListener('astrix:play-map-request', this.onPlayMapRequest);
+    window.addEventListener('astrix:coop-navigate-station', this.onCoopNavigateStation);
     window.addEventListener('astrix:city-overview-request', this.onCityOverviewRequest);
     window.addEventListener('blur', this.clearHeldDirections);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -868,6 +873,107 @@ export class PlayScene extends Phaser.Scene {
     camera.setZoom(getNexusCityOverviewZoom(camera, bounds));
     camera.centerOn(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   }
+
+  private stopCoopStationNavigation(): void {
+    this.coopNavigationTimer?.remove(false);
+    this.coopNavigationTimer = undefined;
+    this.coopNavigationPath = [];
+    this.coopNavigationGraphics?.clear().setVisible(false);
+    delete document.documentElement.dataset.coopNavigationState;
+  }
+
+  private drawCoopNavigationPath(): void {
+    if (this.world.id !== 'astrix-multiverse-lobby' || !this.coopNavigationPath.length) {
+      this.coopNavigationGraphics?.clear().setVisible(false);
+      return;
+    }
+    const graphic = this.coopNavigationGraphics ??= this.add.graphics();
+    graphic.clear().setVisible(true).setDepth(1_000_000);
+    graphic.lineStyle(4, 0x9de2c1, 0.88);
+    const points = this.coopNavigationPath.map((cell) => this.getWorldRenderPoint(
+      (cell.x + 0.5) * TILE_SIZE,
+      (cell.y + 0.5) * TILE_SIZE
+    ));
+    if (points.length) {
+      graphic.beginPath().moveTo(
+        (this.position.x + 0.5) * TILE_SIZE,
+        (this.position.y + 0.5) * TILE_SIZE
+      );
+      const start = this.getWorldRenderPoint(
+        (this.position.x + 0.5) * TILE_SIZE,
+        (this.position.y + 0.5) * TILE_SIZE
+      );
+      graphic.beginPath().moveTo(start.x, start.y);
+      for (const point of points) graphic.lineTo(point.x, point.y);
+      graphic.strokePath();
+      const target = points[points.length - 1]!;
+      graphic.fillStyle(0xffd77e, 0.95).fillCircle(target.x, target.y, 9);
+      graphic.lineStyle(2, 0x382f4b, 0.95).strokeCircle(target.x, target.y, 9);
+    }
+    document.documentElement.dataset.coopNavigationState = 'active';
+  }
+
+  private onCoopNavigateStation = (event: Event): void => {
+    if (this.isShuttingDown || this.nexusInteriorOverlay || this.world.id !== 'astrix-multiverse-lobby') return;
+    const detail = (event as CustomEvent<{x?:unknown;y?:unknown;radius?:unknown}>).detail;
+    if (!Number.isInteger(detail?.x) || !Number.isInteger(detail?.y)) return;
+    const target = { x: detail.x as number, y: detail.y as number };
+    const radius = Number.isInteger(detail.radius) ? Math.max(0, Math.min(4, detail.radius as number)) : 1;
+    this.stopCoopStationNavigation();
+    const path = findAvatarPathInGrid(createAvatarWalkabilityGrid(this.world), this.position, target, radius);
+    if (!path) {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: this.npcLanguage === 'vi' ? 'Không tìm được lối đi an toàn tới trạm nhiệm vụ.' : 'No safe route to this objective station was found.'
+      });
+      return;
+    }
+    if (!path.length) {
+      dispatchWindowEvent('astrix:play-interaction', {
+        message: this.npcLanguage === 'vi' ? 'Bạn đã ở gần trạm nhiệm vụ.' : 'You are already within reach of this objective station.'
+      });
+      return;
+    }
+    this.coopNavigationPath = path;
+    this.drawCoopNavigationPath();
+    this.coopNavigationTimer = this.time.addEvent({
+      delay: 220,
+      loop: true,
+      callback: () => {
+        const next = this.coopNavigationPath[0];
+        if (!next || this.isShuttingDown) {
+          this.stopCoopStationNavigation();
+          return;
+        }
+        const dx = next.x - this.position.x;
+        const dy = next.y - this.position.y;
+        const direction: AvatarDirection | null = dx === 1 && dy === 0 ? 'right'
+          : dx === -1 && dy === 0 ? 'left'
+            : dx === 0 && dy === 1 ? 'down'
+              : dx === 0 && dy === -1 ? 'up' : null;
+        if (!direction) {
+          this.stopCoopStationNavigation();
+          return;
+        }
+        const before = { ...this.position };
+        this.move(direction);
+        if (this.position.x === before.x && this.position.y === before.y) {
+          this.stopCoopStationNavigation();
+          dispatchWindowEvent('astrix:play-interaction', {
+            message: this.npcLanguage === 'vi' ? 'Lối đi đã bị chặn. Hãy chọn trạm khác hoặc tự di chuyển.' : 'The route is blocked. Choose another station or move manually.'
+          });
+          return;
+        }
+        this.coopNavigationPath.shift();
+        this.drawCoopNavigationPath();
+        if (!this.coopNavigationPath.length) {
+          this.stopCoopStationNavigation();
+          dispatchWindowEvent('astrix:play-interaction', {
+            message: this.npcLanguage === 'vi' ? 'Đã tới trạm nhiệm vụ. Hãy thực hiện hành động được yêu cầu.' : 'Objective station reached. Perform the requested action.'
+          });
+        }
+      }
+    });
+  };
 
   private onPlayMapRequest = (event: Event): void => {
     const detail = (event as CustomEvent<{ open?: boolean }>).detail;
@@ -1378,6 +1484,7 @@ export class PlayScene extends Phaser.Scene {
     const direction = this.directionForKey(key);
     if (direction) {
       event.preventDefault();
+      this.stopCoopStationNavigation();
       if (!event.repeat) this.keyboardTaps.press(direction, this.position);
       this.heldDirections.add(direction);
       return;
@@ -1422,6 +1529,7 @@ export class PlayScene extends Phaser.Scene {
   private onPlayMoveStart = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
     if (direction !== 'up' && direction !== 'down' && direction !== 'left' && direction !== 'right') return;
+    this.stopCoopStationNavigation();
     // A room has its own bounded movement grid and never changes the saved city
     // coordinates. A tap advances one interior step; city movement remains held.
     if(this.nexusInteriorOverlay){
@@ -1444,6 +1552,7 @@ export class PlayScene extends Phaser.Scene {
   private onPlayMove = (event: Event): void => {
     const direction = (event as CustomEvent<AvatarDirection>).detail;
     if (direction === 'up' || direction === 'down' || direction === 'left' || direction === 'right') {
+      this.stopCoopStationNavigation();
       this.move(direction);
     }
   };
@@ -4490,6 +4599,9 @@ export class PlayScene extends Phaser.Scene {
     this.atmosphereTimer = undefined;
     this.npcIdleTimer?.remove(false);
     this.npcIdleTimer = undefined;
+    this.stopCoopStationNavigation();
+    this.coopNavigationGraphics?.destroy();
+    this.coopNavigationGraphics = undefined;
     this.npcDecorationsById.clear();
     this.npcHomePositions.clear();
     this.npcWanderSteps.clear();
@@ -4517,6 +4629,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
     window.removeEventListener('astrix:play-map-request', this.onPlayMapRequest);
+    window.removeEventListener('astrix:coop-navigate-station', this.onCoopNavigateStation);
     window.removeEventListener('astrix:city-overview-request', this.onCityOverviewRequest);
     this.cityOverview = false;
     delete document.documentElement.dataset.nexusCityOverview;
