@@ -70,7 +70,7 @@ export function applyNexusCityStreetPlan(
       streetCells.push({ x, y, sidewalk: section.sidewalk, sidewalkDx, sidewalkDy });
     }
   }
-  for (const { x, y, sidewalk, sidewalkDx, sidewalkDy } of streetCells) {
+  for (const { x, y, sidewalk, sidewalkDx=0, sidewalkDy=0 } of streetCells) {
     if (!sidewalk) continue;
     const nx=x+sidewalkDx,ny=y+sidewalkDy;
     if (walkable(nx, ny) && !isNexusHomesteadLot(nx, ny) && world.tiles[ny]?.[nx] === 'grass') {
