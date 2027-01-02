@@ -40,6 +40,44 @@ export const COOP_OBJECTIVE_ACTIONS = Object.freeze({
   "arcade-party": Object.freeze({ "choose-arcade-game": { type: "move" }, "complete-round": { type: "emote", emote: "dance" }, "share-result": { type: "emote", emote: "cheer" } }),
   "community-cleanup": Object.freeze({ "collect-litter": { type: "move" }, "sort-recycling": { type: "emote", emote: "wave" }, "restore-square": { type: "emote", emote: "cheer" } })
 });
+/**
+ * Server-owned meetup stations are placed around Central Atrium. A check-in
+ * is valid only when the participant is physically at its station, performs
+ * the activity-specific lobby action there, and has another unblocked
+ * participant within eight tiles. Coordinates are zero-based world tiles.
+ */
+export const COOP_OBJECTIVE_STATIONS = Object.freeze({
+  "festival-parade": Object.freeze({
+    "route-markers": Object.freeze({ x: 61, y: 64, radius: 1 }),
+    "float-ready": Object.freeze({ x: 65, y: 61, radius: 1 }),
+    "crowd-cheer": Object.freeze({ x: 69, y: 64, radius: 1 })
+  }),
+  "garden-tending": Object.freeze({
+    "prepare-soil": Object.freeze({ x: 61, y: 66, radius: 1 }),
+    "water-plots": Object.freeze({ x: 65, y: 69, radius: 1 }),
+    "collect-seeds": Object.freeze({ x: 69, y: 66, radius: 1 })
+  }),
+  "photo-expedition": Object.freeze({
+    "landmark-shot": Object.freeze({ x: 61, y: 61, radius: 1 }),
+    "wildlife-shot": Object.freeze({ x: 69, y: 61, radius: 1 }),
+    "group-photo": Object.freeze({ x: 65, y: 69, radius: 1 })
+  }),
+  "scavenger-relay": Object.freeze({
+    "find-first-clue": Object.freeze({ x: 60, y: 65, radius: 1 }),
+    "find-second-clue": Object.freeze({ x: 70, y: 65, radius: 1 }),
+    "return-relic": Object.freeze({ x: 65, y: 70, radius: 1 })
+  }),
+  "arcade-party": Object.freeze({
+    "choose-arcade-game": Object.freeze({ x: 61, y: 62, radius: 1 }),
+    "complete-round": Object.freeze({ x: 69, y: 62, radius: 1 }),
+    "share-result": Object.freeze({ x: 65, y: 70, radius: 1 })
+  }),
+  "community-cleanup": Object.freeze({
+    "collect-litter": Object.freeze({ x: 61, y: 68, radius: 1 }),
+    "sort-recycling": Object.freeze({ x: 65, y: 72, radius: 1 }),
+    "restore-square": Object.freeze({ x: 69, y: 68, radius: 1 })
+  })
+});
 
 function normalizeBlockedAccountIds(value) {
   if (value === undefined) return [];
@@ -725,14 +763,23 @@ export class PocketWorldRoom {
           displayName: item.displayName,
           ready: Boolean(item.ready)
         })),
-        objectives: (COOP_OBJECTIVES[session.activityId] ?? []).map((id) => ({
-          id,
-          contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
-          required: 2,
-          complete: (session.contributions?.[id]?.length ?? 0) >= 2,
-          selfContributed: Array.isArray(session.contributions?.[id]) &&
-            session.contributions[id].includes(recipient.publicAccountId)
-        }))
+        objectives: (COOP_OBJECTIVES[session.activityId] ?? []).map((id) => {
+          const station = COOP_OBJECTIVE_STATIONS[session.activityId]?.[id];
+          const requirement = COOP_OBJECTIVE_ACTIONS[session.activityId]?.[id];
+          return {
+            id,
+            contributions: Array.isArray(session.contributions?.[id]) ? session.contributions[id].length : 0,
+            required: 2,
+            complete: (session.contributions?.[id]?.length ?? 0) >= 2,
+            selfContributed: Array.isArray(session.contributions?.[id]) &&
+              session.contributions[id].includes(recipient.publicAccountId),
+            station: station && requirement ? {
+              x: station.x, y: station.y, radius: station.radius,
+              actionType: requirement.type,
+              emote: requirement.type === "emote" ? requirement.emote : null
+            } : null
+          };
+        })
       }
     });
   }
@@ -919,15 +966,47 @@ export class PocketWorldRoom {
             : [];
           if (!contributors.includes(meta.publicAccountId)) {
             const requirement = COOP_OBJECTIVE_ACTIONS[session.activityId]?.[message.objectiveId];
+            const station = COOP_OBJECTIVE_STATIONS[session.activityId]?.[message.objectiveId];
             const participant = session.participants[participantIndex];
             const action = meta.lastCoopAction;
             const lastObjectiveActionAt = Number.isFinite(participant.lastObjectiveActionAt)
               ? participant.lastObjectiveActionAt : 0;
-            if (!requirement || !action || !Number.isFinite(action.at) ||
-                !Number.isFinite(participant.readyAt) || action.at < participant.readyAt ||
+            if (!requirement || !station) {
+              return { error: "COOP_OBJECTIVE_UNCONFIGURED", message: "This activity station is not configured. Choose another group activity." };
+            }
+            const stationDistance = Math.abs(meta.x - station.x) + Math.abs(meta.y - station.y);
+            if (stationDistance > station.radius) {
+              return {
+                error: "COOP_STATION_REQUIRED",
+                message: "Reach the marked activity station before checking in."
+              };
+            }
+            const nearbyPartner = this.joinedPeers("lobby").some(({ meta: peer }) =>
+              peer.id !== meta.id && peer.publicAccountId &&
+              peer.publicAccountId !== meta.publicAccountId &&
+              !playersAreBlocked(meta, peer) &&
+              Math.abs(peer.x - meta.x) + Math.abs(peer.y - meta.y) <= 8
+            );
+            if (!nearbyPartner) {
+              return {
+                error: "COOP_PARTNER_REQUIRED",
+                message: "A second unblocked participant must be within eight tiles at the activity station."
+              };
+            }
+            const actionDistance = action && Number.isInteger(action.x) && Number.isInteger(action.y)
+              ? Math.abs(action.x - station.x) + Math.abs(action.y - station.y)
+              : Number.POSITIVE_INFINITY;
+            if (!action || !Number.isFinite(action.at) ||
+                !Number.isFinite(participant.readyAt) || action.at <= participant.readyAt ||
                 action.at <= lastObjectiveActionAt || action.type !== requirement.type ||
+                actionDistance > station.radius ||
                 (requirement.type === "emote" && action.emote !== requirement.emote)) {
-              return { error: "COOP_ACTION_REQUIRED", message: "Perform the required lobby movement or activity emote after becoming ready before checking in." };
+              return {
+                error: "COOP_ACTION_REQUIRED",
+                message: requirement.type === "emote"
+                  ? "Perform the required emote at the marked station after becoming ready."
+                  : "Walk into the marked station after becoming ready before checking in."
+              };
             }
             participant.lastObjectiveActionAt = action.at;
             contributors.push(meta.publicAccountId);
@@ -1044,9 +1123,26 @@ export class PocketWorldRoom {
         return;
       }
       if (meta.x === message.x && meta.y === message.y) return;
+      const coopSession = await this.state.storage.get(COOP_SESSION_KEY);
+      const isCoopParticipant = coopSession &&
+        !["cancelled", "completed"].includes(coopSession.state) &&
+        Array.isArray(coopSession.participants) &&
+        coopSession.participants.some((participant) => participant.accountId === meta.publicAccountId);
+      const stepDistance = Math.abs(meta.x - message.x) + Math.abs(meta.y - message.y);
+      if (isCoopParticipant && stepDistance !== 1) {
+        sendJson(socket, {
+          type: "error",
+          code: "COOP_STEP_REQUIRED",
+          message: "Move one tile at a time while participating in a shared activity."
+        });
+        return;
+      }
       const next = {
         ...meta, x: message.x, y: message.y,
-        lastCoopAction: { type: "move", at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1) }
+        lastCoopAction: {
+          type: "move", x: message.x, y: message.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
       };
       updateAttachment(socket, next);
       this.broadcast("lobby", { type: "player-moved", playerId: meta.id, accountId: meta.publicAccountId ?? null, x: next.x, y: next.y }, socket);
@@ -1058,7 +1154,10 @@ export class PocketWorldRoom {
       if (!allowed.includes(message.emote)) return;
       updateAttachment(socket, {
         ...meta,
-        lastCoopAction: { type: "emote", emote: message.emote, at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1) }
+        lastCoopAction: {
+          type: "emote", emote: message.emote, x: meta.x, y: meta.y,
+          at: Math.max(Date.now(), (meta.lastCoopAction?.at ?? 0) + 1)
+        }
       });
       this.broadcast("lobby", { type: "player-emote", playerId: meta.id, accountId: meta.publicAccountId ?? null, emote: message.emote }, socket);
       return;
