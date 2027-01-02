@@ -1835,7 +1835,6 @@ function readFriendAdventureState() {
 
 let friendAdventureState = readFriendAdventureState();
 
-let onlineFriendQuestActionSequence = 0;
 let onlineFriendQuestQueue: Promise<void> = Promise.resolve();
 
 function queueOnlineFriendQuestAction(action: {
@@ -1876,7 +1875,7 @@ function queueOnlineFriendQuestAction(action: {
 
 function persistFriendAdventureState(next: typeof friendAdventureState): boolean { 
   if (isOnlineAccountConfigured()) {
-    const previous = friendAdventureState;
+    const previous = readPlayerSave(window.localStorage).friendAdventure;
     const oldQuest = previous.activeQuest;
     const nextQuest = next.activeQuest;
     let action: {
@@ -1898,7 +1897,7 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
           operation: 'progress',
           friendId: oldQuest.friendId,
           action: quest.target,
-          actionId: 'quest-action-' + Date.now() + '-' + (++onlineFriendQuestActionSequence),
+          actionId: 'quest-action-' + oldQuest.questId + '-' + String(oldQuest.progress + 1),
           ...(quest.target === 'walk' || !newTarget ? {} : { targetId: newTarget })
         };
       }
