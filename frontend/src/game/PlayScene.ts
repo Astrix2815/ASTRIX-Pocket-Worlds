@@ -2881,14 +2881,15 @@ export class PlayScene extends Phaser.Scene {
       strokeRun();
     };
 
-    // Only the seven primary avenues/spokes receive a smooth edge highlight.
-    // Secondary lanes remain quiet, narrow tile paths so junctions do not form
-    // a bright diagonal crosshatch across every district.
+    // Draw a narrow Stardew-like footpath directly over the grass layer.
+    // The 64×32 terrain diamond remains grass; only this 2px-grid stroke reads
+    // as a worn earth path, with a dark contact edge and a warm broken highlight.
     for (const routeIndex of [0,1,3]) {
       const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
       if(!route)continue;
-      traceRuns(route, 'sand', 0x514b42, 3.6, 0.11, 32);
-      traceRuns(route, 'sand', 0xd9c39b, 1.8, 0.28, 32);
+      traceRuns(route, 'sand', 0x514b42, 10, 0.32, 40);
+      traceRuns(route, 'sand', 0x927955, 7, 0.94, 40);
+      traceRuns(route, 'sand', 0xd7bd8b, 3, 0.82, 40);
     }
     // The river uses a cool, restrained edge glint so it stays distinct from
     // the warm pedestrian network without becoming a bright outline.
