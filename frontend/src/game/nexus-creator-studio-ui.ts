@@ -201,7 +201,16 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
     });
     actions.append(save,remove,cloudBackup);copyColumn.append(caption,audience,actions);
     copyColumn.append(meta);row.append(preview,copyColumn);memoriesRoot.append(row);
-    void getNexusCreatorMediaBlob(photo.id).then(blob=>{
+    void getNexusCreatorMediaBlob(photo.id).then(async localBlob=>{
+      if(localBlob)return localBlob;
+      // A Player Save may be restored on a different device where IndexedDB
+      // has no local bytes. Rehydrate only photos the owner explicitly backed
+      // up; never upload or fetch arbitrary local-only media automatically.
+      if(!photo.cloudAssetId||!isOnlineAccountConfigured())return null;
+      const cloudBlob=await getPlayerAssetsClient().download(photo.cloudAssetId);
+      await saveNexusCreatorMediaBlob(photo.id,cloudBlob);
+      return cloudBlob;
+    }).then(blob=>{
       if(version!==galleryRenderVersion||!row.isConnected||!blob)return;
       const url=URL.createObjectURL(blob);mediaObjectUrls.add(url);preview.src=url;
     }).catch(()=>{});
