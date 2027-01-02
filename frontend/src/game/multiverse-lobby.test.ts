@@ -356,7 +356,8 @@ describe('Nexus City world template', () => {
     expect(world.tiles[92]?.[40]).toBe('water');
     expect(world.tiles[92]?.[80]).toBe('water');
     expect(world.tiles[90]?.[60]).toBe('water');
-    expect(world.tiles[28]?.[20]).toBe('stone');
+    expect(world.tiles[28]?.[20]).toBe('grass');
+    expect(isAvatarCellWalkable(world,{x:20,y:28})).toBe(true);
     const terrainCounts = world.tiles.flat().reduce((counts, tile) => {
       counts[tile] += 1;
       return counts;
