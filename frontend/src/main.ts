@@ -1021,6 +1021,11 @@ window.addEventListener('astrix:coop-objective', (event) => {
   if (typeof objectiveId !== 'string' || !lobbyPresenceClient?.isConnected) return;
   lobbyPresenceClient.contributeCoopObjective(objectiveId);
 });
+window.addEventListener('astrix:coop-world-object-interacted', (event) => {
+  const objectId = (event as CustomEvent<{ objectId?: unknown }>).detail?.objectId;
+  if (typeof objectId !== 'string' || !lobbyPresenceClient?.isConnected) return;
+  lobbyPresenceClient.interactWithCoopObject(objectId);
+});
 window.addEventListener('astrix:coop-leave-session', () => {
   lobbyPresenceClient?.leaveCoopSession();
 });
