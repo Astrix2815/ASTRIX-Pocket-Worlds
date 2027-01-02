@@ -1,6 +1,6 @@
 import { getNexusCitySurfaceElevation } from './nexus-city-projection';
 import { describe, expect, it } from 'vitest';
-import { ASTRIX_PIXEL_PALETTE } from './pixel-art-palette';
+import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 import {
   NEXUS_2_5D_STYLE,
   canTraverseNexusIsoSlope,
@@ -262,8 +262,8 @@ describe('Nexus City soft-isometric projection', () => {
       } as unknown as import('phaser').GameObjects.Graphics;
       drawNexusIsoTileTop(graphics, 640, 320, 'sand', 20, 20, undefined, season);
       const seed = getNexusIsoTerrainPatchSeed('sand', 20, 20);
-      expect(colors[0]).toBe(getNexusIsoTerrainColor('sand', seed, season));
-      expect(colors[0]).not.toBe(getNexusIsoTerrainColor('grass', 0, season));
+      expect(colors[0]).toBe(quantizePixelColor(getNexusIsoTerrainColor('sand', seed, season)));
+      expect(colors[0]).not.toBe(quantizePixelColor(getNexusIsoTerrainColor('grass', 0, season)));
       expect(getNexusIsoPathColor(0,season)).toBeDefined();
     }
   });
@@ -316,12 +316,13 @@ describe('Nexus City soft-isometric projection', () => {
     expect(palette).toEqual([0x71866e,0x92a587]);
     expect(palette.every(color=>!paleSnow.has(color)&&luminance(color)<170)).toBe(true);
     expect(getNexusIsoGrassFlowerPalette('winter')).toEqual([0xd7a6a1,0xe3c58a]);
+    const renderedLeafPalette=new Set(palette.map(quantizePixelColor));
     let foliagePixels=0;
     for(let y=0;y<40;y++)for(let x=0;x<40;x++){
       let activeColor=0;
       const graphics={
         fillStyle:(color:number)=>{activeColor=color;},
-        fillRect:()=>{if(palette.some(color=>color===activeColor))foliagePixels+=1;}
+        fillRect:()=>{if(renderedLeafPalette.has(activeColor))foliagePixels+=1;}
       } as unknown as import('phaser').GameObjects.Graphics;
       drawNexusIsoTileTop(graphics,640+x*64,320+y*32,'grass',x,y,undefined,'winter');
     }
@@ -356,8 +357,8 @@ describe('Nexus City soft-isometric projection', () => {
       drawNexusIsoTileTop(graphics,640,320,tile,cell[0],cell[1],undefined,'summer');
       return hits;
     };
-    const padPalette=new Set([0x214f4a,0x34775c,0x5e9f72,0x9bc68b,0xe4c88e]);
-    const fishPalette=new Set([0x285b68,0xe5c27c,0xa9d7d1,0xf2e2be,0xf8f4e1]);
+    const padPalette=new Set([0x214f4a,0x34775c,0x5e9f72,0x9bc68b,0xe4c88e].map(quantizePixelColor));
+    const fishPalette=new Set([0x285b68,0xe5c27c,0xa9d7d1,0xf2e2be,0xf8f4e1].map(quantizePixelColor));
     expect(render('water',firstPad!,padPalette).length).toBeGreaterThan(3);
     expect(render('water',firstFish!,fishPalette).length).toBeGreaterThan(3);
     expect(render('grass',firstPad!,padPalette)).toHaveLength(0);
@@ -365,7 +366,7 @@ describe('Nexus City soft-isometric projection', () => {
   });
 
   it('keeps winter snow as sparse readable drifts instead of dense white flecks',()=>{
-    const snowColors=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb]);
+    const snowColors=new Set([0xe4eee6,0xf2f6f0,0xd4e3d8,0xeaf1ec,0xf7faf5,0xdce7e2,0xe7efeb].map(quantizePixelColor));
     let currentColor=0;
     const snowRects:Array<[number,number,number,number]>= [];
     for(let y=0;y<80;y++){
@@ -429,7 +430,7 @@ describe('Nexus City soft-isometric projection', () => {
         0x436f43,0x6d9b52,0xa5c978,0x4d7848,0x83aa60,
         0x355c42,0x3f714d,0x355b40,0x436f49,0x547d4b,
         0x6e9554,0x86ab65,0x9ab975,0xdca0a6,0xffe3a0
-      ]);
+      ].map(quantizePixelColor));
       const pixels:Array<[number,number,number,number,number]>=[];
       const graphics={
         fillStyle:(next:number)=>{color=next;},
@@ -447,7 +448,7 @@ describe('Nexus City soft-isometric projection', () => {
   });
 
   it('paints deterministic grouped grass clusters and flower beds across open meadow cells',()=>{
-    const accentColors=new Set([0x436f43,0x6d9b52,0xa5c978,0xffe3a0]);
+    const accentColors=new Set([0x436f43,0x6d9b52,0xa5c978,0xffe3a0].map(quantizePixelColor));
     const render=(cellX:number,cellY:number)=>{
       let activeColor=0;
       const accents:Array<[number,number,number,number,number]>=[];
