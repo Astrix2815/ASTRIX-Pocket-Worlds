@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { TileType } from '../core/world';
 import { quantizePixelColor } from './pixel-art-palette';
 import { getNexusCityDistrict } from './nexus-city-block-plan';
+import { getNexusDistrictArtProfile, shouldPlaceNexusDistrictAccent } from './nexus-city-art-direction';
 import { NEXUS_CITY_VISUAL_SCALE } from './nexus-city-visual-scale';
 
 /** Display projection only; saved data and navigation remain on the 32px grid. */
@@ -65,17 +66,13 @@ export function getNexusIsoDistrictGroundAccent(
   cellY:number,
   hasWaterEdge=false
 ):NexusIsoDistrictGroundAccent|undefined{
-  const zone=getNexusIsoDistrictArtZone(cellX,cellY);
-  if(!zone)return undefined;
+  const district=getNexusCityDistrict(cellX,cellY);
+  if(!district)return undefined;
+  const profile=getNexusDistrictArtProfile(district);
   const seed=hashCell(cellX,cellY);
-  switch(zone){
-    case 'meadow-homes': return (seed&7)===5?'meadow-clover':undefined;
-    case 'market-street': return (seed&7)===3?'market-leaf':undefined;
-    case 'central-atrium': return (seed&7)===3?'atrium-crystal':undefined;
-    case 'observatory-hill': return (seed&7)===5?'observatory-star':undefined;
-    case 'riverside-district': return hasWaterEdge&&(seed&1)===1?'riverside-reeds':undefined;
-    case 'whispering-woods': return (seed&3)===1?'woods-moss':undefined;
-  }
+  return shouldPlaceNexusDistrictAccent(district,seed,hasWaterEdge)
+    ? profile.accent
+    : undefined;
 }
 
 export const NEXUS_ISO_BASE_GRASS_COLOR = 0x6d9758;
