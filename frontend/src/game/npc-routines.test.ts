@@ -20,7 +20,10 @@ function createNpcWorld() {
 describe('NPC resident routines', () => {
   it('resolves generic NPC instances by their stable character ID before using the legacy Mira fallback', () => {
     expect(getNpcCharacterId({ id: 'npc_fern', type: 'npc' })).toBe('npc_fern');
+    expect(getNpcCharacterId({ id: 'resident_npc_fern_01', type: 'npc' })).toBe('npc_fern');
+    expect(getNpcCharacterId({ id: 'resident:npc_fern:instance-01', type: 'npc' })).toBe('npc_fern');
     expect(getNpcCharacterId({ id: 'legacy-resident-instance', type: 'npc' })).toBe('npc_mira');
+    expect(getNpcCharacterId({ id: 'npc_fern+npc_bram', type: 'npc' })).toBe('npc_mira');
     expect(getNpcCharacterId({ id: 'fern-instance', type: 'npc_fern' })).toBe('npc_fern');
   });
 
