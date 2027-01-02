@@ -34,7 +34,11 @@ describe('Nexus co-op activities', () => {
       'city-photo-walk': 'photo-expedition',
       'arcade-social-night': 'arcade-party',
       'community-cleanup': 'community-cleanup',
-      'companion-book-club': 'book-club'
+      'companion-book-club': 'book-club',
+      bloomlight: 'garden-tending',
+      starfall: 'photo-expedition',
+      harvest: 'scavenger-relay',
+      snowglow: 'festival-parade'
     };
     for (const [eventId, activityId] of Object.entries(expected)) {
       expect(getNexusCoopActivityForTownEvent(eventId)).toBe(activityId);
