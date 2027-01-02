@@ -8,6 +8,11 @@ type FrontageTheme = {
 };
 
 const THEMES: readonly { match: readonly string[]; theme: FrontageTheme }[] = [
+  { match: ['market arcade hall'], theme: { kind:'shop', title:'Market Arcade Hall', fixtures:[
+    {id:'arcade-cabinet',label:'Astral arcade cabinet',message:'Choose a bot-powered arcade challenge and play with friends.',x:80,y:128},
+    {id:'arcade-scoreboard',label:'Hall of high scores',message:'The board records completed arcade runs from the connected ASTRIX games.',x:128,y:112},
+    {id:'ticket-counter',label:'Prize counter',message:'Completed arcade receipts can be checked here before claiming rewards.',x:176,y:128}
+  ]}},
   { match: ['pine trail cabin'], theme: { kind:'forest-cabin', title:'Pine trail room', fixtures:[
     {id:'resting-nook',label:'Resting nook',message:'A quiet bed sits beneath the pine rafters.',x:80,y:128},
     {id:'trail-map',label:'Trail map',message:'A hand-drawn map marks the winding woodland paths.',x:128,y:112},
