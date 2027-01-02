@@ -9,6 +9,7 @@ import {
   NEXUS_SKILL_MAX_XP,
   recordNexusSkillXp
 } from './nexus-skill-progress';
+import { NEXUS_CITY_FESTIVAL_SERVICES } from './nexus-city-economy';
 
 describe('Nexus skill mastery progression', () => {
   it('starts with four independent zeroed skills and ten progression levels', () => {
@@ -46,14 +47,57 @@ describe('Nexus skill mastery progression', () => {
     }, beforeMidnightUtc)?.skillId).toBe('crafting');
     expect(getNexusSkillAwardForEstateAction({
       action: 'city-festival', buildingId: 'city-building-market-workshop-05',
+      interactionId: 'counter', festivalId: 'harvest'
+    }, new Date('2026-09-22T03:00:00.000Z'))?.skillId).toBe('community');
+    expect(getNexusSkillAwardForEstateAction({
+      action: 'city-festival', buildingId: 'city-building-market-workshop-05',
       interactionId: 'festival-board', festivalId: 'harvest'
-    }, beforeMidnightUtc)?.skillId).toBe('community');
+    }, beforeMidnightUtc)).toBeNull();
     expect(getNexusSkillAwardForEstateAction({
       action: 'city-buy-stock', buildingId: 'city-building-market-workshop-05', interactionId: 'counter'
     }, beforeMidnightUtc)).toBeNull();
     expect(getNexusSkillAwardForEstateAction({
       action: 'city-crop', buildingId: 'other-planter', interactionId: 'potting', step: 'harvest'
     }, beforeMidnightUtc)).toBeNull();
+  });
+
+  it('mirrors all twelve server Festival station XP markers and preserves the four legacy markers', () => {
+    const dates = {
+      bloomlight: new Date('2026-03-20T03:00:00.000Z'),
+      starfall: new Date('2026-06-21T11:00:00.000Z'),
+      harvest: new Date('2026-09-22T03:00:00.000Z'),
+      snowglow: new Date('2026-12-20T10:00:00.000Z')
+    } as const;
+    const legacyStations = new Set([
+      'bloomlight:seed-box',
+      'starfall:telescope',
+      'harvest:counter',
+      'snowglow:hearth'
+    ]);
+    expect(NEXUS_CITY_FESTIVAL_SERVICES).toHaveLength(12);
+    const awards = NEXUS_CITY_FESTIVAL_SERVICES.map((station) => {
+      const award = getNexusSkillAwardForEstateAction({
+        action: 'city-festival',
+        festivalId: station.id,
+        buildingId: station.buildingId,
+        interactionId: station.interactionId
+      }, dates[station.id]);
+      expect(award, station.id + ':' + station.interactionId).not.toBeNull();
+      expect(award).toMatchObject({ skillId: 'community', xp: 35 });
+      const key = station.id + ':' + station.interactionId;
+      const suffix = legacyStations.has(key) ? '' : ':' + station.buildingId + ':' + station.interactionId;
+      expect(award?.actionId).toBe(
+        'community:festival:' + dates[station.id].toISOString().slice(0, 10) + suffix
+      );
+      return award!;
+    });
+    expect(new Set(awards.map((award) => award.actionId)).size).toBe(12);
+
+    const state = awards.slice(0, 2).reduce(
+      (current, award) => recordNexusSkillXp(current, award.skillId, award.xp, award.actionId),
+      createDefaultNexusSkillProgress()
+    );
+    expect(state.xp.community).toBe(70);
   });
 
   it('is idempotent, bounded and capped at level ten', () => {
