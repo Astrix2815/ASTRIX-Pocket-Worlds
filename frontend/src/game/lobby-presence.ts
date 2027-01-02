@@ -9,7 +9,7 @@ export interface LobbyPlayer {
 
 export type LobbyCoopActivityId =
   | 'festival-parade' | 'garden-tending' | 'photo-expedition'
-  | 'scavenger-relay' | 'arcade-party' | 'community-cleanup';
+  | 'scavenger-relay' | 'arcade-party' | 'community-cleanup' | 'open-mic' | 'book-club';
 export type LobbyCoopSessionState = 'waiting' | 'active' | 'completed' | 'cancelled';
 export interface LobbyCoopParticipant {
   playerId: string;
@@ -69,7 +69,7 @@ function normalizeLobbyCoopSession(value: unknown): LobbyCoopSession | null {
   const raw = value as Record<string, unknown>;
   const activities: LobbyCoopActivityId[] = [
     'festival-parade', 'garden-tending', 'photo-expedition',
-    'scavenger-relay', 'arcade-party', 'community-cleanup'
+    'scavenger-relay', 'arcade-party', 'community-cleanup', 'open-mic', 'book-club'
   ];
   const states: LobbyCoopSessionState[] = ['waiting', 'active', 'completed', 'cancelled'];
   if (typeof raw.sessionId !== 'string' || raw.sessionId.length > 80 ||
