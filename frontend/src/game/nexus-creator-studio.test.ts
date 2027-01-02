@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, deleteNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, importNexusCloudPhoto, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
+import { parseNexusCreatorStudio as parseState, addNexusPhoto, updateNexusPhoto, linkNexusPhotoCloudBackup, deleteNexusPhoto, reorderNexusPhotoAlbum, updateNexusPhotoAlbumVisibility, getNexusPublicAlbumView, createNexusClipStoryboard, deleteNexusClipStoryboard, createNexusCreatorStudio, createNexusLookbook, createNexusPhotoAlbum, importNexusCloudPhoto, serializeNexusCreatorStudio, areNexusCreatorStudioStatesEqual } from './nexus-creator-studio';
 describe('Nexus Creator Studio', () => {
   it('creates a photo, album, short-clip storyboard and fashion lookbook', () => {
     let state = createNexusCreatorStudio();
@@ -25,7 +25,8 @@ describe('Nexus Creator Studio', () => {
     expect(imported.state.photos).toEqual([{
       id:imported.photoId,worldId:'astrix-multiverse-lobby',sceneId:'city-building-market-01',
       capturedAt:'2027-01-01T12:00:00.000Z',poseId:'standing',outfitId:'current-look',
-      caption:'Imported from private cloud',visibility:'private'
+      caption:'Imported from private cloud',visibility:'private',
+      cloudAssetId:asset.id,cloudBackedUpAt:'2027-01-02T10:00:00.000Z'
     }]);
     expect(imported.state.albums).toHaveLength(1);
     expect(imported.state.albums[0]).toMatchObject({
@@ -39,6 +40,20 @@ describe('Nexus Creator Studio', () => {
     expect(repeated).toEqual({state:imported.state,photoId:imported.photoId,alreadyImported:true});
     expect(repeated.state.photos).toHaveLength(1);
     expect(repeated.state.albums).toHaveLength(1);
+  });
+  it('persists an explicit cloud backup reference immutably and round-trips legacy photos',()=>{
+    const photo={id:'photo-backup-01',worldId:'nexus-city',sceneId:'market-street',
+      capturedAt:'2027-01-01T10:00:00Z',poseId:'wave-pose',outfitId:'starlight-outfit',
+      caption:'Market day',visibility:'private' as const};
+    const initial=addNexusPhoto(createNexusCreatorStudio(),photo);
+    const assetId='6c2a6b30-47fb-4c0b-98ba-6f9b9e1d4520';
+    const backed=linkNexusPhotoCloudBackup(initial,photo.id,assetId,'2027-01-02T10:00:00Z');
+    expect(initial.photos[0]).toEqual(photo);
+    expect(backed.photos[0]).toMatchObject({cloudAssetId:assetId,cloudBackedUpAt:'2027-01-02T10:00:00.000Z'});
+    expect(parseState(JSON.parse(serializeNexusCreatorStudio(backed)))).toEqual(backed);
+    expect(parseState(JSON.parse(serializeNexusCreatorStudio(initial)))).toEqual(initial);
+    expect(()=>linkNexusPhotoCloudBackup(backed,photo.id,'not-a-uuid','2027-01-02T10:00:00Z')).toThrow();
+    expect(()=>linkNexusPhotoCloudBackup(backed,'photo-missing-01',assetId,'2027-01-02T10:00:00Z')).toThrow();
   });
   it('rejects invalid cloud photo identities before creating creator metadata',()=>{
     expect(()=>importNexusCloudPhoto(
