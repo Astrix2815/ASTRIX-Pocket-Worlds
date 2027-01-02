@@ -1337,6 +1337,7 @@ export class PlayScene extends Phaser.Scene {
             if (!latest.save || latest.version < 1) {
               throw new Error('The cloud Player Save changed while processing this action. Sync the account and retry.');
             }
+            const latestRawSchemaVersion = (latest.save as { schemaVersion?: unknown }).schemaVersion;
             const latestSave = parsePlayerSave(JSON.stringify(latest.save));
             const latestEconomy = JSON.stringify({
               estate: serializeEstateState(latestSave.estate),
@@ -1350,7 +1351,7 @@ export class PlayScene extends Phaser.Scene {
             })) {
               throw new Error('Another device changed your coins, land or inventory. Sync the Player Save before retrying this estate action.');
             }
-            if (latestSave.schemaVersion !== 8 || latestSave.worldClock.paused ||
+            if (latestRawSchemaVersion !== 8 || latestSave.worldClock.paused ||
                 latestSave.worldClock.schemaVersion !== 2 || latestSave.worldClock.serverSyncAt === null) {
               throw new Error('The latest account save needs synchronization before this estate action can continue.');
             }
