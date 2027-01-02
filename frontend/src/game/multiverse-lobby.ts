@@ -5,7 +5,7 @@ import { createWorld, type DecorationType, type PlacedDecoration, type WorldDocu
 import type { CityFixtureType } from './world-art';
 import { getNexusCityResidentPositions, type NexusCityFestivalId } from './nexus-city-life';
 import { NEXUS_BUILDING_BLUEPRINTS } from './nexus-building-art';
-import { NEXUS_CITY_RIVER_ROUTE, NEXUS_CITY_SAND_ROUTES, sampleNexusCitySpline } from './nexus-city-spline-paths';
+import { NEXUS_CITY_RIVER_ROUTE, sampleNexusCitySpline } from './nexus-city-spline-paths';
 
 export interface LobbyGateway {
   id: string;
