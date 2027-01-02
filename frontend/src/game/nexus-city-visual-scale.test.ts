@@ -24,6 +24,7 @@ describe('Nexus City shared visual scale', () => {
     expect(NEXUS_CITY_VISUAL_SCALE.buildingFit).toBeLessThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.fixtureSmall).toBeGreaterThan(1);
     expect(NEXUS_CITY_VISUAL_SCALE.elevationStepPx).toBe(20);
-    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeLessThan(0.35);
+    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeGreaterThanOrEqual(0.4);
+    expect(NEXUS_CITY_VISUAL_SCALE.heartroot).toBeLessThan(0.5);
   });
 });
