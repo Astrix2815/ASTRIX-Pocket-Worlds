@@ -271,6 +271,8 @@ export class PlayScene extends Phaser.Scene {
   private coopNavigationTimer?: Phaser.Time.TimerEvent;
   private coopNavigationGraphics?: Phaser.GameObjects.Graphics;
   private coopNavigationPath: AvatarPosition[] = [];
+  private coopNavigationIsCoop = false;
+  private navigationArrivalMessage = '';
   private nexusInteriorRestoreVisibility?: {
     avatarImage:boolean;avatarGraphics:boolean;avatarShadowGraphics:boolean;avatarNameLabel:boolean;playerEmoteLabel:boolean;
   };
@@ -527,6 +529,7 @@ export class PlayScene extends Phaser.Scene {
     window.addEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.addEventListener('astrix:play-move-stop', this.onPlayMoveStop);
     window.addEventListener('astrix:play-map-request', this.onPlayMapRequest);
+    window.addEventListener('astrix:play-navigate-waypoint', this.onCoopNavigateStation);
     window.addEventListener('astrix:coop-navigate-station', this.onCoopNavigateStation);
     window.addEventListener('astrix:city-overview-request', this.onCityOverviewRequest);
     window.addEventListener('blur', this.clearHeldDirections);
@@ -880,6 +883,9 @@ export class PlayScene extends Phaser.Scene {
     this.coopNavigationPath = [];
     this.coopNavigationGraphics?.clear().setVisible(false);
     delete document.documentElement.dataset.coopNavigationState;
+    delete document.documentElement.dataset.playNavigationState;
+    this.coopNavigationIsCoop = false;
+    this.navigationArrivalMessage = '';
   }
 
   private drawCoopNavigationPath(): void {
@@ -906,26 +912,39 @@ export class PlayScene extends Phaser.Scene {
       graphic.fillStyle(0xffd77e, 0.95).fillCircle(target.x, target.y, 9);
       graphic.lineStyle(2, 0x382f4b, 0.95).strokeCircle(target.x, target.y, 9);
     }
-    document.documentElement.dataset.coopNavigationState = 'active';
+    document.documentElement.dataset.playNavigationState = 'active';
+    if(this.coopNavigationIsCoop)document.documentElement.dataset.coopNavigationState = 'active';
+    else delete document.documentElement.dataset.coopNavigationState;
   }
 
   private onCoopNavigateStation = (event: Event): void => {
     if (this.isShuttingDown || this.nexusInteriorOverlay || this.world.id !== 'astrix-multiverse-lobby') return;
-    const detail = (event as CustomEvent<{x?:unknown;y?:unknown;radius?:unknown}>).detail;
+    const detail = (event as CustomEvent<{
+      x?:unknown;y?:unknown;radius?:unknown;label?:unknown;arrivalMessage?:unknown;source?:unknown
+    }>).detail;
     if (!Number.isInteger(detail?.x) || !Number.isInteger(detail?.y)) return;
     const target = { x: detail.x as number, y: detail.y as number };
     const radius = Number.isInteger(detail.radius) ? Math.max(0, Math.min(4, detail.radius as number)) : 1;
+    this.coopNavigationIsCoop = event.type === 'astrix:coop-navigate-station' || detail.source === 'coop';
+    const label = typeof detail.label === 'string' ? detail.label.slice(0,120) : '';
+    this.navigationArrivalMessage = typeof detail.arrivalMessage === 'string'
+      ? detail.arrivalMessage.slice(0,220)
+      : this.coopNavigationIsCoop
+        ? (this.npcLanguage === 'vi' ? 'Đã tới trạm nhiệm vụ. Hãy thực hiện hành động được yêu cầu.' : 'Objective station reached. Perform the requested action.')
+        : (this.npcLanguage === 'vi' ? 'Đã tới '+(label||'địa điểm')+'.' : 'Reached '+(label||'your destination')+'.');
     this.stopCoopStationNavigation();
     const path = findAvatarPathInGrid(createAvatarWalkabilityGrid(this.world), this.position, target, radius);
     if (!path) {
       dispatchWindowEvent('astrix:play-interaction', {
-        message: this.npcLanguage === 'vi' ? 'Không tìm được lối đi an toàn tới trạm nhiệm vụ.' : 'No safe route to this objective station was found.'
+        message: this.npcLanguage === 'vi'
+          ? 'Không tìm được lối đi an toàn tới '+(label||'địa điểm')+'.'
+          : 'No safe route to '+(label||'this destination')+' was found.'
       });
       return;
     }
     if (!path.length) {
       dispatchWindowEvent('astrix:play-interaction', {
-        message: this.npcLanguage === 'vi' ? 'Bạn đã ở gần trạm nhiệm vụ.' : 'You are already within reach of this objective station.'
+        message: this.npcLanguage === 'vi' ? 'Bạn đã ở gần '+(label||'địa điểm')+'.' : 'You are already near '+(label||'your destination')+'.'
       });
       return;
     }
@@ -955,7 +974,9 @@ export class PlayScene extends Phaser.Scene {
         if (this.position.x === before.x && this.position.y === before.y) {
           this.stopCoopStationNavigation();
           dispatchWindowEvent('astrix:play-interaction', {
-            message: this.npcLanguage === 'vi' ? 'Lối đi đã bị chặn. Hãy chọn trạm khác hoặc tự di chuyển.' : 'The route is blocked. Choose another station or move manually.'
+            message: this.npcLanguage === 'vi'
+              ? 'Lối đi tới '+(label||'địa điểm')+' đã bị chặn. Hãy tự di chuyển.'
+              : 'The route to '+(label||'your destination')+' is blocked. Move manually or choose another destination.'
           });
           return;
         }
@@ -964,7 +985,7 @@ export class PlayScene extends Phaser.Scene {
         if (!this.coopNavigationPath.length) {
           this.stopCoopStationNavigation();
           dispatchWindowEvent('astrix:play-interaction', {
-            message: this.npcLanguage === 'vi' ? 'Đã tới trạm nhiệm vụ. Hãy thực hiện hành động được yêu cầu.' : 'Objective station reached. Perform the requested action.'
+            message: this.navigationArrivalMessage || 'Destination reached.'
           });
         }
       }
@@ -4625,6 +4646,7 @@ export class PlayScene extends Phaser.Scene {
     window.removeEventListener('astrix:play-move-start', this.onPlayMoveStart);
     window.removeEventListener('astrix:play-move-stop', this.onPlayMoveStop);
     window.removeEventListener('astrix:play-map-request', this.onPlayMapRequest);
+    window.removeEventListener('astrix:play-navigate-waypoint', this.onCoopNavigateStation);
     window.removeEventListener('astrix:coop-navigate-station', this.onCoopNavigateStation);
     window.removeEventListener('astrix:city-overview-request', this.onCityOverviewRequest);
     this.cityOverview = false;
