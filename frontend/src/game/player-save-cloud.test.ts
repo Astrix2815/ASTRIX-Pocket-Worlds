@@ -389,6 +389,56 @@ describe("PlayerSaveCloudClient", () => {
     })).resolves.toMatchObject({ version: 6, bondGain: 2, save: saveWithMemory });
   });
 
+  it("starts a Friend Adventure quest through a versioned server transaction", async () => {
+    const questSave = {
+      schemaVersion: 8,
+      friendAdventure: {
+        seeds: 5,
+        friendship: {},
+        activeQuest: { questId: "quest-npc_mira", friendId: "npc_mira", progress: 0, visitedTargetIds: [] },
+        completedQuestIds: []
+      }
+    };
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://cloud.example/api/v1/player-save/friend-quest");
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        expectedVersion: 10,
+        operation: "start",
+        friendId: "npc_mira"
+      });
+      return response({
+        ok: true, alreadyApplied: false, save: questSave, version: 11,
+        updatedAt: "2027-01-02T03:00:00.000Z",
+        message: "Friend Adventure request started.",
+        progress: 0, goal: 2, rewardSeeds: 0, bondGain: 0
+      });
+    });
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.performFriendQuestAction(10, {
+      operation: "start", friendId: "npc_mira"
+    })).resolves.toMatchObject({
+      version: 11, progress: 0, goal: 2, rewardSeeds: 0, bondGain: 0
+    });
+  });
+
+  it("rejects forged Friend Adventure givers, progress actions and target identities before request", async () => {
+    const fetcher = vi.fn(async () => response({}));
+    const client = new PlayerSaveCloudClient("https://cloud.example", async () => "token", fetcher);
+    await expect(client.performFriendQuestAction(10, {
+      operation: "start", friendId: "npc_unknown"
+    })).rejects.toThrow();
+    await expect(client.performFriendQuestAction(10, {
+      operation: "progress", friendId: "npc_mira", action: "admin-reward" as never,
+      actionId: "quest-action-001"
+    })).rejects.toThrow();
+    await expect(client.performFriendQuestAction(10, {
+      operation: "progress", friendId: "npc_mira", action: "tree",
+      actionId: "quest-action-001", targetId: "arbitrary-world:tree-01"
+    })).resolves.toBeDefined();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("sends an online group hangout for distinct residents and validates the account result", async () => {
     const saveWithGroupMemories = {
       schemaVersion: 8,
