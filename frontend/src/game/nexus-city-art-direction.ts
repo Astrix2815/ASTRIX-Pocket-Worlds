@@ -33,6 +33,10 @@ export const ASTRIX_MATERIAL_RAMPS = Object.freeze({
   celestial: Object.freeze([color(27), color(28), color(29), color(30)] as const)
 });
 
+export type NexusDistrictPlant = 'flower-bed' | 'shrub' | 'fern' | 'herb-patch' | 'mossy-stone' | 'berry-bush' | 'mushroom-cluster' | 'fallen-log' | 'cattails' | 'clover-patch';
+
+export const NEXUS_CITY_DISTRICT_IDS = ['residential','commercial','creative','nature','community','heartroot'] as const satisfies readonly NexusCityDistrictId[];
+
 export interface NexusDistrictArtProfile {
   readonly id: NexusCityDistrictId;
   readonly accent: 'meadow-clover' | 'market-leaf' | 'atrium-crystal' | 'observatory-star' | 'riverside-reeds' | 'woods-moss';
@@ -41,16 +45,18 @@ export interface NexusDistrictArtProfile {
   readonly paletteRole: keyof typeof ASTRIX_MATERIAL_RAMPS;
   readonly architecture: 'cottage' | 'market' | 'observatory' | 'woodland' | 'waterfront' | 'celestial';
   readonly silhouette: 'pitched-roof' | 'awning' | 'dome' | 'organic-canopy' | 'low-bridge' | 'rooted-landmark';
+  readonly plantFamilies: readonly NexusDistrictPlant[];
+  readonly groveTreeCount: 2 | 3;
 }
 
 /** Districts share one pixel grammar but keep deliberately distinct identities. */
 export const NEXUS_DISTRICT_ART_PROFILES: Readonly<Record<NexusCityDistrictId, NexusDistrictArtProfile>> = Object.freeze({
-  residential: Object.freeze({ id: 'residential', accent: 'meadow-clover', accentModulo: 8, accentRemainder: 5, paletteRole: 'grass', architecture: 'cottage', silhouette: 'pitched-roof' }),
-  commercial: Object.freeze({ id: 'commercial', accent: 'market-leaf', accentModulo: 8, accentRemainder: 3, paletteRole: 'earth', architecture: 'market', silhouette: 'awning' }),
-  creative: Object.freeze({ id: 'creative', accent: 'observatory-star', accentModulo: 8, accentRemainder: 5, paletteRole: 'celestial', architecture: 'observatory', silhouette: 'dome' }),
-  nature: Object.freeze({ id: 'nature', accent: 'woods-moss', accentModulo: 4, accentRemainder: 1, paletteRole: 'grass', architecture: 'woodland', silhouette: 'organic-canopy' }),
-  community: Object.freeze({ id: 'community', accent: 'riverside-reeds', accentModulo: 2, accentRemainder: 1, paletteRole: 'water', architecture: 'waterfront', silhouette: 'low-bridge' }),
-  heartroot: Object.freeze({ id: 'heartroot', accent: 'atrium-crystal', accentModulo: 8, accentRemainder: 3, paletteRole: 'celestial', architecture: 'celestial', silhouette: 'rooted-landmark' })
+  residential: Object.freeze({ id: 'residential', accent: 'meadow-clover', accentModulo: 8, accentRemainder: 5, paletteRole: 'grass', architecture: 'cottage', silhouette: 'pitched-roof', plantFamilies: ['flower-bed','herb-patch','shrub','clover-patch'], groveTreeCount: 3 }),
+  commercial: Object.freeze({ id: 'commercial', accent: 'market-leaf', accentModulo: 8, accentRemainder: 3, paletteRole: 'earth', architecture: 'market', silhouette: 'awning', plantFamilies: ['flower-bed','shrub','herb-patch'], groveTreeCount: 2 }),
+  creative: Object.freeze({ id: 'creative', accent: 'observatory-star', accentModulo: 8, accentRemainder: 5, paletteRole: 'celestial', architecture: 'observatory', silhouette: 'dome', plantFamilies: ['mossy-stone','flower-bed','shrub','clover-patch'], groveTreeCount: 2 }),
+  nature: Object.freeze({ id: 'nature', accent: 'woods-moss', accentModulo: 4, accentRemainder: 1, paletteRole: 'grass', architecture: 'woodland', silhouette: 'organic-canopy', plantFamilies: ['fern','berry-bush','mossy-stone','mushroom-cluster','fallen-log'], groveTreeCount: 3 }),
+  community: Object.freeze({ id: 'community', accent: 'riverside-reeds', accentModulo: 2, accentRemainder: 1, paletteRole: 'water', architecture: 'waterfront', silhouette: 'low-bridge', plantFamilies: ['fern','flower-bed','shrub','cattails'], groveTreeCount: 2 }),
+  heartroot: Object.freeze({ id: 'heartroot', accent: 'atrium-crystal', accentModulo: 8, accentRemainder: 3, paletteRole: 'celestial', architecture: 'celestial', silhouette: 'rooted-landmark', plantFamilies: ['flower-bed','shrub','herb-patch','clover-patch'], groveTreeCount: 2 })
 });
 
 export function getNexusDistrictArtProfile(id: NexusCityDistrictId): NexusDistrictArtProfile {
