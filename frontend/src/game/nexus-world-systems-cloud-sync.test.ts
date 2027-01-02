@@ -37,7 +37,8 @@ function createCloud(initial: CloudPlayerSaveSnapshot<unknown> = {
 function localWithGardenProgress() {
   const save = createDefaultPlayerSave(new Date(NOW));
   const garden = createWorldseedGarden(Object.keys(save.worldSystems.worldseedGarden.plots));
-  const extraSpecies = WORLDSEED_SPECIES.find((species) => !WORLDSEED_STARTER_SPECIES_IDS.includes(species.id));
+  const starterSpecies = new Set<string>(WORLDSEED_STARTER_SPECIES_IDS);
+  const extraSpecies = WORLDSEED_SPECIES.find((species) => !starterSpecies.has(species.id));
   save.worldSystems.worldseedGarden = extraSpecies
     ? { ...garden, unlockedSpecies: [...garden.unlockedSpecies, extraSpecies.id] }
     : garden;
