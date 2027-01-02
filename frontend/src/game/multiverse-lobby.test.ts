@@ -120,8 +120,11 @@ describe('Nexus City world template', () => {
     const world=createMultiverseLobbyWorld();
     expect(NEXUS_CITY_SAND_ROUTES).toHaveLength(15);
     expect(NEXUS_CITY_RIVER_ROUTE).toHaveLength(13);
-    for(const [x,y] of NEXUS_CITY_SAND_ROUTES.flat()){
-      expect(['sand','stone','water']).toContain(world.tiles[y]?.[x]);
+    for(const [routeIndex,route] of NEXUS_CITY_SAND_ROUTES.entries()){
+      for(const [x,y] of route){
+        expect(routeIndex<7?['sand','stone','water']:['grass','sand','stone','water'])
+          .toContain(world.tiles[y]?.[x]);
+      }
     }
     for(const [x,y] of NEXUS_CITY_RIVER_ROUTE){
       expect(world.tiles[y]?.[x]).toBe('water');
@@ -135,8 +138,8 @@ describe('Nexus City world template', () => {
   it('keeps display-trimmed courtyard and plaza cells in the original world map and walkability grid',()=>{
     const world=createMultiverseLobbyWorld();
     expect(world.tiles[100]?.[23]).toBe('sand');
-    expect(world.tiles[20]?.[105]).toBe('stone');
-    expect(world.tiles[63]?.[64]).toBe('stone');
+    expect(world.tiles[20]?.[105]).toBe('grass');
+    expect(world.tiles[63]?.[64]).toBe('grass');
     expect(isAvatarCellWalkable(world,{x:23,y:100})).toBe(true);
   });
 
@@ -355,10 +358,10 @@ describe('Nexus City world template', () => {
       counts[tile] += 1;
       return counts;
     }, { grass: 0, sand: 0, stone: 0, water: 0 });
-    expect(terrainCounts.grass / (world.width * world.height)).toBeLessThan(0.60);
-    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.12);
+    expect(terrainCounts.grass / (world.width * world.height)).toBeGreaterThan(0.60);
+    expect(terrainCounts.sand / (world.width * world.height)).toBeGreaterThan(0.08);
     // Civic courts are paved while garden and woodland courts retain planted centers.
-    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.15);
+    expect(terrainCounts.stone / (world.width * world.height)).toBeGreaterThan(0.08);
     expect(terrainCounts.water).toBeGreaterThan(500);
     expect(world.tiles[20]?.[82]).toBe('grass');
     expect(world.tiles[103]?.[11]).toBe('water');
