@@ -98,6 +98,7 @@ describe('Nexus City upcoming town calendar', () => {
     expect(chinese.subtitle).toContain('居民生日');
     expect(chinese.subtitle).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
     expect(chinese.emptyMessage).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
+    expect(chinese.events.flatMap((event) => [event.title, event.description, event.district]).join(' ')).not.toMatch(/[ぁ-ゟ゠-ヿ]/);
     expect(hindi.subtitle).toContain('जन्मदिन');
     expect(hindi.subtitle).not.toContain('。');
     expect(hindi.emptyMessage).not.toContain('。');
