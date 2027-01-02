@@ -74,13 +74,17 @@ export function getNexusInteriorArtPropFamily(interactionId:string):NexusInterio
   const normalized=interactionId.toLowerCase();
   const exact=SPECIAL_PROP_FAMILIES[normalized];
   if(exact)return exact;
-  // Secondary street-frontage fixtures retain their stable building prefix
-  // (for example market-shopfront-row-09-arcade-cabinet). Resolve the
-  // authored fixture suffix so they receive the same bespoke prop art.
+  // Secondary street-frontage fixtures retain a stable, authored identity.
+  // Strip only recognized frontage IDs before resolving the fixture suffix;
+  // arbitrary labels such as "generic-table" must never gain bespoke art.
+  const frontageFixture = normalized.match(
+    /^(?:meadow-townhouse-row|market-workshop-row|market-shopfront-row|observatory-rowhouse|riverside-inn-row|forest-cabin-row)-\\d{2}-(.+)$/
+  )?.[1] ?? null;
+  if (!frontageFixture) return undefined;
   const suffixes=Object.entries(SPECIAL_PROP_FAMILIES)
     .sort(([left],[right])=>right.length-left.length);
   for(const [suffix,family] of suffixes){
-    if(normalized.endsWith('-'+suffix))return family;
+    if(frontageFixture===suffix)return family;
   }
   return undefined;
 }
