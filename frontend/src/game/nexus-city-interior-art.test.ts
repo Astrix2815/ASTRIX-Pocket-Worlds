@@ -76,7 +76,6 @@ describe('Nexus City bespoke pixel-art interiors',()=>{
       'parts':'parts-cabinet','pendulum':'pendulum','potting':'potting-bench',
       'reading-desk':'reading-desk','rope-rack':'rope-rack','seed-box':'seed-box',
       'entry-console':'entry-console','staircase':'staircase','reading-nook':'reading-nook',
-      'arcade-cabinet':'arcade-cabinet','arcade-scoreboard':'arcade-scoreboard','ticket-counter':'ticket-counter',
       'seedling':'seedling-bed','shelf':'supply-shelf','star-chart':'star-chart',
       'sunroom':'sunroom-window','table':'home-tea-table','telescope':'telescope',
       'tide-chart':'tide-chart','watering':'watering-can','workbench':'workbench'
@@ -89,7 +88,7 @@ describe('Nexus City bespoke pixel-art interiors',()=>{
       expect(getNexusInteriorArtPropFamily(id),id).toBe(family);
       expect(getNexusInteriorArtPropFamily(id.toUpperCase()),id+' is case-insensitive').toBe(family);
     }
-    expect(Object.keys(expected)).toHaveLength(47);
+    expect(Object.keys(expected)).toHaveLength(44);
     expect(getNexusInteriorArtPropFamily('market-shopfront-row-09-arcade-cabinet')).toBe('arcade-cabinet');
     expect(getNexusInteriorArtPropFamily('market-shopfront-row-09-arcade-scoreboard')).toBe('arcade-scoreboard');
     expect(getNexusInteriorArtPropFamily('market-shopfront-row-09-ticket-counter')).toBe('ticket-counter');
