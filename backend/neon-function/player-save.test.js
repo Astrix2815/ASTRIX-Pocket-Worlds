@@ -2344,19 +2344,29 @@ test("server Friend Adventure rejects an object from the wrong target category",
   assert.equal(wrongCategory.code, "INVALID_FRIEND_QUEST_PROGRESS");
 });
 
-test("server walk quest actions deduplicate action IDs and keep progress server-owned", () => {
+test("server walk quest actions count each distinct step and deduplicate retries", () => {
   const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
   const started = applyPlayerFriendQuestAction(save, "start", "npc_biscuit");
-  const first = applyPlayerFriendQuestAction(
-    started.document, "progress", "npc_biscuit", "quest-walk-npc_biscuit-1", "walk"
-  );
-  assert.equal(first.ok, true);
-  assert.equal(first.progress, 1);
-  const duplicate = applyPlayerFriendQuestAction(
-    first.document, "progress", "npc_biscuit", "quest-walk-npc_biscuit-1", "walk"
-  );
-  assert.equal(duplicate.alreadyApplied, true);
-  assert.equal(duplicate.progress, 1);
+  let current = started.document;
+  for (let step = 1; step <= 4; step += 1) {
+    const actionId = "quest-walk-npc_biscuit-" + step;
+    const result = applyPlayerFriendQuestAction(
+      current, "progress", "npc_biscuit", actionId, "walk"
+    );
+    assert.equal(result.ok, true);
+    assert.equal(result.progress, step);
+    assert.deepEqual(
+      result.document.friendAdventure.activeQuest.visitedTargetIds,
+      Array.from({ length: step }, (_, index) => "walk-action:quest-walk-npc_biscuit-" + (index + 1))
+    );
+    const duplicate = applyPlayerFriendQuestAction(
+      result.document, "progress", "npc_biscuit", actionId, "walk"
+    );
+    assert.equal(duplicate.alreadyApplied, true);
+    assert.equal(duplicate.progress, step);
+    current = result.document;
+  }
+  assert.equal(current.friendAdventure.activeQuest.progress, 4);
 });
 
 test("server Friend Adventure endpoint applies a versioned start transaction", async () => {
