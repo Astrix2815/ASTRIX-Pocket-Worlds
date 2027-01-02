@@ -1880,12 +1880,12 @@ function queueOnlineFriendQuestAction(action: {
     friendAdventureState = result.save.friendAdventure;
     onlineFriendQuestCommittedState = result.save.friendAdventure;
     if (playStatus) playStatus.textContent = result.message;
-    renderFriendAdventure();
+    renderFriendAdventure(action.friendId);
   }).catch((error) => {
     // A failed request must not leave an optimistic quest, seed or bond visible.
     friendAdventureState = onlineFriendQuestCommittedState;
     updatePlayerSave(window.localStorage, { friendAdventure: onlineFriendQuestCommittedState });
-    renderFriendAdventure();
+    renderFriendAdventure(action.friendId);
     if (playStatus) {
       playStatus.textContent = error instanceof Error
         ? error.message
@@ -1936,15 +1936,15 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
       };
       updatePlayerSave(window.localStorage, { friendAdventure: optimistic });
       friendAdventureState = optimistic;
-      renderFriendAdventure();
+      if (currentFriendId) renderFriendAdventure(currentFriendId);
       queueOnlineFriendQuestAction(action);
-      return;
+      return true;
     }
     if (previous.seeds !== next.seeds ||
         previous.activeQuest !== next.activeQuest ||
         previous.completedQuestIds.length !== next.completedQuestIds.length) {
       if (playStatus) playStatus.textContent = 'Friend Adventure changes must be completed through the server quest actions.';
-      return;
+      return false;
     }
     // Non-quest daily interaction counters are not allowed to grant seeds or bond
     // through a generic Player Save update while signed in.
@@ -1953,7 +1953,7 @@ function persistFriendAdventureState(next: typeof friendAdventureState): boolean
       friendAdventure: { ...local.friendAdventure, dailyInteractions: next.dailyInteractions }
     });
     friendAdventureState = { ...friendAdventureState, dailyInteractions: next.dailyInteractions };
-    return;
+    return true;
   }
 
   try {
