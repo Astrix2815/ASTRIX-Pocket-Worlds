@@ -35,7 +35,7 @@ import { listCharacterImages } from '../storage/characterAssetStore';
 import { drawPixelCharacter, getWorldCharacter, getWorldCharacterDialogue, isWorldCharacterId, WORLD_CHARACTERS } from './world-characters';
 import { drawAstrixPlayerPixelCharacter, NEXUS_CITY_IMPORTED_PLAYER_AVATAR_DISPLAY_SCALE } from './player-character-art';
 import type { PlayerCharacter } from './player-character';
-import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, shareNpcHangout, shareNpcGroupHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
+import { buildNpcChatTurn, getNpcAmbientDialogue, getNpcChatMemory, getNpcEmoteResponse, getNpcLocalizedDialogue, getNpcRapportLabel, recordNpcResidentExchange, shareNpcHangout, shareNpcGroupHangout, withNpcChatMemory, type NpcChatLanguage, type NpcEmote, type NpcHangoutKind } from './npc-chat';
 import { type WorldAtmosphere } from './world-atmosphere';
 import { NEXUS_REFERENCE_GUIDED_CHARACTER_IDS, NEXUS_NATIVE_IDENTITY_REDRAW_IDS, NEXUS_VERIFIED_REFERENCE_SOURCE_IDS, NEXUS_SUPPLEMENTAL_REFERENCE_SOURCE_IDS, NEXUS_REFERENCE_ART_REVIEW_REQUIRED_IDS, NEXUS_RUNTIME_MAPPED_SOURCE_IDS, NEXUS_PROVISIONAL_REFERENCE_SOURCE_IDS, NEXUS_PLAYABLE_SOURCE_ART_IDS, drawFineVoxelCharacter, type CharacterActionState, type FineVoxelCharacterPose } from './fine-voxel-character';
 import { drawCityFixture, drawTreeCanopyForeground, drawWorldDecoration, drawWorldTile, getCityFixtureAmbientMotion, getWorldTerrainChunkBounds, getWorldTreeHeroRenderBounds, WORLD_ART_STYLE, WORLD_TREE_HERO_DISPLAY_SCALE } from './world-art';
@@ -3982,6 +3982,18 @@ export class PlayScene extends Phaser.Scene {
         const exchange = getNexusAmbientExchange(firstId, secondId, date, this.world.id, this.npcLanguage);
         const firstLine = stripNexusAmbientSpeaker(exchange[0]);
         const secondLine = stripNexusAmbientSpeaker(exchange[1]);
+        const currentSave = readPlayerSave(window.localStorage);
+        const remembered = recordNpcResidentExchange(
+          currentSave.npcChat,
+          firstId,
+          secondId,
+          firstLine,
+          secondLine,
+          getWorldClockTownDate(this.worldClock)
+        );
+        if (remembered.recorded) {
+          updatePlayerSave(window.localStorage, { npcChat: remembered.save });
+        }
         this.showNpcLifeBubble(first.id, firstLine, 2_000);
         this.time.delayedCall(2_000, () => {
           if (!this.isShuttingDown) this.showNpcLifeBubble(second.id, secondLine, 2_000);

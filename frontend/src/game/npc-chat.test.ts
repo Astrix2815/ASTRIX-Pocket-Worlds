@@ -20,6 +20,7 @@ import {
   serializeNpcChatSave,
   shareNpcHangout,
   shareNpcGroupHangout,
+  recordNpcResidentExchange,
   withNpcChatMemory
 } from './npc-chat';
 import { CROSS_GAME_STORIES } from './storybook';
@@ -507,6 +508,76 @@ describe('offline NPC conversation', () => {
     );
     expect(recalled.intent).toBe('memory');
     expect(recalled.reply).toContain('went for a relaxed walk together');
+  });
+
+  it('stores reciprocal ambient resident memories once per town day without raising player rapport', () => {
+    const initial = createDefaultNpcChatSave();
+    const exchange = recordNpcResidentExchange(
+      initial,
+      'npc_mira',
+      'npc_pip',
+      'I spotted a lantern beside the old bridge.',
+      'I will bring a little map next time.',
+      '2027-01-02'
+    );
+    expect(exchange.recorded).toBe(true);
+    const mira = getNpcChatMemory(exchange.save, 'npc_mira');
+    const pip = getNpcChatMemory(exchange.save, 'npc_pip');
+    expect(mira.rapport).toBe(0);
+    expect(pip.rapport).toBe(0);
+    expect(mira.residentMemories).toEqual([{
+      townDate:'2027-01-02',partnerId:'npc_pip',partnerName:'Pip',
+      summary:'Pip: I will bring a little map next time. · Mira: I spotted a lantern beside the old bridge.'
+    }]);
+    expect(pip.residentMemories?.[0]?.partnerId).toBe('npc_mira');
+    expect(pip.residentMemories?.[0]?.summary).toContain('Pip: I will bring a little map next time.');
+
+    const recalled = buildNpcChatTurn(
+      'npc_mira',
+      'Do you remember who you talked to?',
+      mira,
+      'astrix-multiverse-lobby',
+      undefined,
+      'en',
+      new Date('2027-01-02T05:00:00.000Z')
+    );
+    expect(recalled.intent).toBe('memory');
+    expect(recalled.reply).toContain('Pip');
+    expect(recalled.reply).toContain('lantern beside the old bridge');
+
+    const repeated = recordNpcResidentExchange(
+      exchange.save,
+      'npc_mira',
+      'npc_pip',
+      'A different line must not replace a saved memory.',
+      'Nor should this repeat.',
+      '2027-01-02'
+    );
+    expect(repeated.recorded).toBe(false);
+    expect(repeated.save).toEqual(exchange.save);
+
+    const nextDay = recordNpcResidentExchange(
+      repeated.save,
+      'npc_mira',
+      'npc_pip',
+      'The lanterns are glowing again.',
+      'I brought the map I promised.',
+      '2027-01-03'
+    );
+    expect(nextDay.recorded).toBe(true);
+    expect(getNpcChatMemory(nextDay.save,'npc_mira').residentMemories).toHaveLength(2);
+    const restored = parseNpcChatSave(serializeNpcChatSave(nextDay.save));
+    expect(getNpcChatMemory(restored,'npc_mira').residentMemories).toHaveLength(2);
+    expect(getNpcChatMemory(restored,'npc_mira').rapport).toBe(0);
+  });
+
+  it('rejects malformed ambient resident exchanges without mutating the original save', () => {
+    const save = createDefaultNpcChatSave();
+    expect(() => recordNpcResidentExchange(save,'npc_mira','npc_mira','Hello','Hi','2027-01-02')).toThrow(/two different/);
+    expect(() => recordNpcResidentExchange(save,'npc_mira','unknown','Hello','Hi','2027-01-02')).toThrow(/two different/);
+    expect(() => recordNpcResidentExchange(save,'npc_mira','npc_pip','Hello','Hi','invalid-date')).toThrow(/date/);
+    expect(() => recordNpcResidentExchange(save,'npc_mira','npc_pip','','Hi','2027-01-02')).toThrow(/empty/);
+    expect(save.conversations).toEqual({});
   });
 
   it('shares one bounded group hangout across two to five NPC memories in all six languages', () => {
