@@ -7,14 +7,14 @@ describe('Nexus City shared visual scale', () => {
   });
 
   it('uses one actor height across native characters, source rigs and imported avatars', () => {
-    expect(NEXUS_CITY_VISUAL_SCALE.actorHeightPx).toBe(110);
-    expect(-NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx).toBe(-118);
-    expect(-NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorLifeBubbleGapPx).toBe(-150);
-    expect(NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx).toBe(36);
-    expect(NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx).toBe(12);
-    expect(NEXUS_CITY_VISUAL_SCALE.actorNativeHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorNativeHeightPx)).toBeCloseTo(110, 8);
-    expect(NEXUS_CITY_VISUAL_SCALE.actorSourceVisibleHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorSourceVisibleHeightPx)).toBeCloseTo(110, 8);
-    expect(NEXUS_CITY_VISUAL_SCALE.actorImportedVisibleHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorImportedVisibleHeightPx)).toBeCloseTo(110, 8);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorHeightPx).toBe(88);
+    expect(-NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorNameLabelGapPx).toBe(-96);
+    expect(-NEXUS_CITY_VISUAL_SCALE.actorHeightPx - NEXUS_CITY_VISUAL_SCALE.actorLifeBubbleGapPx).toBe(-128);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorShadowWidthPx).toBe(32);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorShadowHeightPx).toBe(10);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorNativeHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorNativeHeightPx)).toBeCloseTo(88, 8);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorSourceVisibleHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorSourceVisibleHeightPx)).toBeCloseTo(88, 8);
+    expect(NEXUS_CITY_VISUAL_SCALE.actorImportedVisibleHeightPx * (NEXUS_CITY_VISUAL_SCALE.actorHeightPx / NEXUS_CITY_VISUAL_SCALE.actorImportedVisibleHeightPx)).toBeCloseTo(88, 8);
   });
 
   it('keeps camera, buildings, fixtures, trees and elevation under one style contract', () => {
