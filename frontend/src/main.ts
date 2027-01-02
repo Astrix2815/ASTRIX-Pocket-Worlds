@@ -1865,6 +1865,9 @@ function queueOnlineFriendQuestAction(action: {
     if (playStatus) playStatus.textContent = result.message;
     renderFriendAdventure();
   }).catch((error) => {
+    // A failed request must not leave an optimistic quest, seed or bond visible.
+    friendAdventureState = readPlayerSave(window.localStorage).friendAdventure;
+    renderFriendAdventure();
     if (playStatus) {
       playStatus.textContent = error instanceof Error
         ? error.message
