@@ -14,6 +14,7 @@ interface TownCalendarUiCopy {
   festival: string;
   gathering: string;
   visit: string;
+  hostMeetup: string;
   note: string;
 }
 
@@ -24,6 +25,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: 'Festival',
     gathering: 'Gathering',
     visit: 'Visit area',
+    hostMeetup: 'Host meetup',
     note: 'Dates follow the shared Nexus City UTC+7 town clock.'
   },
   vi: {
@@ -32,6 +34,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: 'Lễ hội',
     gathering: 'Hoạt động',
     visit: 'Đi tới khu vực',
+    hostMeetup: 'Tạo buổi gặp',
     note: 'Ngày tháng theo đồng hồ chung UTC+7 của Nexus City.'
   },
   ja: {
@@ -40,6 +43,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: 'お祭り',
     gathering: 'イベント',
     visit: 'エリアへ移動',
+    hostMeetup: '集まりを主催',
     note: '日付はNexus City共通のUTC+7の街時計に基づきます。'
   },
   'zh-CN': {
@@ -48,6 +52,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: '庆典',
     gathering: '活动',
     visit: '前往区域',
+    hostMeetup: '发起聚会',
     note: '日期遵循Nexus City共用的UTC+7城镇时钟。'
   },
   hi: {
@@ -56,6 +61,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: 'उत्सव',
     gathering: 'आयोजन',
     visit: 'क्षेत्र में जाएँ',
+    hostMeetup: 'मुलाक़ात आयोजित करें',
     note: 'तारीखें Nexus City की साझा UTC+7 नगर घड़ी के अनुसार हैं।'
   },
   ko: {
@@ -64,6 +70,7 @@ const UI_COPY: Readonly<Record<AppLanguage, TownCalendarUiCopy>> = {
     festival: '축제',
     gathering: '모임',
     visit: '지역으로 이동',
+    hostMeetup: '모임 만들기',
     note: '날짜는 Nexus City 공용 UTC+7 마을 시계를 따릅니다.'
   }
 };
@@ -177,6 +184,14 @@ function renderTownCalendar(force = false): void {
           detail:{...waypoint,radius:1,label:event.title,residentId:event.residentId,arrivalMessage:'You reached '+event.district+'.'}
         })));
         card.append(visit);
+      }
+      if(event.type==='gathering'&&event.eventId){
+        const host=createTextElement('button','button button-quiet play-town-calendar-host',copy.hostMeetup);
+        host.type='button';
+        host.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:coop-open',{
+          detail:{eventId:event.eventId,eventTitle:event.title,date:event.date,districtId:event.districtId}
+        })));
+        card.append(host);
       }
       fragment.append(card);
     }
