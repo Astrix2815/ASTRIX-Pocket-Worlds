@@ -1835,7 +1835,94 @@ function readFriendAdventureState() {
 
 let friendAdventureState = readFriendAdventureState();
 
-function persistFriendAdventureState(next: typeof friendAdventureState): boolean {
+let onlineFriendQuestActionSequence = 0;
+let onlineFriendQuestQueue: Promise<void> = Promise.resolve();
+
+function queueOnlineFriendQuestAction(action: {
+  operation: 'start' | 'progress' | 'turn-in';
+  friendId: string;
+  action?: 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout';
+  actionId?: string;
+  targetId?: string;
+}): void {
+  onlineFriendQuestQueue = onlineFriendQuestQueue.then(async () => {
+    if (!isOnlineAccountConfigured()) throw new Error('Sign in to save Friend Adventure progress online.');
+    const client = getPlayerSaveCloudClient();
+    const snapshot = await client.get<ReturnType<typeof readPlayerSave>>();
+    if (!snapshot.save || snapshot.version < 1) {
+      throw new Error('Create or upload your Player Save before using online Friend Adventure quests.');
+    }
+    if (snapshot.save.schemaVersion !== 8) {
+      throw new Error('Upgrade and sync Player Save v8 before continuing this quest.');
+    }
+    const result = await client.performFriendQuestAction(snapshot.version, action);
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: result.save.friendAdventure
+    });
+    friendAdventureState = result.save.friendAdventure;
+    if (playStatus) playStatus.textContent = result.message;
+    renderFriendAdventure();
+  }).catch((error) => {
+    if (playStatus) {
+      playStatus.textContent = error instanceof Error
+        ? error.message
+        : 'Friend Adventure could not sync. Sync Player Save and retry.';
+    }
+  });
+}
+
+function persistFriendAdventureState(next: typeof friendAdventureState): boolean { 
+  if (isOnlineAccountConfigured()) {
+    const previous = friendAdventureState;
+    const oldQuest = previous.activeQuest;
+    const nextQuest = next.activeQuest;
+    let action: {
+      operation: 'start' | 'progress' | 'turn-in';
+      friendId: string;
+      action?: 'tree' | 'flower' | 'house' | 'walk' | 'friend' | 'hangout';
+      actionId?: string;
+      targetId?: string;
+    } | null = null;
+
+    if (!oldQuest && nextQuest) {
+      action = { operation: 'start', friendId: nextQuest.friendId };
+    } else if (oldQuest && nextQuest && oldQuest.questId === nextQuest.questId &&
+        nextQuest.progress > oldQuest.progress) {
+      const quest = getFriendQuest(oldQuest.friendId);
+      if (quest) {
+        const newTarget = nextQuest.visitedTargetIds.find((id) => !oldQuest.visitedTargetIds.includes(id));
+        action = {
+          operation: 'progress',
+          friendId: oldQuest.friendId,
+          action: quest.target,
+          actionId: 'quest-action-' + Date.now() + '-' + (++onlineFriendQuestActionSequence),
+          ...(quest.target === 'walk' || !newTarget ? {} : { targetId: newTarget })
+        };
+      }
+    } else if (oldQuest && !nextQuest && next.completedQuestIds.includes(oldQuest.questId)) {
+      action = { operation: 'turn-in', friendId: oldQuest.friendId };
+    }
+
+    if (action) {
+      queueOnlineFriendQuestAction(action);
+      return;
+    }
+    if (previous.seeds !== next.seeds ||
+        previous.activeQuest !== next.activeQuest ||
+        previous.completedQuestIds.length !== next.completedQuestIds.length) {
+      if (playStatus) playStatus.textContent = 'Friend Adventure changes must be completed through the server quest actions.';
+      return;
+    }
+    // Non-quest daily interaction counters are not allowed to grant seeds or bond
+    // through a generic Player Save update while signed in.
+    const local = readPlayerSave(window.localStorage);
+    updatePlayerSave(window.localStorage, {
+      friendAdventure: { ...local.friendAdventure, dailyInteractions: next.dailyInteractions }
+    });
+    friendAdventureState = { ...friendAdventureState, dailyInteractions: next.dailyInteractions };
+    return;
+  }
+
   try {
     let nextFriendship = next;
     let nextChat = npcChatSave;
