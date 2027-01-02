@@ -429,6 +429,10 @@ describe("PlayerSaveCloudClient", () => {
       operation: "start", friendId: "npc_unknown"
     })).rejects.toThrow();
     await expect(client.performFriendQuestAction(10, {
+      operation: "progress", friendId: "npc_mira", action: "flower",
+      actionId: "quest-action-001", targetId: "astrix-multiverse-lobby:flower-bed-01"
+    })).rejects.toThrow();
+    await expect(client.performFriendQuestAction(10, {
       operation: "progress", friendId: "npc_mira", action: "admin-reward" as never,
       actionId: "quest-action-001"
     })).rejects.toThrow();
