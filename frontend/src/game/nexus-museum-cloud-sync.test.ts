@@ -45,6 +45,7 @@ function createCloud(initial: CloudPlayerSaveSnapshot<unknown> = {
   return {
     client,
     get snapshot() { return structuredClone(snapshot); },
+    force(next: CloudPlayerSaveSnapshot<unknown>) { snapshot = structuredClone(next); },
     get,
     put
   };
@@ -95,26 +96,24 @@ describe('Museum Player Save cloud sync', () => {
         injectConflict = false;
         const changed = parsePlayerSave(JSON.stringify(cloud.snapshot.save));
         changed.estate.coins = 750;
-        (cloud as unknown as { force(value: unknown): void }).force({
-          save: changed, version: 3, updatedAt: NOW
-        });
+        cloud.force({ save: changed, version: 3, updatedAt: NOW });
         throw new PlayerSaveCloudApiError('Version conflict', 409, 'VERSION_CONFLICT', 3);
       }
       const current = cloud.snapshot;
       if (expectedVersion !== current.version) {
         throw new PlayerSaveCloudApiError('Version conflict', 409, 'VERSION_CONFLICT', current.version);
       }
-      (cloud as unknown as { force(value: unknown): void }).force({
-        save: document, version: expectedVersion + 1, updatedAt: NOW
-      });
+      cloud.force({ save: document, version: expectedVersion + 1, updatedAt: NOW });
       return { ok: true, version: expectedVersion + 1, updatedAt: NOW };
     });
-    const force = (cloud as unknown as { force?: (value: unknown) => void }).force;
-    expect(force).toBeUndefined();
-
     const local = createDefaultPlayerSave(new Date(NOW));
-    await expect(syncAstrixMuseumGalleryLayoutToCloud(
+    const result = await syncAstrixMuseumGalleryLayoutToCloud(
       cloud.client, local, layout(ACCOUNT_A, 'latest-layout'), NOW
-    )).rejects.toThrow();
+    );
+    const saved = parsePlayerSave(JSON.stringify(cloud.snapshot.save));
+    expect(result.version).toBe(4);
+    expect(cloud.get).toHaveBeenCalledTimes(2);
+    expect(saved.estate.coins).toBe(750);
+    expect(saved.worldSystems.museumGalleryLayouts.map((entry) => entry.snapshotId)).toContain('latest-layout');
   });
 });
