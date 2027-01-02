@@ -856,9 +856,11 @@ export class PocketWorldRoom {
         contributions,
         state: hostRemoved
           ? "cancelled"
-          : participants.length >= 2 && participants.every((item) => item.ready)
-            ? "active"
-            : "waiting"
+          : session.state === "completed" || session.state === "cancelled"
+            ? session.state
+            : participants.length >= 2 && participants.every((item) => item.ready)
+              ? "active"
+              : "waiting"
       };
       await txn.put(COOP_SESSION_KEY, updated);
       return updated;
