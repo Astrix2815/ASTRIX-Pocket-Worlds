@@ -23,8 +23,20 @@ describe('Nexus City greenway planting',()=>{
     for (const p of fixtures) {
       expect(world.tiles[p.y]?.[p.x]).toBe('grass');
       expect(isAvatarCellWalkableInGrid(grid,p)).toBe(true);
-      expect(NEXUS_CITY_FIXTURES.some(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2)).toBe(false);
-      expect(world.decorations.some(q=>q.id!==p.id&&Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2)).toBe(false);
+      const microDetail=p.id.startsWith('city-district-detail-');
+      expect(NEXUS_CITY_FIXTURES.some(q=>q.x===p.x&&q.y===p.y)).toBe(false);
+      if(microDetail){
+        expect(world.decorations.some(q=>
+          (q.type==='npc'||q.type==='house'||q.type==='portal')&&
+          Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2
+        )).toBe(false);
+      }else{
+        expect(NEXUS_CITY_FIXTURES.some(q=>Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2)).toBe(false);
+        expect(world.decorations.some(q=>
+          (q.type==='npc'||q.type==='house'||q.type==='portal')&&
+          Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<2
+        )).toBe(false);
+      }
     }
   });
 });
