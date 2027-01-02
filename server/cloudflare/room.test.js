@@ -112,12 +112,28 @@ async function moveToCoopStation(room, socket, activityId, objectiveId) {
   throw new Error("Could not reach co-op objective station " + activityId + ":" + objectiveId);
 }
 
-async function contributeCoopObjective(room, socket, sessionId, activityId, objectiveId) {
+async function contributeCoopObjective(room, socket, sessionId, activityId, objectiveId, options = {}) {
   const requirement = COOP_OBJECTIVE_ACTIONS[activityId]?.[objectiveId];
   const station = COOP_OBJECTIVE_STATIONS[activityId]?.[objectiveId];
   assert.ok(requirement, 'objective must have a server action requirement');
   assert.ok(station, 'objective must have a server-owned station');
   await moveToCoopStation(room, socket, activityId, objectiveId);
+
+  // Most tests model a cooperative partner accompanying the player to a new
+  // station. Negative coverage passes { bringPartnerNear: false } explicitly.
+  if (options.bringPartnerNear !== false) {
+    const current = socket.deserializeAttachment();
+    for (const peer of room.state.getWebSockets()) {
+      if (peer === socket) continue;
+      const peerMeta = peer.deserializeAttachment();
+      if (peerMeta?.channel === "lobby" && peerMeta.joined &&
+          peerMeta.publicAccountId !== current.publicAccountId) {
+        peer.serializeAttachment({ ...peerMeta, x: current.x, y: current.y });
+        break;
+      }
+    }
+  }
+
   if (requirement.type === "move") {
     const meta = socket.deserializeAttachment();
     const candidates = [
@@ -128,8 +144,10 @@ async function contributeCoopObjective(room, socket, sessionId, activityId, obje
     if (!candidates.length) throw new Error('No one-tile move remains inside the station radius.');
     const next = candidates[0];
     await send(room, socket, { type: "move", x: next.x, y: next.y });
-  } else {
+  } else if (requirement.type === "emote") {
     await send(room, socket, { type: "emote", emote: requirement.emote });
+  } else {
+    await send(room, socket, { type: "coop-interact", objectId: requirement.objectId });
   }
   await send(room, socket, { type: "coop-objective", sessionId, objectiveId });
 }
@@ -781,12 +799,13 @@ test("synchronizes co-op meetup readiness and requires distinct participants for
   await contributeCoopObjective(room, host, created.sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
   await moveToCoopStation(room, host, "garden-tending", "water-plots");
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: host.state.x, y: host.state.y });
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
   assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
-  await send(room, host, { type: "emote", emote: "wave" });
+  await send(room, host, { type: "coop-interact", objectId: "heartroot-planter-west" });
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
   assert.equal(lastMessage(host, "error").code, "COOP_ACTION_REQUIRED");
-  await send(room, host, { type: "emote", emote: "heart" });
+  await send(room, host, { type: "coop-interact", objectId: "heartroot-planter-east" });
   await send(room, host, { type: "coop-objective", sessionId: created.sessionId, objectiveId: "water-plots" });
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[1].contributions, 1);
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].complete, false);
@@ -814,7 +833,8 @@ test("validates each co-op check-in at its station with one-tile movement and a 
 
   const objective = lastMessage(host, "coop-session-state").session.objectives[0];
   assert.deepEqual(objective.station, {
-    x: 61, y: 66, radius: 1, actionType: "move", emote: null
+    x: 56, y: 76, radius: 1, actionType: "object",
+    objectId: "heartroot-planter-west", objectType: "planter"
   });
   await send(room, host, { type: "coop-objective", sessionId, objectiveId: "prepare-soil" });
   assert.equal(lastMessage(host, "error").code, "COOP_STATION_REQUIRED");
@@ -825,15 +845,16 @@ test("validates each co-op check-in at its station with one-tile movement and a 
 
   await moveToCoopStation(room, host, "garden-tending", "prepare-soil");
   guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 100, y: 100 });
-  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
+  await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil", { bringPartnerNear: false });
   assert.equal(lastMessage(host, "error").code, "COOP_PARTNER_REQUIRED");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 0);
 
-  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 65, y: 65 });
+  guest.serializeAttachment({ ...guest.deserializeAttachment(), x: 55, y: 76 });
   await contributeCoopObjective(room, host, sessionId, "garden-tending", "prepare-soil");
   assert.equal(lastMessage(host, "coop-session-state").session.objectives[0].contributions, 1);
   assert.deepEqual(lastMessage(host, "coop-session-state").session.objectives[0].station, {
-    x: 61, y: 66, radius: 1, actionType: "move", emote: null
+    x: 56, y: 76, radius: 1, actionType: "object",
+    objectId: "heartroot-planter-west", objectType: "planter"
   });
 });
 
@@ -852,8 +873,13 @@ test("defines a bounded server station and an action for every objective in all 
       assert.ok(Number.isInteger(station.x) && station.x >= 0 && station.x < 120, activityId + ":" + objectiveId);
       assert.ok(Number.isInteger(station.y) && station.y >= 0 && station.y < 120, activityId + ":" + objectiveId);
       assert.equal(station.radius, 1, activityId + ":" + objectiveId);
-      assert.ok(["move", "emote"].includes(requirement.type), activityId + ":" + objectiveId);
+      assert.ok(["move", "emote", "object"].includes(requirement.type), activityId + ":" + objectiveId);
       if (requirement.type === "emote") assert.ok(["wave", "heart", "dance", "cheer"].includes(requirement.emote));
+      if (requirement.type === "object") {
+        assert.equal(station.objectId, requirement.objectId, activityId + ":" + objectiveId);
+        assert.equal(station.objectType, requirement.objectType, activityId + ":" + objectiveId);
+        assert.match(requirement.objectId, /^[a-z0-9-]{3,64}$/);
+      }
     }
   }
 });
