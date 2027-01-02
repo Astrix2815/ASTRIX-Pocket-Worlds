@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createWorldClockAtTownDate } from '../core/world-clock';
-import { getNexusCityDailyActivityBoard } from './nexus-city-daily-board';
+import { getNexusCityDailyActivityBoard, getNexusDailyActivityWaypoint } from './nexus-city-daily-board';
+import { getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS } from './nexus-city-life';
 
 describe('Nexus City daily activity suggestions', () => {
   it('creates three varied suggestions with stable IDs from the UTC+7 simulated town day', () => {
@@ -125,6 +126,46 @@ describe('Nexus City daily activity suggestions', () => {
         expect(activity.id).toContain(board.townDate);
       }
     }
+  });
+
+  it('resolves every rotating daily activity to a real district waypoint', () => {
+    const activities = new Map<string, ReturnType<typeof getNexusCityDailyActivityBoard>['activities'][number]>();
+    for (let index = 0; index < 90; index += 1) {
+      const date = new Date(Date.UTC(2027, 0, 1 + index, 8, 0)).toISOString().slice(0, 10);
+      const board = getNexusCityDailyActivityBoard(createWorldClockAtTownDate(date), 'en');
+      for (const activity of board.activities) activities.set(activity.activityId, activity);
+    }
+    for (const activity of activities.values()) {
+      const waypoint = getNexusDailyActivityWaypoint(activity, createWorldClockAtTownDate('2027-01-15', 12, 0));
+      expect(waypoint, activity.activityId).not.toBeNull();
+      expect(Number.isInteger(waypoint!.x)).toBe(true);
+      expect(Number.isInteger(waypoint!.y)).toBe(true);
+      expect(NEXUS_CITY_DISTRICTS.some((district) => district.id === waypoint!.districtId)).toBe(true);
+    }
+    expect(activities.has('greet-resident')).toBe(true);
+    expect(activities.has('visit-districts')).toBe(true);
+    expect(activities.has('stargazing')).toBe(true);
+  });
+
+  it('routes greeting and birthday suggestions to the exact stable resident homes', () => {
+    const birthdayClock = createWorldClockAtTownDate('2026-01-11', 12, 0);
+    const board = getNexusCityDailyActivityBoard(birthdayClock, 'en');
+    const birthday = board.activities.find((item) => item.activityId === 'celebrate-birthday' && item.targetNpcId === 'npc_mira');
+    expect(birthday).toBeDefined();
+    const waypoint = getNexusDailyActivityWaypoint(birthday!, birthdayClock);
+    const resident = getNexusCityResidentPositions().find((item) => item.id === 'npc_mira');
+    expect(waypoint).toMatchObject({ x: resident!.x, y: resident!.y, districtId: resident!.district });
+  });
+
+  it('routes a festival activity to the festival district on its actual town date', () => {
+    const clock = createWorldClockAtTownDate('2026-03-20', 12, 0);
+    const board = getNexusCityDailyActivityBoard(clock, 'en');
+    const festival = board.activities.find((item) => item.activityId === 'attend-festival' && item.eventId === 'bloomlight');
+    expect(festival).toBeDefined();
+    const district = NEXUS_CITY_DISTRICTS.find((item) => item.id === 'meadow-homes');
+    expect(getNexusDailyActivityWaypoint(festival!, clock)).toMatchObject({
+      x: district!.socialPoint.x, y: district!.socialPoint.y, districtId: 'meadow-homes'
+    });
   });
 
   it('does not expose client-authored seed or bond rewards', () => {
