@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   handlePlayerSaveApi,
   applyPlayerEstateAction,
+  applyPlayerFriendQuestAction,
   addNexusDailyActivityAction,
   addNexusDailyRewardClaim,
   MAX_PLAYER_SAVE_BYTES,
@@ -2219,6 +2220,112 @@ test("server social endpoint rejects forged and malformed group hangouts before 
   assert.equal(invalid.status, 400);
   assert.equal((await invalid.json()).code, "INVALID_SOCIAL_REQUEST");
   assert.equal(database.statements.length, 0);
+});
+
+test("server Friend Adventure start, progress, turn-in and retry use fixed quest rewards", () => {
+  const initial = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const originalSeeds = initial.friendAdventure.seeds;
+  const started = applyPlayerFriendQuestAction(initial, "start", "npc_mira");
+  assert.equal(started.ok, true);
+  assert.deepEqual(started.document.friendAdventure.activeQuest, {
+    questId: "quest-npc_mira",
+    friendId: "npc_mira",
+    progress: 0,
+    visitedTargetIds: []
+  });
+
+  const one = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_mira", "quest-action-quest-npc_mira-1",
+    "tree", "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(one.ok, true);
+  assert.equal(one.progress, 1);
+  assert.deepEqual(one.document.friendAdventure.activeQuest.visitedTargetIds, [
+    "astrix-multiverse-lobby:tree-meadow-01"
+  ]);
+  const duplicateTarget = applyPlayerFriendQuestAction(
+    one.document, "progress", "npc_mira", "quest-action-quest-npc_mira-2",
+    "tree", "astrix-multiverse-lobby:tree-meadow-01"
+  );
+  assert.equal(duplicateTarget.alreadyApplied, true);
+  assert.equal(duplicateTarget.document.friendAdventure.activeQuest.progress, 1);
+
+  const two = applyPlayerFriendQuestAction(
+    duplicateTarget.document, "progress", "npc_mira", "quest-action-quest-npc_mira-2",
+    "tree", "astrix-multiverse-lobby:tree-park-02"
+  );
+  assert.equal(two.ok, true);
+  assert.equal(two.progress, 2);
+  const beforeTurnInSeeds = two.document.friendAdventure.seeds;
+  const turnedIn = applyPlayerFriendQuestAction(two.document, "turn-in", "npc_mira");
+  assert.equal(turnedIn.ok, true);
+  assert.equal(turnedIn.rewardSeeds, 5);
+  assert.equal(turnedIn.bondGain, 2);
+  assert.equal(turnedIn.document.friendAdventure.seeds, Math.min(10_000, beforeTurnInSeeds + 5));
+  assert.equal(turnedIn.document.friendAdventure.friendship.npc_mira, 2);
+  assert.equal(turnedIn.document.friendAdventure.activeQuest, null);
+  assert.ok(turnedIn.document.friendAdventure.completedQuestIds.includes("quest-npc_mira"));
+
+  const retry = applyPlayerFriendQuestAction(turnedIn.document, "turn-in", "npc_mira");
+  assert.equal(retry.alreadyApplied, true);
+  assert.equal(retry.rewardSeeds, 0);
+  assert.equal(retry.document.friendAdventure.seeds, turnedIn.document.friendAdventure.seeds);
+  assert.equal(originalSeeds >= 0, true);
+});
+
+test("server Friend Adventure rejects wrong quest targets and forged quest givers", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_mira");
+  const wrongTarget = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_mira", "quest-action-1", "tree",
+    "astrix-multiverse-lobby:flower-bed-01"
+  );
+  assert.equal(wrongTarget.code, "INVALID_FRIEND_QUEST_PROGRESS");
+  const forgedGiver = applyPlayerFriendQuestAction(save, "start", "npc_not-a-giver");
+  assert.equal(forgedGiver.code, "INVALID_FRIEND_QUEST_GIVER");
+  const wrongFriend = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_pip", "quest-action-2", "flower",
+    "astrix-multiverse-lobby:flower-bed-01"
+  );
+  assert.equal(wrongFriend.code, "FRIEND_QUEST_NOT_ACTIVE");
+});
+
+test("server walk quest actions deduplicate action IDs and keep progress server-owned", () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const started = applyPlayerFriendQuestAction(save, "start", "npc_biscuit");
+  const first = applyPlayerFriendQuestAction(
+    started.document, "progress", "npc_biscuit", "quest-walk-npc_biscuit-1", "walk"
+  );
+  assert.equal(first.ok, true);
+  assert.equal(first.progress, 1);
+  const duplicate = applyPlayerFriendQuestAction(
+    first.document, "progress", "npc_biscuit", "quest-walk-npc_biscuit-1", "walk"
+  );
+  assert.equal(duplicate.alreadyApplied, true);
+  assert.equal(duplicate.progress, 1);
+});
+
+test("server Friend Adventure endpoint applies a versioned start transaction", async () => {
+  const save = starterPlayerSave("2027-01-02T04:00:00.000Z");
+  const database = fakeDatabase([
+    [{ document: save, version: 8 }],
+    [{ version: 9, updated_at: "2027-01-02T04:00:01.000Z" }]
+  ]);
+  const response = await handlePlayerSaveApi(request("POST", {
+    expectedVersion: 8,
+    operation: "start",
+    friendId: "npc_mira"
+  }, "signed-token", "/api/player-save/friend-quest"), env, {
+    verifyToken: signedIn,
+    createSql: database.createSql,
+    now: () => new Date("2027-01-02T04:00:01.000Z")
+  });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.version, 9);
+  assert.equal(payload.save.friendAdventure.activeQuest.questId, "quest-npc_mira");
+  assert.equal(payload.rewardSeeds, 0);
+  assert.equal(database.statements.length, 2);
 });
 
 test("server resident gift rules include disliked gifts and reject forged resident or gift IDs", async () => {
