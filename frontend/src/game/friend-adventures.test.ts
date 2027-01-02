@@ -259,6 +259,29 @@ describe('friend adventures', () => {
     ]);
   });
 
+  it('keeps walking quest progress valid and repairs legacy synthetic step IDs', () => {
+    const initial = createDefaultFriendAdventureState();
+    let state = startFriendQuest(initial, 'npc_biscuit').state;
+    state = recordQuestProgress(state, 'walk').state;
+    state = recordQuestProgress(state, 'walk').state;
+
+    expect(state.activeQuest?.progress).toBe(2);
+    expect(state.activeQuest?.visitedTargetIds).toEqual([]);
+    expect(isValidFriendAdventureState(state)).toBe(true);
+
+    const legacy = {
+      ...state,
+      activeQuest: {
+        ...state.activeQuest!,
+        visitedTargetIds: ['walk-action:step-1', 'walk-action:step-2']
+      }
+    };
+    const restored = parseFriendAdventureState(JSON.stringify(legacy));
+    expect(restored.activeQuest?.progress).toBe(2);
+    expect(restored.activeQuest?.visitedTargetIds).toEqual([]);
+    expect(isValidFriendAdventureState(restored)).toBe(true);
+  });
+
   it('turns in a completed request for seeds and friendship', () => {
     let state = startFriendQuest(createDefaultFriendAdventureState(), 'npc_mira').state;
     state = recordQuestProgress(state, 'tree', 'tree-a').state;
