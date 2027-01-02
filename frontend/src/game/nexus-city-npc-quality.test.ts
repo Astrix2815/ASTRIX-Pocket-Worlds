@@ -33,7 +33,7 @@ describe('Nexus City 80-resident production quality gate', () => {
     expect(report.unavailablePlayableSourceArt).toBe(0);
     expect(report.blockedArtIdentities).toBe(0);
     expect(report.entries.every((entry) => entry.runtimeRenderer === 'native-code')).toBe(true);
-    expect(report.sourceArtResidents + report.nativeIdentityRedraws + report.nativeProceduralFallbacks).toBe(80);
+    expect(report.sourceArtResidents + report.nativeIdentityRedraws + report.nativeRoleRedraws + report.nativeProceduralFallbacks).toBe(80);
   });
 
   it('keeps Aster, Orbit and Postmark as native code-drawn residents without imported rigs', () => {
