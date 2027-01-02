@@ -2464,6 +2464,11 @@ export class PlayScene extends Phaser.Scene {
       });
       return;
     }
+    if (this.world.id === 'astrix-multiverse-lobby') {
+      // Only real interact() selections emit this event. The lobby server still
+      // validates the stable object ID and the player's authoritative tile.
+      dispatchWindowEvent('astrix:coop-world-object-interacted', { objectId: target.id });
+    }
     dispatchWindowEvent('astrix:play-interaction', {
       id: target.id,
       type: target.type,
