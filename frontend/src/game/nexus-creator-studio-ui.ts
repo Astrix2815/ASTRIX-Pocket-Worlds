@@ -9,6 +9,7 @@ import {
   createNexusCreatorStudio,
   createNexusLookbook,
   createNexusPhotoAlbum,
+  importNexusCloudPhoto,
   serializeNexusCreatorStudio,
   parseNexusCreatorStudio,
   type NexusCreatorStudioState
@@ -137,17 +138,14 @@ async function renderPhotoGallery(copy:typeof COPY[AppLanguage]):Promise<void>{
         if(state.photos.some(photo=>photo.id===photoId)){importButton.disabled=true;importButton.textContent=copy.cloudAlreadyImported;return;}
         importButton.disabled=true;importButton.textContent=copy.cloudLoading;let stored=false;
         try{
+          const imported=importNexusCloudPhoto(
+            state,asset,worldId,sceneId,new Date().toISOString(),
+            copy.cloudImportedCaption,copy.cloudAlbumTitle
+          );
+          if(imported.alreadyImported){importButton.textContent=copy.cloudAlreadyImported;return;}
           const blob=await getPlayerAssetsClient().download(asset.id);
-          await saveNexusCreatorMediaBlob(photoId,blob);stored=true;
-          const capturedAt=Number.isFinite(Date.parse(asset.createdAt))?new Date(asset.createdAt).toISOString():new Date().toISOString();
-          const withPhoto=addNexusPhoto(state,{
-            id:photoId,worldId,sceneId,capturedAt,poseId:'standing',outfitId:'current-look',
-            caption:copy.cloudImportedCaption,visibility:'private'
-          });
-          const next=createNexusPhotoAlbum(withPhoto,{
-            id:newId('album'),title:copy.cloudAlbumTitle,assetIds:[photoId],createdAt:new Date().toISOString(),visibility:'private'
-          });
-          persist(next,copy.cloudImported);
+          await saveNexusCreatorMediaBlob(imported.photoId,blob);stored=true;
+          persist(imported.state,copy.cloudImported);
         }catch(error){
           if(stored)await deleteNexusCreatorMediaBlob(photoId).catch(()=>{});
           importButton.disabled=false;importButton.textContent=copy.cloudImport;
