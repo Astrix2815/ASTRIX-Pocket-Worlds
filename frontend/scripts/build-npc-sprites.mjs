@@ -1,13 +1,12 @@
 import sharp from 'sharp';
 import { extrudeIsoActorFrame, NEXUS_ISO_ACTOR_FRAME_INDICES } from './npc-iso-extrusion.mjs';
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(process.cwd(), '..');
 const sourceDir = path.join(root, 'images');
 const outputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sprites');
 const legacySourceDir = path.join(root, 'images', 'npc-character-sheets');
-const legacyOutputDir = path.join(process.cwd(), 'public', 'images', 'npc-character-sheets');
 const paletteDocument = JSON.parse(await readFile(path.join(process.cwd(), 'src', 'game', 'pixel-art-palette.json'), 'utf8'));
 const pixelPalette = paletteDocument.colors.map((value) => Number.parseInt(value.slice(1), 16));
 const pixelPaletteLookup = new Map();
@@ -24,14 +23,7 @@ function nearestPaletteColor(red, green, blue) {
   pixelPaletteLookup.set(key, best);
   return best;
 }
-const legacySheets = [
-  'npc_fern-character-sheet.jpg','npc_bram-character-sheet.jpg','npc_nori-character-sheet.jpg',
-  'npc_tofu-character-sheet.jpg','npc_kiko-character-sheet.jpg','npc_puddle-character-sheet.jpg',
-  'npc_wisp-character-sheet.jpg','npc_sunny-character-sheet.jpg','npc_biscuit-character-sheet.jpg',
-  'npc_pebble-character-sheet.jpg','npc_berry-character-sheet.jpg','npc_clover-character-sheet.jpg',
-  'npc_miso-character-sheet.jpg','npc_button-character-sheet.jpg','npc_sprout-character-sheet.jpg',
-  'npc_bubbles-character-sheet.jpg'
-];
+
 const sources = [
   ['npc_mira','npc-magnific-sheets/npc_mira.jpg','standard'],
   ['npc_pip','npc-magnific-sheets/npc_pip.jpg','standard'],
@@ -97,100 +89,12 @@ const sources = [
   ['npc_emberly','npc_emberly-character-sheet.png','standard']
 ];
 
-// Every resident is reduced to the same 16×32 source-pixel sprite. This is the
-// native game grid: at 2× render scale, one 16px tile becomes the existing 32px
-// movement cell. The original sheets remain untouched in /images.
+// Every retained source is normalized to the shared 16×32 source-pixel sprite.
+// Retired legacy character boards are not copied or rebuilt; their residents use
+// the native identity redraw / procedural fallback path in Nexus City.
 const legacySources = [
-  [
-    "npc_fern",
-    "npc-magnific-sheets/npc_fern.jpg",
-    "standard"
-  ],
-  [
-    "npc_bram",
-    "npc-magnific-sheets/npc_bram.jpg",
-    "tall"
-  ],
-  [
-    "npc_nori",
-    "npc-magnific-sheets/npc_nori.jpg",
-    "standard"
-  ],
-  [
-    "npc_tofu",
-    "npc-magnific-sheets/npc_tofu.jpg",
-    "petite"
-  ],
-  [
-    "npc_kiko",
-    "npc-magnific-sheets/npc_kiko.jpg",
-    "standard"
-  ],
-  [
-    "npc_puddle",
-    "npc-magnific-sheets/npc_puddle.jpg",
-    "petite"
-  ],
-  [
-    "npc_wisp",
-    "npc-magnific-sheets/npc_wisp.jpg",
-    "petite"
-  ],
-  [
-    "npc_sunny",
-    "npc-magnific-sheets/npc_sunny.jpg",
-    "standard"
-  ],
-  [
-    "npc_biscuit",
-    "npc-magnific-sheets/npc_biscuit.jpg",
-    "tall"
-  ],
-  [
-    "npc_pebble",
-    "npc-magnific-sheets/npc_pebble.jpg",
-    "petite"
-  ],
-  [
-    "npc_berry",
-    "npc-magnific-sheets/npc_berry.jpg",
-    "standard"
-  ],
-  [
-    "npc_clover",
-    "npc-magnific-sheets/npc_clover.jpg",
-    "standard"
-  ],
-  [
-    "npc_miso",
-    "npc-magnific-sheets/npc_miso.jpg",
-    "standard"
-  ],
-  [
-    "npc_button",
-    "npc-magnific-sheets/npc_button.jpg",
-    "standard"
-  ],
-  [
-    "npc_sprout",
-    "npc-magnific-sheets/npc_sprout.jpg",
-    "standard"
-  ],
-  [
-    "npc_bubbles",
-    "npc-magnific-sheets/npc_bubbles.jpg",
-    "standard"
-  ],
-  [
-    "npc_aster",
-    "npc-magnific-sheets/npc_aster.jpg",
-    "petite"
-  ],
-  [
-    "npc_postmark",
-    "npc-magnific-sheets/npc_postmark.jpg",
-    "standard"
-  ]
+  ["npc_aster","npc-magnific-sheets/npc_aster.jpg","petite"],
+  ["npc_postmark","npc-magnific-sheets/npc_postmark.jpg","standard"]
 ];
 
 function detectTitleBand(data, width, height, channels) {
@@ -778,9 +682,9 @@ const MAGNIFIC_LOWER_PANEL_ROLE_OVERRIDES = Object.freeze({
   npc_bubbles:{expression:[], action:[0,1,2,3,4]}
 });
 
-const LEGACY_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(["npc_berry","npc_biscuit","npc_bram","npc_bubbles","npc_button","npc_clover","npc_fern","npc_kiko","npc_lumi","npc_mira","npc_miso","npc_mochi","npc_nori","npc_pebble","npc_pip","npc_puddle","npc_sprout","npc_sunny","npc_tofu","npc_wisp"]);
+const RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS=Object.freeze(["npc_lumi","npc_mira","npc_mochi","npc_pip"]);
 const LEGACY_CHARACTER_SHEET_SUPPLEMENT_SOURCES=Object.freeze(Object.fromEntries(
-  LEGACY_CHARACTER_SHEET_SUPPLEMENT_IDS.map(id=>[id,[{
+  RETAINED_CHARACTER_SHEET_SUPPLEMENT_IDS.map(id=>[id,[{
     file:'npc-character-sheets/'+id+'-character-sheet.jpg',
     // The reviewed legacy boards share a five-view turnaround above a lower
     // eight-panel strip. Panels 0–3 are identity-matched expressions, panel 4
@@ -1275,7 +1179,6 @@ async function buildOne(id,file,archetype) {
 }
 
 await mkdir(outputDir,{recursive:true});
-await mkdir(legacyOutputDir,{recursive:true});
 const buildFailures = [];
 const buildReports = [];
 for (const source of [...sources,...legacySources]) {
@@ -1290,7 +1193,6 @@ for (const source of [...sources,...legacySources]) {
 if (buildFailures.length) {
   throw new Error('NPC artwork build rejected '+buildFailures.length+' of '+(sources.length+legacySources.length)+' sheets after validation:\\n'+buildFailures.join('\\n'));
 }
-for (const file of legacySheets) await copyFile(path.join(legacySourceDir,file),path.join(legacyOutputDir,file));
 await (await import('node:fs/promises')).writeFile(
   path.join(outputDir,'npc-art-build-report.json'),
   JSON.stringify({
