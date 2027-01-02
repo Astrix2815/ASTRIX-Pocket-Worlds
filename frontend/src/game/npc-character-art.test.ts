@@ -53,7 +53,12 @@ describe('NPC character-sheet runtime art', () => {
     expect(new Set(NPC_CHARACTER_ART_SHEETS.map((sheet) => sheet.id)).size).toBe(80);
     for (const sheet of NPC_CHARACTER_ART_SHEETS) {
       expect(WORLD_CHARACTERS.some((character) => character.id === sheet.id)).toBe(true);
-      expect(sheet.file.endsWith('.jpg') || sheet.file.endsWith('.webp')).toBe(true);
+      if(sheet.runtimePreviewEligible){
+        expect(typeof sheet.file).toBe('string');
+        expect(sheet.file!.endsWith('.jpg') || sheet.file!.endsWith('.webp')).toBe(true);
+      }else{
+        expect(sheet.file).toBeUndefined();
+      }
       expect(['standard', 'petite', 'tall']).toContain(sheet.bodyArchetype);
     }
   });
