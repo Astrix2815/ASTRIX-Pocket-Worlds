@@ -1,4 +1,5 @@
 import { getNexusCitySurfaceElevation } from './nexus-city-projection';
+import { ASTRIX_ART_DIRECTION, ASTRIX_MATERIAL_RAMPS, NEXUS_DISTRICT_ART_PROFILES, getNexusDistrictArtProfile, shouldPlaceNexusDistrictAccent } from './nexus-city-art-direction';
 import { describe, expect, it } from 'vitest';
 import { ASTRIX_PIXEL_PALETTE, quantizePixelColor } from './pixel-art-palette';
 import {
@@ -35,6 +36,39 @@ import {
   nexusIsoDepth,
   nexusWorldToIso
 } from './nexus-city-projection';
+
+describe('ASTRIX shared art direction contract', () => {
+  it('locks the shared 64×32 projection, 2px pixel grid and light direction', () => {
+    expect(ASTRIX_ART_DIRECTION.projection).toEqual({tileWidth:64,tileHeight:32,navigationCell:32,pixelStep:2});
+    expect(ASTRIX_ART_DIRECTION.lighting.direction).toBe('upper-left');
+    expect(ASTRIX_ART_DIRECTION.linework.outlinePx).toBe(2);
+    expect(ASTRIX_ART_DIRECTION.composition.detailPrinciple).toBe('clustered-not-noisy');
+  });
+
+  it('uses only canonical palette colors in semantic material ramps', () => {
+    const palette=new Set(ASTRIX_PIXEL_PALETTE);
+    for(const ramp of Object.values(ASTRIX_MATERIAL_RAMPS)){
+      expect(ramp.length).toBeGreaterThanOrEqual(4);
+      expect(ramp.every(value=>palette.has(value))).toBe(true);
+    }
+  });
+
+  it('defines six distinct district identities with stable architectural silhouettes', () => {
+    const profiles=Object.values(NEXUS_DISTRICT_ART_PROFILES);
+    expect(profiles).toHaveLength(6);
+    expect(new Set(profiles.map(profile=>profile.accent)).size).toBe(6);
+    expect(new Set(profiles.map(profile=>profile.silhouette)).size).toBe(6);
+    expect(getNexusDistrictArtProfile('heartroot').silhouette).toBe('rooted-landmark');
+    expect(getNexusDistrictArtProfile('commercial').architecture).toBe('market');
+  });
+
+  it('uses deterministic, district-specific accent budgets and protects water-edge reeds', () => {
+    expect(shouldPlaceNexusDistrictAccent('community',1,false)).toBe(false);
+    expect(shouldPlaceNexusDistrictAccent('community',1,true)).toBe(true);
+    expect(shouldPlaceNexusDistrictAccent('nature',5)).toBe(true);
+    expect(shouldPlaceNexusDistrictAccent('nature',6)).toBe(false);
+  });
+});
 
 describe('Nexus City soft-isometric projection', () => {
   it('uses the same 2.5D projection in gameplay and the world editor',()=>{
