@@ -27,6 +27,10 @@ export async function syncAndClaimNexusDailyReward(
   if (!localProgress || localProgress.missions.length < 1) throw new Error('The completed activity progress is not available locally.');
   const completedMission = localProgress.missions.find((mission) => mission.id === missionId);
   if (!completedMission?.completed) throw new Error('Complete the daily activity before claiming its reward.');
+  if (progressKind === 'daily-board' &&
+      missionId !== 'daily-' + localProgress.townDate + '-' + completedMission.activityId) {
+    throw new Error('Birthday and festival suggestions do not use the rotating daily reward claim.');
+  }
 
   const cloud = getPlayerSaveCloudClient();
   const snapshot = await cloud.get<PlayerSaveDocument>();
