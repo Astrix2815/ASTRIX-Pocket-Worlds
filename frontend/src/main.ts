@@ -952,7 +952,7 @@ window.addEventListener('astrix:coop-create-invite', (event) => {
   const activityId = detail?.activityId;
   const allowedActivities = new Set([
     'festival-parade', 'garden-tending', 'photo-expedition',
-    'scavenger-relay', 'arcade-party', 'community-cleanup'
+    'scavenger-relay', 'arcade-party', 'community-cleanup', 'open-mic', 'book-club'
   ]);
   const client = lobbyPresenceClient;
   const reject = (errorCode: 'INVALID_ACTIVITY' | 'NOT_CONNECTED' | 'ROOM_HAS_GUESTS' | 'INVITE_FAILED') => dispatch('astrix:coop-invite-result', { errorCode });
@@ -991,7 +991,7 @@ window.addEventListener('astrix:coop-start-session', (event) => {
   const activityId = (event as CustomEvent<{ activityId?: unknown }>).detail?.activityId;
   const allowed = new Set<LobbyCoopActivityId>([
     'festival-parade', 'garden-tending', 'photo-expedition',
-    'scavenger-relay', 'arcade-party', 'community-cleanup'
+    'scavenger-relay', 'arcade-party', 'community-cleanup', 'open-mic', 'book-club'
   ]);
   if (!client?.isConnected) {
     setLobbyPresenceStatus('Join the online Central Lobby before starting a co-op activity.', 'error');
