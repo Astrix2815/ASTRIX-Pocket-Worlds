@@ -3200,11 +3200,13 @@ export class PlayScene extends Phaser.Scene {
     const sourceRigCount=this.pendingNexusCityAssets?this.npcActorImages.size:0;
     const nativeRendererCount=this.pendingNexusCityAssets?Math.max(0,totalNpcCount-sourceRigCount):0;
     const nativeIdentityIds=new Set(NEXUS_NATIVE_IDENTITY_REDRAW_IDS);
-    const playableSourceIds=new Set(NEXUS_PLAYABLE_SOURCE_ART_IDS);
+    // Count the renderer actually attached to each actor. The playable-source
+    // allow-list can contain identities whose source rigs remain blocked by
+    // per-sheet QA; those characters still use the native identity redraw.
     const nativeIdentityCount=this.pendingNexusCityAssets
       ? [...this.npcDecorationsById.values()].filter((decoration)=>{
           const id=decoration.type==='npc'?'npc_mira':decoration.type;
-          return !playableSourceIds.has(id)&&nativeIdentityIds.has(id);
+          return !this.npcActorImages.has(decoration.id)&&nativeIdentityIds.has(id);
         }).length
       : 0;
     const nativeProceduralCount=Math.max(0,nativeRendererCount-nativeIdentityCount);
