@@ -183,10 +183,13 @@ if (npcSourceManifest) {
   if(npcSourceManifest.sourceCount!==64||primary.length!==64||supplemental.length!==0||nativeFallback.length!==16){
     fail('NPC production manifest must define 64 retained source rigs and 16 native identity fallbacks.');
   }
-  if(allResidents.length!==80||!unique(allResidents)){
+  const allResidentIds=[...sourceResidents.map(item=>item.id),...nativeFallback];
+  if(allResidentIds.length!==80||!unique(allResidentIds)){
     fail('NPC production manifest must resolve exactly 80 unique canonical resident IDs across source rigs and native fallbacks.');
   }
+  if(!unique(sourceResidents.map(item=>item.id)))fail('NPC retained source manifest contains duplicate source resident IDs.');
   if(!unique(sourceResidents.map(item=>item.name)))fail('NPC retained source manifest contains duplicate resident names.');
+  if(nativeFallback.some(id=>sourceResidents.some(item=>item.id===id)))fail('A native fallback NPC must not also be counted as a retained source rig.');
   for(const resident of sourceResidents){
     if(!/^npc_[a-z0-9_]+$/.test(resident.id||''))fail('NPC source manifest contains an invalid stable resident ID.');
     if(resident.bodyArchetype!==undefined&&!['standard','petite','tall'].includes(resident.bodyArchetype))fail('NPC '+resident.id+' has an unsupported body archetype.');
@@ -244,7 +247,7 @@ if (npcReport) {
     }
     const incomplete = Array.isArray(npcReport.incompleteCharacters) ? npcReport.incompleteCharacters : [];
     if (incomplete.length) {
-      warn(incomplete.length + '/80 NPCs contain generated fallback emotion/action frames. They are runtime-safe but are not fully authored animation sets.');
+      warn(incomplete.length + '/64 retained source rigs contain generated fallback emotion/action frames. They are runtime-safe but are not fully authored animation sets.');
     }
     const authoredExpressions = characters.reduce((total, character) => total + (character.expressionsFound || 0), 0);
     const authoredActions = characters.reduce((total, character) => total + (character.actionsFound || 0), 0);
