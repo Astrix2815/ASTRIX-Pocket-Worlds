@@ -67,6 +67,43 @@ test('opens Museum, co-op and Astral Arcade directly from offline Nexus City pla
     await expect(page.locator('#coop-session-footnote')).toContainText(footnote);
   }
   await languageSelect.selectOption('en');
+  const initialPosition = await page.locator('#play-position').innerText();
+  await page.evaluate(() => {
+    window.addEventListener('astrix:coop-navigate-station', (event) => {
+      (window as unknown as { __coopNavigationTarget?: unknown }).__coopNavigationTarget =
+        (event as CustomEvent).detail;
+    }, { once: true });
+    window.dispatchEvent(new CustomEvent('astrix:coop-session-state', { detail: {
+      sessionId: 'e2e-navigation-session',
+      activityId: 'garden-tending',
+      state: 'active',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+      isHost: true,
+      selfJoined: true,
+      selfReady: true,
+      participants: [{ playerId: 'e2e-player', displayName: 'Local player', ready: true }],
+      objectives: [{
+        id: 'garden-station-e2e',
+        contributions: 0,
+        required: 2,
+        complete: false,
+        selfContributed: false,
+        station: { x: 68, y: 67, radius: 1, actionType: 'move' }
+      }]
+    }}));
+  });
+  const navigateToStation = page.getByRole('button', { name: 'Go to station' });
+  await expect(navigateToStation).toBeVisible();
+  await expect(navigateToStation).toBeEnabled();
+  await navigateToStation.click();
+  await expect(page.locator('html')).toHaveAttribute('data-coop-navigation-state', 'active');
+  await expect.poll(async () => page.locator('#play-position').innerText(), { timeout: 6_000 })
+    .not.toBe(initialPosition);
+  const navigationTarget = await page.evaluate(() =>
+    (window as unknown as { __coopNavigationTarget?: unknown }).__coopNavigationTarget
+  );
+  expect(navigationTarget).toEqual({ x: 68, y: 67, radius: 1 });
   await page.locator('#coop-close').click();
   await expect(coop).toBeHidden();
 
