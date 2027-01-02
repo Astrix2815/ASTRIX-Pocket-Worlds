@@ -40,18 +40,9 @@ export function applyNexusCityStreetPlan(
     if (walkable(x, y) && !isNexusHomesteadLot(x, y) && world.tiles[y]?.[x] === 'grass') world.tiles[y]![x] = surface;
   };
 
-  // Keep the two cross-town avenues and Market Street to their one-cell carriageways.
-  // Their 2.5D edge treatment supplies visual width; widening the collision
-  // surface into adjacent cells erased the planted frontage strips and made
-  // entire blocks read as empty paved plazas.
-  for (const routeIndex of [0,1,3]) {
-    const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
-    if(!route)continue;
-    for (const sample of sampleNexusCitySpline(route, 32)) {
-      pave(Math.round(sample.x), Math.round(sample.y));
-    }
-  }
-
+  // The three principal avenues are rendered as narrow code-painted path
+  // strokes over grass in PlayScene. Do not convert their whole isometric
+  // diamond cells to sand here.
   // Render only the authored carriageways and stone alleys as paved surfaces.
   // The remaining fine-grain sections stay walkable grass footpaths: this keeps
   // the neighbourhood network usable without turning every block into a road grid.
