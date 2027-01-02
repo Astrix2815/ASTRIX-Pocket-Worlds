@@ -186,7 +186,6 @@ export function applyNexusCityStreetPlan(
       if (network[cell]) {
         let current = cell;
         while (current !== -1) {
-          const px = current % width, py = Math.floor(current / width);
           // Connectivity repair is a natural grass footpath, not another paved
           // road. The authored road/court materials remain untouched; this
           // prevents every hub, frontage and local hardstand from spawning its
