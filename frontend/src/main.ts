@@ -17,6 +17,7 @@ import { createDefaultPlayerProfile, withPlayerAvatar, withPlayerDisplayName, ty
 import { parsePlayerSave, readPlayerSave, serializePlayerSave, updatePlayerSave, writePlayerSave } from './storage/player-save';
 import { getWorldClockTownDate } from './core/world-clock';
 import { backupPlayerSaveBeforeCloudReplace } from './storage/player-save-backup';
+import { retryPlayerSaveVersionConflicts, type PlayerFriendQuestCloudAction, type PlayerSocialCloudAction } from './game/player-save-cloud';
 import { chooseFriendReply, createDefaultFriendAdventureState, getFriendProfile, getFriendQuest, giveFriendGift, syncFriendshipBond, recordQuestProgress, startFriendQuest, turnInFriendQuest, type FriendReplyId, type QuestAction } from './game/friend-adventures';
 import { canTellStories, completeStory, createDefaultStorybookProgress, CROSS_GAME_STORIES, getStoriesForGame, getStoryById, getStorytellerName, type CrossGameStory } from './game/storybook';
 import { getLocalizedStory } from './game/storybook-localization';
@@ -1863,17 +1864,21 @@ function queueOnlineFriendQuestAction(action: {
   onlineFriendQuestQueue = onlineFriendQuestQueue.then(async () => {
     if (!isOnlineAccountConfigured()) throw new Error('Sign in to save Friend Adventure progress online.');
     const client = getPlayerSaveCloudClient();
-    const snapshot = await client.get<ReturnType<typeof readPlayerSave>>();
-    if (!snapshot.save || snapshot.version < 1) {
-      throw new Error('Create or upload your Player Save before using online Friend Adventure quests.');
-    }
-    if (snapshot.save.schemaVersion !== 8) {
-      throw new Error('Upgrade and sync Player Save v8 before continuing this quest.');
-    }
-    const result = await client.performFriendQuestAction<ReturnType<typeof readPlayerSave>>(
-      snapshot.version,
-      action as import('./game/player-save-cloud').PlayerFriendQuestCloudAction
-    );
+    const result = await retryPlayerSaveVersionConflicts(async () => {
+      // Re-read on every CAS attempt; never write an older quest state over
+      // another device's successful progress.
+      const snapshot = await client.get<ReturnType<typeof readPlayerSave>>();
+      if (!snapshot.save || snapshot.version < 1) {
+        throw new Error('Create or upload your Player Save before using online Friend Adventure quests.');
+      }
+      if (snapshot.save.schemaVersion !== 8) {
+        throw new Error('Upgrade and sync Player Save v8 before continuing this quest.');
+      }
+      return client.performFriendQuestAction<ReturnType<typeof readPlayerSave>>(
+        snapshot.version,
+        action as PlayerFriendQuestCloudAction
+      );
+    });
     updatePlayerSave(window.localStorage, {
       friendAdventure: result.save.friendAdventure
     });
@@ -2112,28 +2117,34 @@ async function performOnlineFriendSocialAction(
     backupPlayerSaveBeforeCloudReplace(window.localStorage, localSnapshot);
 
     const client = getPlayerSaveCloudClient();
-    const remote = await client.get();
-    if (!remote.save || remote.version < 1) {
-      showAdventureMessage('Create or upload your Player Save before interacting with residents online.');
-      return;
-    }
-
-    const before = parsePlayerSave(JSON.stringify(remote.save));
-    const request = action.type === 'gift'
-      ? { type: 'gift' as const, residentId: friendId, giftId: action.giftId as
+    const request: PlayerSocialCloudAction = action.type === 'gift'
+      ? { type: 'gift', residentId: friendId, giftId: action.giftId as
           'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
-      : { type: 'reply' as const, residentId: friendId, replyId: action.replyId };
-    const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(remote.version, request);
-    const nextSave = parsePlayerSave(JSON.stringify(result.save));
+      : { type: 'reply', residentId: friendId, replyId: action.replyId };
+    const committed = await retryPlayerSaveVersionConflicts(async () => {
+      // Fetch the latest account save for every attempt. The operation is only
+      // replayed when the versioned endpoint confirms it did not commit.
+      const remote = await client.get<ReturnType<typeof readPlayerSave>>();
+      if (!remote.save || remote.version < 1) {
+        throw new Error('Create or upload your Player Save before interacting with residents online.');
+      }
+      if (remote.save.schemaVersion !== 8) {
+        throw new Error('Upgrade and sync Player Save v8 before interacting with residents online.');
+      }
+      const before = remote.save;
+      const result = await client.performSocialAction<ReturnType<typeof readPlayerSave>>(remote.version, request);
+      return { before, result };
+    });
+    const nextSave = parsePlayerSave(JSON.stringify(committed.result.save));
     const localResult = action.type === 'gift'
-      ? giveFriendGift(before.friendAdventure, friendId, action.giftId, result.townDate)
-      : chooseFriendReply(before.friendAdventure, friendId, action.replyId, result.townDate);
+      ? giveFriendGift(committed.before.friendAdventure, friendId, action.giftId, committed.result.townDate)
+      : chooseFriendReply(committed.before.friendAdventure, friendId, action.replyId, committed.result.townDate);
 
     writePlayerSave(window.localStorage, nextSave);
     friendAdventureState = nextSave.friendAdventure;
     npcChatSave = nextSave.npcChat;
     if (currentFriendId) renderFriendAdventure(currentFriendId);
-    showAdventureMessage(localResult.changed ? localResult.message : result.message);
+    showAdventureMessage(localResult.changed ? localResult.message : committed.result.message);
   } catch (error) {
     showAdventureMessage(describeOnlineFriendActionError(error, friendId, action.type));
   }
