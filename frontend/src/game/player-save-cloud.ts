@@ -38,6 +38,11 @@ export type PlayerSocialCloudAction =
   | { type: 'gift'; residentId: string; giftId: 'pressed-flower' | 'berry-tart' | 'polished-stone' | 'star-charm' | 'clockwork-toy' | 'warm-tea' | 'sea-shell' | 'soft-plush' }
   | { type: 'reply'; residentId: string; replyId: 'listen' | 'cheer' | 'joke' };
 
+export type PlayerDailyRewardProgressKind = 'daily-board' | 'world-life';
+export interface CloudPlayerDailyRewardResult<TSave = unknown> extends CloudPlayerEstateResult<TSave> {
+  townDate: string;
+  reward: { itemId: 'wood' | 'leaf' | 'petal' | 'seed' | 'thread' | 'glass_bead'; amount: number };
+}
 
 export class PlayerSaveCloudApiError extends Error {
   readonly status: number;
@@ -189,6 +194,39 @@ export class PlayerSaveCloudClient {
         !Number.isFinite(Date.parse(payload.townDate + "T00:00:00.000Z")) ||
         !Number.isSafeInteger(payload.bondGain) || payload.bondGain < 0 || payload.bondGain > 2) {
       throw new PlayerSaveCloudApiError("Online resident service returned an invalid result.", 502, "INVALID_RESPONSE");
+    }
+    return payload;
+  }
+
+  async performDailyRewardClaim<TSave = unknown>(
+    expectedVersion: number,
+    progressKind: PlayerDailyRewardProgressKind,
+    missionId: string
+  ): Promise<CloudPlayerDailyRewardResult<TSave>> {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1 || expectedVersion > 2_147_483_646) {
+      throw new RangeError("Player save version is invalid for a daily reward claim.");
+    }
+    const validMissionId = progressKind === 'daily-board'
+      ? /^daily-\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,64}$/.test(missionId)
+      : progressKind === 'world-life' && ['daily-residents','daily-stroll','daily-shops','daily-discoveries'].includes(missionId);
+    if (!validMissionId) throw new RangeError("Daily reward mission identity is invalid.");
+
+    const payload = await this.request<CloudPlayerDailyRewardResult<TSave>>(
+      "POST",
+      { expectedVersion, progressKind, missionId },
+      "/api/v1/player-save/daily-reward"
+    );
+    const validItems = ['wood','leaf','petal','seed','thread','glass_bead'];
+    if (!payload || payload.ok !== true ||
+        !payload.save || typeof payload.save !== "object" || Array.isArray(payload.save) ||
+        !Number.isSafeInteger(payload.version) || payload.version !== expectedVersion + 1 ||
+        typeof payload.updatedAt !== "string" || !Number.isFinite(Date.parse(payload.updatedAt)) ||
+        typeof payload.message !== "string" || payload.message.length > 500 ||
+        typeof payload.townDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(payload.townDate) ||
+        !Number.isFinite(Date.parse(payload.townDate + "T00:00:00.000Z")) ||
+        !payload.reward || !validItems.includes(payload.reward.itemId) ||
+        !Number.isInteger(payload.reward.amount) || payload.reward.amount < 1 || payload.reward.amount > 2) {
+      throw new PlayerSaveCloudApiError("Online daily reward service returned an invalid result.", 502, "INVALID_RESPONSE");
     }
     return payload;
   }
