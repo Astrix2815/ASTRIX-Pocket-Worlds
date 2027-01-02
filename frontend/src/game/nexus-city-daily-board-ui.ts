@@ -1,4 +1,5 @@
 import {
+  getWorldClockDate,
   getWorldClockTownDate,
   type WorldClockState
 } from '../core/world-clock';
@@ -7,6 +8,7 @@ import { createNexusActivityProgress, recordNexusActivityAction, type NexusActiv
 import { readPlayerSave, updatePlayerSave } from '../storage/player-save';
 import { getSavedAppLanguage, type AppLanguage } from './language';
 import { grantCompletedNexusMissionRewards, NEXUS_DAILY_ACTIVITY_REWARDS } from './nexus-world-life-rewards';
+import { getNexusCityFestival, getNexusCityResidentPositions, NEXUS_CITY_DISTRICTS, type NexusDistrictId } from './nexus-city-life';
 
 interface DailyBoardUiCopy {
   toggle: string;
@@ -14,6 +16,7 @@ interface DailyBoardUiCopy {
   explore: string;
   cozy: string;
   event: string;
+  visit: string;
   goal: (value: number) => string;
   progress: (value: number, goal: number, completed: boolean) => string;
   note: string;
@@ -26,6 +29,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: 'Explore',
     cozy: 'Lifestyle',
     event: 'Town event',
+    visit: 'Go there',
     goal: (value) => 'Try it · ' + value,
     progress: (value, goal, completed) => completed ? 'Completed · ' + value + '/' + goal : 'Progress · ' + value + '/' + goal,
     note: 'Verified actions are saved in Player Save v8 and included in manual cloud sync. Completing daily activities adds a small material reward to your Pocket Inventory when bag space is available.'
@@ -36,6 +40,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: 'Khám phá',
     cozy: 'Thư giãn',
     event: 'Sự kiện',
+    visit: 'Đi tới',
     goal: (value) => 'Thử nhé · ' + value,
     progress: (value, goal, completed) => completed ? 'Đã hoàn thành · ' + value + '/' + goal : 'Tiến độ · ' + value + '/' + goal,
     note: 'Hành động được xác minh sẽ lưu trong Player Save v8 và đi theo đồng bộ cloud thủ công. Hoàn thành hoạt động hằng ngày sẽ nhận nguyên liệu vào Túi đồ nếu còn chỗ trống.'
@@ -46,6 +51,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: '探索',
     cozy: 'のんびり',
     event: '街のイベント',
+    visit: '現地へ行く',
     goal: (value) => '目標 · ' + value,
     progress: (value, goal, completed) => completed ? '達成 · ' + value + '/' + goal : '進行 · ' + value + '/' + goal,
     note: '確認できた行動はPlayer Save v8に保存され、手動クラウド同期に含まれます。デイリー活動を完了すると、空き容量がある場合に素材がポケットバッグへ追加されます。'
@@ -56,6 +62,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: '探索',
     cozy: '休闲',
     event: '城镇活动',
+    visit: '前往',
     goal: (value) => '目标 · ' + value,
     progress: (value, goal, completed) => completed ? '已完成 · ' + value + '/' + goal : '进度 · ' + value + '/' + goal,
     note: '已验证的行动会保存在 Player Save v8 中，并包含在手动云同步里。完成每日活动后，如背包有空位即可获得材料奖励。'
@@ -66,6 +73,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: 'खोज',
     cozy: 'आराम',
     event: 'शहर का आयोजन',
+    visit: 'वहाँ जाएँ',
     goal: (value) => 'लक्ष्य · ' + value,
     progress: (value, goal, completed) => completed ? 'पूरा · ' + value + '/' + goal : 'प्रगति · ' + value + '/' + goal,
     note: 'सत्यापित गतिविधियाँ Player Save v8 में सहेजी जाती हैं और मैन्युअल क्लाउड सिंक में शामिल हैं। दैनिक गतिविधि पूरी करने पर बैग में जगह होने पर सामग्री का इनाम मिलेगा।'
@@ -76,6 +84,7 @@ const UI_COPY: Readonly<Record<AppLanguage, DailyBoardUiCopy>> = {
     explore: '탐험',
     cozy: '휴식',
     event: '마을 행사',
+    visit: '장소로 이동',
     goal: (value) => '목표 · ' + value,
     progress: (value, goal, completed) => completed ? '완료 · ' + value + '/' + goal : '진행 · ' + value + '/' + goal,
     note: '확인된 활동은 Player Save v8에 저장되며 수동 클라우드 동기화에 포함됩니다. 일일 활동을 완료하면 가방에 공간이 있을 때 재료 보상을 받습니다.'
@@ -90,6 +99,41 @@ function categoryLabel(activity: NexusDailyActivity, copy: DailyBoardUiCopy): st
       : activity.category === 'explore'
         ? copy.explore
         : copy.cozy;
+}
+
+function getDailyActivityWaypoint(activity:NexusDailyActivity,clock:WorldClockState):{x:number;y:number;districtId:NexusDistrictId}|null{
+  if(activity.targetNpcId){
+    const resident=getNexusCityResidentPositions().find(item=>item.id===activity.targetNpcId);
+    if(resident)return {x:resident.x,y:resident.y,districtId:resident.district};
+  }
+  if(activity.activityId==='attend-festival'){
+    const festival=getNexusCityFestival(getWorldClockDate(clock));
+    if(festival){
+      const district=NEXUS_CITY_DISTRICTS.find(item=>item.id===festival.district);
+      if(district)return {...district.socialPoint,districtId:district.id};
+    }
+  }
+  const destination:Partial<Record<NexusDailyActivityId,NexusDistrictId>>={
+    'greet-resident':'central-atrium',
+    'share-hangout':'central-atrium',
+    'kind-reply':'central-atrium',
+    'visit-districts':'whispering-woods',
+    stroll:'riverside-district',
+    'visit-homes':'meadow-homes',
+    'gather-materials':'whispering-woods',
+    picnic:'riverside-district',
+    'tea-date':'market-street',
+    stargazing:'observatory-hill',
+    photo:'riverside-district',
+    'browse-shops':'market-street',
+    dance:'central-atrium',
+    'tend-garden':'meadow-homes',
+    'workshop-production':'market-street',
+    'celebrate-birthday':'central-atrium'
+  };
+  const districtId=destination[activity.activityId]??'central-atrium';
+  const district=NEXUS_CITY_DISTRICTS.find(item=>item.id===districtId);
+  return district?{...district.socialPoint,districtId}:null;
 }
 
 function createTextElement<K extends keyof HTMLElementTagNameMap>(
@@ -212,6 +256,17 @@ function renderDailyBoard(force = false): void {
         mission?.progress ?? 0, activity.goal, mission?.completed ?? false
       ))
     );
+    const waypoint=getDailyActivityWaypoint(activity,latestClock);
+    if(waypoint){
+      const destination=NEXUS_CITY_DISTRICTS.find(item=>item.id===waypoint.districtId);
+      const visit=createTextElement('button','button button-quiet play-daily-board-visit',copy.visit);
+      visit.type='button';
+      visit.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:play-navigate-waypoint',{
+        detail:{x:waypoint.x,y:waypoint.y,radius:1,label:activity.title,
+          arrivalMessage:destination?'You reached '+destination.title+'.':'You reached the activity area.'}
+      })));
+      card.append(visit);
+    }
     if (mission?.completed) card.dataset.completed = 'true';
     cards.append(card);
   }
