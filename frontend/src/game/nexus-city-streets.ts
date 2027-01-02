@@ -44,7 +44,9 @@ export function applyNexusCityStreetPlan(
   // Their 2.5D edge treatment supplies visual width; widening the collision
   // surface into adjacent cells erased the planted frontage strips and made
   // entire blocks read as empty paved plazas.
-  for (const route of NEXUS_CITY_SAND_ROUTES.slice(0, 2)) {
+  for (const routeIndex of [0,1,3]) {
+    const route=NEXUS_CITY_SAND_ROUTES[routeIndex];
+    if(!route)continue;
     for (const sample of sampleNexusCitySpline(route, 32)) {
       pave(Math.round(sample.x), Math.round(sample.y));
     }
@@ -57,7 +59,9 @@ export function applyNexusCityStreetPlan(
   // four-direction expansion that creates a broad paved band at every crossing.
   const streetCells: Array<{ x: number; y: number; sidewalk: boolean; sidewalkDx?:number; sidewalkDy?:number }> = [];
   for (const section of NEXUS_STREET_SECTIONS) {
-    if (!section.sidewalk && section.surface === undefined) continue;
+    // Unspecified local connectors remain grass paths. Only surfaces
+    // explicitly authored for main avenues, market lanes and hardstands pave.
+    if (section.surface === undefined) continue;
     const [x0, y0] = section.from, [x1, y1] = section.to;
     const dx=x1-x0,dy=y1-y0;
     const [sidewalkDx,sidewalkDy]=Math.abs(dx)>=Math.abs(dy)?[0,1] as const:[1,0] as const;
