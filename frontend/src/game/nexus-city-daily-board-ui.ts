@@ -226,7 +226,7 @@ function renderDailyBoard(force = false): void {
       const visit=createTextElement('button','button button-quiet play-daily-board-visit',copy.visit);
       visit.type='button';
       visit.addEventListener('click',()=>window.dispatchEvent(new CustomEvent('astrix:play-navigate-waypoint',{
-        detail:{x:waypoint.x,y:waypoint.y,radius:1,label:activity.title,
+        detail:{x:waypoint.x,y:waypoint.y,radius:1,label:activity.title,residentId:activity.targetNpcId,
           arrivalMessage:destination?'You reached '+destination.title+'.':'You reached the activity area.'}
       })));
       card.append(visit);
