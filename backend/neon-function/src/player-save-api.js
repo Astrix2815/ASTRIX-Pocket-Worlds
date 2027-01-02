@@ -2256,8 +2256,8 @@ export function applyPlayerFriendQuestAction(document, operation, friendId, acti
   const next = JSON.parse(validated.serialized);
   const adventure = next.friendAdventure;
   if (!adventure || !Number.isSafeInteger(adventure.seeds) ||
-      !Array.isArray(adventure.completedQuestIds) || !Array.isArray(adventure.giftsGiven) ||
-      !Array.isArray(adventure.repliesUsed) || !isPlainObject(adventure.friendship) ||
+      !Array.isArray(adventure.completedQuestIds) || !Number.isSafeInteger(adventure.giftsGiven) || adventure.giftsGiven < 0 ||
+      !isPlainObject(adventure.repliesUsed) || !isPlainObject(adventure.friendship) ||
       !isPlainObject(adventure.dailyInteractions)) {
     return { ok: false, status: 409, code: "FRIEND_ADVENTURE_UPGRADE_REQUIRED", message: "Update your Friend Adventure save before starting this request." };
   }
