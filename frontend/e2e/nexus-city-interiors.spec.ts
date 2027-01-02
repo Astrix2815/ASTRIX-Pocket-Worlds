@@ -257,6 +257,78 @@ for (const [label, instant, buildings] of [
 }
 
 
+test('Market Arcade Hall cabinet opens the connected ASTRIX Arcade launcher from inside Nexus City', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  expect(['desktop-chromium', 'mobile-chromium']).toContain(testInfo.project.name);
+  await page.clock.setFixedTime(SECONDARY_DAYTIME);
+  await page.goto('/?preview=city');
+  await expect(page.locator('#play-position')).toBeVisible();
+
+  const building = NEXUS_SECONDARY_BUILDINGS.find(item => item.id === 'market-shopfront-row-09')!;
+  expect(building.title).toBe('Market Arcade Hall');
+  const blueprint = getNexusBuildingBlueprint(building.templateId);
+  expect(blueprint, 'Market Arcade Hall template').toBeDefined();
+  const layout = getNexusInteriorLayout(building.id);
+  expect(layout?.interactions.map(item => item.id)).toEqual([
+    'market-shopfront-row-09-arcade-cabinet',
+    'market-shopfront-row-09-arcade-scoreboard',
+    'market-shopfront-row-09-ticket-counter'
+  ]);
+  const door = getNexusBuildingDoorstepCandidates(building, blueprint!.footprint)
+    .find(point => isAvatarCellWalkableInGrid(grid, point));
+  expect(door, 'Market Arcade Hall walkable doorstep').toBeDefined();
+  let position = await readNexusCityPlayerPosition(page);
+  const temporarilyBlocked = new Set<number>();
+  for(let attempt=0;attempt<maxDynamicBlockers &&
+      (position.x!==door!.x || position.y!==door!.y);attempt++){
+    const path=route(position,door!,temporarilyBlocked);
+    const result=await page.evaluate(steps=>{
+      const read=():AvatarPosition=>{
+        const match=/Position\s+(\d+),\s*(\d+)/i.exec(document.querySelector('#play-position')?.textContent??'');
+        if(!match)throw new Error('Nexus Preview did not publish a player position.');
+        return {x:Number(match[1])-1,y:Number(match[2])-1};
+      };
+      const deltas:Record<AvatarDirection,{x:number;y:number}>={
+        up:{x:0,y:-1},right:{x:1,y:0},down:{x:0,y:1},left:{x:-1,y:0}
+      };
+      for(const direction of steps){
+        const before=read(),delta=deltas[direction];
+        const attempted={x:before.x+delta.x,y:before.y+delta.y};
+        window.dispatchEvent(new CustomEvent('astrix:play-move',{detail:direction}));
+        const after=read();
+        if(after.x===before.x&&after.y===before.y)return {position:after,blocked:attempted};
+      }
+      return {position:read(),blocked:null};
+    },path);
+    position=result.position;
+    if(result.blocked){
+      temporarilyBlocked.add(result.blocked.y*grid.width+result.blocked.x);
+      await page.waitForTimeout(150);
+    }
+  }
+  expect(position,'Market Arcade Hall doorstep').toEqual(door);
+
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('astrix:play-interact')));
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior','market-shopfront-row-09');
+  await expect(page.locator('html')).toHaveAttribute('data-nexus-interior-layout-kind','shop');
+
+  // From the room spawn, two left steps and one up step put the player next
+  // to the authored cabinet, not the scoreboard or prize counter.
+  await page.evaluate(()=>{
+    for(const direction of ['left','left','up']){
+      window.dispatchEvent(new CustomEvent('astrix:play-move',{detail:direction}));
+    }
+    window.dispatchEvent(new CustomEvent('astrix:play-interact'));
+  });
+  await expect(page.locator('#play-astrix-arcade-dialog')).toBeVisible();
+  await expect(page.locator('#astrix-arcade-title')).toContainText('Astral Arcade');
+  await page.locator('#astrix-arcade-close').click();
+  await expect(page.locator('#play-astrix-arcade-dialog')).not.toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveAttribute('data-nexus-interior');
+  expect(await readNexusCityPlayerPosition(page)).toEqual(door);
+});
+
 const SECONDARY_AFTER_HOURS = new Date('2026-12-31T16:30:00Z');
 const SECONDARY_AFTER_HOURS_BUILDINGS = [
   ...new Map(
