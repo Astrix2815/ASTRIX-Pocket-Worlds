@@ -2389,7 +2389,8 @@ html[data-preview-mode="city"] .play-minimap-widget {
 .play-daily-board-goal { color: #9dd9ed; font-size: 8px; }
 .play-daily-board-note { color: #8e91ac; font-size: 8px; line-height: 1.4; }
 .play-daily-board-visit,
-.play-town-calendar-visit { justify-self:start; min-height:28px; padding:4px 9px; font-size:8px; line-height:1.2; }
+.play-town-calendar-visit,
+.play-town-calendar-host { justify-self:start; min-height:28px; padding:4px 9px; font-size:8px; line-height:1.2; }
 @media (max-width: 620px) {
   .play-daily-board-widget { padding: 6px; }
   .play-daily-board-card { padding: 7px; }
