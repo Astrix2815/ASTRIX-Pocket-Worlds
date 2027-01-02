@@ -1174,3 +1174,35 @@ test("removing co-op participants also clears their objective contribution histo
     "collect-seeds": [retainedAccount]
   });
 });
+
+
+test("leaving a co-op activity removes the player's previous objective contributions", async () => {
+  const { room, state } = createRoom();
+  const host = new FakeSocket("host-coop-activity-leave", "lobby", "coop-activity-leave");
+  const guest = new FakeSocket("guest-coop-activity-leave", "lobby", "coop-activity-leave");
+  [host, guest].forEach((socket) => state.acceptWebSocket(socket));
+  await authenticate(room, host, "host-coop-activity-leave");
+  await authenticate(room, guest, "guest-coop-activity-leave");
+  await send(room, host, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-activity-leave", displayName: "Host" });
+  await send(room, guest, { type: "join", worldId: "astrix-multiverse-lobby", roomId: "coop-activity-leave", displayName: "Guest" });
+  await send(room, host, { type: "coop-create", activityId: "garden-tending" });
+  const sessionId = lastMessage(host, "coop-session-state").session.sessionId;
+  await send(room, guest, { type: "coop-join", sessionId });
+
+  const stored = await state.storage.get("lobby:coop-session");
+  stored.contributions = {
+    "prepare-soil": [host.state.publicAccountId, guest.state.publicAccountId],
+    "water-plots": [guest.state.publicAccountId],
+    "collect-seeds": [host.state.publicAccountId]
+  };
+  await state.storage.put("lobby:coop-session", stored);
+  await send(room, guest, { type: "coop-leave", sessionId });
+
+  const session = await state.storage.get("lobby:coop-session");
+  assert.deepEqual(session.participants.map((item) => item.accountId), [host.state.publicAccountId]);
+  assert.deepEqual(session.contributions, {
+    "prepare-soil": [host.state.publicAccountId],
+    "water-plots": [],
+    "collect-seeds": [host.state.publicAccountId]
+  });
+});
