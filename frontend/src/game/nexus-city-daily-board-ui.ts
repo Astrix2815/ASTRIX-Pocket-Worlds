@@ -203,6 +203,9 @@ function saveProgress(progress: NexusActivityProgressState, previous: NexusActiv
     worldSystems: { ...save.worldSystems, activityProgress: progress }
   });
   for (const mission of completedNow) {
+    // Event add-ons (birthdays/festivals) have their own schedules and no
+    // daily-board claim rule yet; only the three rotating suggestions claim here.
+    if (mission.id !== 'daily-' + progress.townDate + '-' + mission.activityId) continue;
     dailyRewardQueue = dailyRewardQueue.then(async () => {
       const result = await syncAndClaimNexusDailyReward('daily-board', mission.id);
       const copy = UI_COPY[getSavedAppLanguage()];
