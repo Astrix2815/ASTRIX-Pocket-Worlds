@@ -108,10 +108,10 @@ export async function syncAndClaimNexusDailyReward(
     ? localSave.worldSystems.activityProgress
     : localSave.worldSystems.worldLifeProgress) as NexusActivityProgressState | null;
   if (!localProgress || localProgress.missions.length < 1) throw new Error('The completed activity progress is not available locally.');
-  let completedMission = localProgress.missions.find((mission) => mission.id === missionId);
-  if (!completedMission?.completed) throw new Error('Complete the daily activity before claiming its reward.');
+  const localCompletedMission = localProgress.missions.find((mission) => mission.id === missionId);
+  if (!localCompletedMission?.completed) throw new Error('Complete the daily activity before claiming its reward.');
   if (progressKind === 'daily-board' &&
-      missionId !== 'daily-' + localProgress.townDate + '-' + completedMission.activityId) {
+      missionId !== 'daily-' + localProgress.townDate + '-' + localCompletedMission.activityId) {
     throw new Error('Birthday and festival suggestions do not use the rotating daily reward claim.');
   }
 
@@ -145,12 +145,11 @@ export async function syncAndClaimNexusDailyReward(
       ? { ...remoteSave.worldSystems, activityProgress: merged }
       : { ...remoteSave.worldSystems, worldLifeProgress: merged };
     const syncedSave: PlayerSaveDocument = { ...remoteSave, worldSystems: syncedWorldSystems };
-    const written = await cloud.put(snapshot.version, syncedSave);
-    return { version: written.version, completedMission: mission };
+    await cloud.put(snapshot.version, syncedSave);
+    return { completedMission: mission };
   });
 
-  let currentVersion = synchronized.version;
-  completedMission = synchronized.completedMission;
+  const completedMission = synchronized.completedMission;
 
   // Replay verified action IDs into the server ledger. Each retry refreshes
   // the version first; server-side markers make a repeated action idempotent.
@@ -164,7 +163,7 @@ export async function syncAndClaimNexusDailyReward(
         ...(completedMission.targetId ? { targetId: completedMission.targetId } : {})
       }));
   for (const action of verifiedActions) {
-    const recorded = await retryPlayerSaveVersionConflicts(async () => {
+    await retryPlayerSaveVersionConflicts(async () => {
       const latest = await cloud.get<PlayerSaveDocument>();
       if (!latest.save || latest.version < 1) {
         throw new Error('The account Player Save is no longer available. Sync and retry the reward claim.');
@@ -183,7 +182,6 @@ export async function syncAndClaimNexusDailyReward(
         action.targetId
       );
     });
-    currentVersion = recorded.version;
   }
 
   const claimed = await retryPlayerSaveVersionConflicts(async () => {
