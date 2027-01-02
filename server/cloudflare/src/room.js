@@ -1133,7 +1133,7 @@ export class PocketWorldRoom {
         !["cancelled", "completed"].includes(coopSession.state) &&
         Array.isArray(coopSession.participants) &&
         coopSession.participants.some((participant) => participant.accountId === meta.publicAccountId);
-      const stepDistance = Math.abs(meta.x - message.x) + Math.abs(meta.y - message.y);
+      const stepDistance = Math.max(Math.abs(meta.x - message.x), Math.abs(meta.y - message.y));
       if (isCoopParticipant && stepDistance !== 1) {
         sendJson(socket, {
           type: "error",
