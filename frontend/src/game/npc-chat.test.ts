@@ -594,6 +594,14 @@ describe('offline NPC conversation', () => {
     expect(save.conversations).toEqual({});
   });
 
+  it('rejects invalid save documents, hangout kinds and languages before mutating memory', () => {
+    const valid = createDefaultNpcChatSave();
+    expect(() => shareNpcHangout({} as never, 'npc_mira', 'picnic')).toThrow(/save is invalid/);
+    expect(() => shareNpcHangout(valid, 'npc_mira', 'unknown' as never)).toThrow(/kind is unsupported/);
+    expect(() => shareNpcHangout(valid, 'npc_mira', 'picnic', 'xx' as never)).toThrow(/language is unsupported/);
+    expect(valid.conversations).toEqual({});
+  });
+
   it('shares one bounded group hangout across two to five NPC memories in all six languages', () => {
     const languages = ['en', 'vi', 'ja', 'zh-CN', 'hi', 'ko'] as const;
     for (const language of languages) {
