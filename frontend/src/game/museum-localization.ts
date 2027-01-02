@@ -4,7 +4,7 @@ export interface MuseumCopy {
   ownerEyebrow: string; title: string; accountStart: string; close: string;
   intro: string; sync: string; link: string; share: string; revoke: string; unlink: string;
   shareLinkLabel: string; galleries: string; owned: string; choose: string; exhibition: string;
-  ownerFootnote: string; openCloudSync: string; publicEyebrow: string; publicSubtitle: string; closePublic: string;
+  ownerFootnote: string; openCloudSync: string; syncingLayout: string; layoutSynced(version: number): string; layoutSyncUnavailable: string; layoutSyncFailed: string; publicEyebrow: string; publicSubtitle: string; closePublic: string;
   loadingPublic: string; publicFootnote: string; emptyPublic: string; noShares: string; publicUpdated(date: string): string;
   pedestal(index: number, id: string): string; ownedTag: string; noOwned: string;
   remove: string; removed: string; removeError: string; placeSelected: string;
@@ -26,8 +26,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "Galleries", owned: "Owned Curios",
     choose: "Choose a Curio, then place it on an empty pedestal in its matching gallery.",
     exhibition: "Exhibition",
-    openCloudSync: "Open Player Save cloud sync",
-    ownerFootnote: "Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are stored in Player Save v8; sync your cloud save before sharing with visitors.",
+    openCloudSync: "Sync Museum layout to cloud", syncingLayout: "Syncing Museum layout to Player Save cloud…", layoutSynced: (version) => "Museum layout synced to Player Save cloud · version " + version + ".", layoutSyncUnavailable: "Sign in to a Pocket Worlds account before syncing the Museum layout.", layoutSyncFailed: "Could not sync the Museum layout to cloud:",
+    ownerFootnote: "Only canonical ASTRIX Curios appear here. Characters and Armaments remain in the Multiverse Index. Display positions are stored in Player Save v8. Visitor links automatically sync the current layout before they are created.",
     publicEyebrow: "ASTRIX · PUBLIC EXHIBITION", publicSubtitle: "Visitor view · only displayed Curios are shown",
     closePublic: "Close public Museum", loadingPublic: "Loading public exhibition…",
     publicFootnote: "This public link reveals displayed ASTRIX Curios only. It does not reveal the owner's account, other collection items or Pocket Worlds save data.",
@@ -68,8 +68,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "Phòng trưng bày", owned: "Curio đang sở hữu",
     choose: "Chọn một Curio rồi đặt lên bệ trống trong phòng tương ứng.",
     exhibition: "Khu triển lãm",
-    openCloudSync: "Mở đồng bộ Player Save lên cloud",
-    ownerFootnote: "Chỉ Curio ASTRIX chính thức được trưng bày. Nhân vật và Vũ khí vẫn nằm trong Multiverse Index. Vị trí trưng bày lưu trong Player Save v8; hãy đồng bộ cloud save trước khi chia sẻ.",
+    openCloudSync: "Đồng bộ bố cục bảo tàng lên cloud", syncingLayout: "Đang đồng bộ bố cục bảo tàng vào Player Save cloud…", layoutSynced: (version) => "Đã đồng bộ bố cục bảo tàng lên cloud · phiên bản " + version + ".", layoutSyncUnavailable: "Hãy đăng nhập Pocket Worlds trước khi đồng bộ bố cục bảo tàng.", layoutSyncFailed: "Không thể đồng bộ bố cục bảo tàng lên cloud:",
+    ownerFootnote: "Chỉ Curio ASTRIX chính thức được trưng bày. Nhân vật và Vũ khí vẫn nằm trong Multiverse Index. Vị trí trưng bày được lưu trong Player Save v8. Liên kết khách xem sẽ tự đồng bộ bố cục mới nhất trước khi tạo.",
     publicEyebrow: "ASTRIX · TRIỂN LÃM CÔNG KHAI", publicSubtitle: "Chế độ khách xem · chỉ hiện Curio đã trưng bày",
     closePublic: "Đóng bảo tàng công khai", loadingPublic: "Đang tải khu triển lãm công khai…",
     publicFootnote: "Liên kết công khai chỉ hiển thị Curio ASTRIX đã trưng bày, không tiết lộ tài khoản, vật phẩm khác hay dữ liệu Player Save.",
@@ -110,8 +110,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "ギャラリー", owned: "所有キュリオ",
     choose: "キュリオを選び、対応するギャラリーの空いている台座に置いてください。",
     exhibition: "展示",
-    openCloudSync: "Player Saveのクラウド同期を開く",
-    ownerFootnote: "ここに展示できるのは公式ASTRIXキュリオのみです。キャラクターと武装はMultiverse Indexに残ります。展示位置はPlayer Save v8に保存されます。公開前にクラウドセーブを同期してください。",
+    openCloudSync: "展示レイアウトをクラウドに同期", syncingLayout: "展示レイアウトをPlayer Saveクラウドに同期しています…", layoutSynced: (version) => "展示レイアウトをクラウドに同期しました · バージョン " + version + "。", layoutSyncUnavailable: "展示レイアウトを同期するにはPocket Worldsにサインインしてください。", layoutSyncFailed: "展示レイアウトをクラウドに同期できませんでした:",
+    ownerFootnote: "ここに展示できるのは公式ASTRIXキュリオのみです。キャラクターと武装はMultiverse Indexに残ります。展示位置はPlayer Save v8に保存されます。来場者リンクの作成前に最新レイアウトが自動同期されます。",
     publicEyebrow: "ASTRIX · 公開展示", publicSubtitle: "来場者ビュー · 展示中のキュリオのみ表示",
     closePublic: "公開博物館を閉じる", loadingPublic: "公開展示を読み込んでいます…",
     publicFootnote: "公開リンクでは展示中のASTRIXキュリオのみ表示され、所有者のアカウント、他のコレクション、Player Saveデータは公開されません。",
@@ -152,8 +152,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "展厅", owned: "已拥有的奇物",
     choose: "选择一件奇物，然后将它放在对应展厅的空展台上。",
     exhibition: "展览",
-    openCloudSync: "打开 Player Save 云端同步",
-    ownerFootnote: "这里只展示 ASTRIX 正式奇物。角色和武装仍保留在 Multiverse Index 中。陈列位置保存在 Player Save v8；分享给访客前请先同步云端存档。",
+    openCloudSync: "将博物馆布局同步到云端", syncingLayout: "正在将博物馆布局同步到 Player Save 云端…", layoutSynced: (version) => "博物馆布局已同步到云端 · 版本 " + version + "。", layoutSyncUnavailable: "请先登录 Pocket Worlds 账号，再同步博物馆布局。", layoutSyncFailed: "无法将博物馆布局同步到云端：",
+    ownerFootnote: "这里只展示 ASTRIX 正式奇物。角色和武装仍保留在 Multiverse Index 中。陈列位置保存在 Player Save v8。创建访客链接前会自动同步最新布局。",
     publicEyebrow: "ASTRIX · 公开展览", publicSubtitle: "访客视图 · 仅显示已陈列的奇物",
     closePublic: "关闭公开博物馆", loadingPublic: "正在加载公开展览…",
     publicFootnote: "此公开链接仅显示已陈列的 ASTRIX 奇物，不会公开所有者账号、其他收藏或 Pocket Worlds 存档数据。",
@@ -194,8 +194,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "गैलरी", owned: "आपके Curios",
     choose: "एक Curio चुनें और उसे उसकी गैलरी के खाली पेडस्टल पर रखें।",
     exhibition: "प्रदर्शनी",
-    openCloudSync: "Player Save क्लाउड सिंक खोलें",
-    ownerFootnote: "यहाँ केवल आधिकारिक ASTRIX Curios दिखते हैं। Characters और Armaments Multiverse Index में रहते हैं। प्रदर्शन स्थान Player Save v8 में सहेजे जाते हैं; साझा करने से पहले cloud save सिंक करें।",
+    openCloudSync: "Museum लेआउट क्लाउड पर सिंक करें", syncingLayout: "Museum लेआउट Player Save क्लाउड पर सिंक हो रहा है…", layoutSynced: (version) => "Museum लेआउट क्लाउड पर सिंक हुआ · संस्करण " + version + ".", layoutSyncUnavailable: "Museum लेआउट सिंक करने से पहले Pocket Worlds में साइन इन करें।", layoutSyncFailed: "Museum लेआउट क्लाउड पर सिंक नहीं हो सका:",
+    ownerFootnote: "यहाँ केवल आधिकारिक ASTRIX Curios दिखते हैं। Characters और Armaments Multiverse Index में रहते हैं। प्रदर्शन स्थान Player Save v8 में सहेजे जाते हैं। विज़िटर लिंक बनाने से पहले नवीनतम लेआउट अपने आप सिंक होगा।",
     publicEyebrow: "ASTRIX · सार्वजनिक प्रदर्शनी", publicSubtitle: "विज़िटर दृश्य · केवल प्रदर्शित Curios दिखते हैं",
     closePublic: "सार्वजनिक संग्रहालय बंद करें", loadingPublic: "सार्वजनिक प्रदर्शनी लोड हो रही है…",
     publicFootnote: "यह लिंक केवल प्रदर्शित ASTRIX Curios दिखाता है। मालिक का खाता, अन्य संग्रह या Pocket Worlds save data उजागर नहीं होता।",
@@ -236,8 +236,8 @@ const COPY: Readonly<Record<AppLanguage, MuseumCopy>> = {
     galleries: "갤러리", owned: "보유 Curio",
     choose: "Curio를 선택한 뒤 해당 갤러리의 빈 전시대에 배치하세요.",
     exhibition: "전시",
-    openCloudSync: "Player Save 클라우드 동기화 열기",
-    ownerFootnote: "공식 ASTRIX Curio만 여기에 전시됩니다. 캐릭터와 무장은 Multiverse Index에 남아 있습니다. 전시 위치는 Player Save v8에 저장되므로 공유하기 전에 클라우드 저장을 동기화하세요.",
+    openCloudSync: "박물관 레이아웃을 클라우드에 동기화", syncingLayout: "박물관 레이아웃을 Player Save 클라우드에 동기화하는 중…", layoutSynced: (version) => "박물관 레이아웃이 클라우드에 동기화되었습니다 · 버전 " + version + ".", layoutSyncUnavailable: "박물관 레이아웃을 동기화하려면 Pocket Worlds에 로그인하세요.", layoutSyncFailed: "박물관 레이아웃을 클라우드에 동기화하지 못했습니다:",
+    ownerFootnote: "공식 ASTRIX Curio만 여기에 전시됩니다. 캐릭터와 무장은 Multiverse Index에 남아 있습니다. 전시 위치는 Player Save v8에 저장됩니다. 방문자 링크를 만들기 전에 최신 레이아웃이 자동 동기화됩니다.",
     publicEyebrow: "ASTRIX · 공개 전시", publicSubtitle: "방문자 보기 · 전시된 Curio만 표시됩니다",
     closePublic: "공개 박물관 닫기", loadingPublic: "공개 전시를 불러오는 중…",
     publicFootnote: "공개 링크는 전시된 ASTRIX Curio만 보여 줍니다. 소유자 계정, 다른 컬렉션 또는 Pocket Worlds 저장 데이터는 공개하지 않습니다.",
