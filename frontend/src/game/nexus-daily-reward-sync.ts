@@ -14,6 +14,18 @@ export interface NexusDailyRewardClaimResult {
  * Neon to check the server WorldClock, completed mission and one-time claim.
  * Inventory is only replaced with the server response after the claim succeeds.
  */
+let nexusDailyRewardQueue: Promise<void> = Promise.resolve();
+
+/** Serialize account writes shared by Daily Board and Daily Life widgets. */
+export function enqueueNexusDailyRewardClaim(
+  progressKind: PlayerDailyRewardProgressKind,
+  missionId: string
+): Promise<NexusDailyRewardClaimResult> {
+  const claim = nexusDailyRewardQueue.then(() => syncAndClaimNexusDailyReward(progressKind, missionId));
+  nexusDailyRewardQueue = claim.then(() => undefined, () => undefined);
+  return claim;
+}
+
 export async function syncAndClaimNexusDailyReward(
   progressKind: PlayerDailyRewardProgressKind,
   missionId: string
