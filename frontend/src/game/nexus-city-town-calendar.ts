@@ -145,7 +145,7 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
   },
   'zh-CN': {
     title: 'Nexus City近期日程',
-    subtitle: 'これから2週間の住民の誕生日、週ごとの集まり、季節のお祭り。',
+    subtitle: '未来两周的居民生日、每周聚会和季节庆典。',
     birthday: '生日',
     festival: '庆典',
     gathering: '活动',
@@ -171,13 +171,13 @@ const COPY: Readonly<Record<AppLanguage, TownCalendarCopy>> = {
   },
   hi: {
     title: 'Nexus City में आगे क्या है',
-    subtitle: 'अगले दो हफ्तों के जन्मदिन, साप्ताहिक मिलन और मौसमी उत्सव。',
+    subtitle: 'अगले दो हफ्तों के जन्मदिन, साप्ताहिक मिलन और मौसमी उत्सव।',
     birthday: 'जन्मदिन',
     festival: 'उत्सव',
     gathering: 'आयोजन',
     today: 'आज',
     inDays: (days) => days + ' दिनों में',
-    empty: 'इस अवधि में कोई मिलन या उत्सव तय नहीं है। शहर के शांत पलों का आनंद लें。',
+    empty: 'इस अवधि में कोई मिलन या उत्सव तय नहीं है। शहर के शांत पलों का आनंद लें।',
     allDay: 'पूरा दिन',
     at: 'स्थान',
     festivals: {
