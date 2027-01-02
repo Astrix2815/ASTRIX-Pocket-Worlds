@@ -129,6 +129,7 @@ export function isValidNexusActivityProgress(value: unknown): value is NexusActi
         new Set(raw.countedTargetIds).size !== raw.countedTargetIds.length ||
         raw.progress !== raw.completedActionIds.length ||
         (raw.distinctTargets === true && raw.progress !== raw.countedTargetIds.length) ||
+        (raw.distinctTargets !== true && raw.countedTargetIds.length !== 0) ||
         Object.keys(raw).some((key) => ![
           'id', 'activityId', 'goal', 'distinctTargets', 'targetId', 'eventId', 'progress',
           'completedActionIds', 'countedTargetIds', 'completed'
@@ -151,7 +152,10 @@ export function recordNexusActivityAction(
   action: NexusActivityAction
 ): NexusActivityProgressState {
   if (!isValidNexusActivityProgress(state)) throw new Error('Activity progress state is invalid.');
-  if (!isStableId(action.actionId) || !isCanonicalTownDate(action.townDate)) {
+  if (!action || typeof action !== 'object' || !isStableId(action.actionId) ||
+      !isCanonicalTownDate(action.townDate) ||
+      (typeof action.targetId !== 'undefined' && !isStableId(action.targetId)) ||
+      (typeof action.eventId !== 'undefined' && !isStableId(action.eventId))) {
     throw new Error('Activity action identity or town date is invalid.');
   }
   if (!isKnownActivityId(action.activityId)) throw new Error('Activity action ID is not supported.');
