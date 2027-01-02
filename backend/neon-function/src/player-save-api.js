@@ -32,6 +32,32 @@ const NEXUS_WORLD_LIFE_REWARDS = Object.freeze({
 });
 const MAX_DAILY_BOARD_REWARD_CLAIMS = 3;
 const MAX_WORLD_LIFE_REWARD_CLAIMS = 4;
+const DAILY_BOARD_ACTIVITY_GOALS = Object.freeze({
+  "greet-resident": { goal: 1, distinctTargets: true },
+  "share-hangout": { goal: 1, distinctTargets: false },
+  "kind-reply": { goal: 1, distinctTargets: false },
+  "visit-districts": { goal: 2, distinctTargets: true },
+  "stroll": { goal: 8, distinctTargets: false },
+  "visit-homes": { goal: 2, distinctTargets: true },
+  "gather-materials": { goal: 3, distinctTargets: false },
+  "picnic": { goal: 1, distinctTargets: false },
+  "tea-date": { goal: 1, distinctTargets: false },
+  "stargazing": { goal: 1, distinctTargets: false },
+  "browse-shops": { goal: 2, distinctTargets: true },
+  "dance": { goal: 1, distinctTargets: false },
+  "tend-garden": { goal: 1, distinctTargets: false },
+  "workshop-production": { goal: 1, distinctTargets: false }
+});
+const WORLD_LIFE_REWARD_BY_ACTIVITY = Object.freeze({
+  "greet-resident": "daily-residents",
+  "stroll-together": "daily-stroll",
+  "browse-shops": "daily-shops",
+  "hidden-object-hunt": "daily-discoveries"
+});
+const NEXUS_CITY_DISTRICT_IDS = new Set([
+  "meadow-homes", "market-street", "central-atrium",
+  "observatory-hill", "riverside-district", "whispering-woods"
+]);
 
 const INVENTORY_ITEM_IDS = new Set([
   "wood", "leaf", "petal", "seed", "thread", "glass_bead", "petal_bookmark", "woven_lantern", "garden_stool", "starwind_chime"
@@ -1256,15 +1282,116 @@ function addCityInventoryItem(items, itemId, amount) {
   return true;
 }
 
+function appendNexusDailyLedgerMarker(inventory, marker, now) {
+  const cutoff = new Date(Date.parse(cityDayKey(now) + "T00:00:00.000Z") - 30 * 86_400_000)
+    .toISOString().slice(0, 10);
+  const protectedMarkers = inventory.harvestedNodes.filter((item) => {
+    const match = item.match(/^nexus-daily-(?:action|reward):(\d{4}-\d{2}-\d{2}):/);
+    return match && match[1] >= cutoff;
+  });
+  const retainedMarkers = [...new Set([...protectedMarkers, marker])].slice(-MAX_PLAYER_SAVE_HARVESTS);
+  const markerSet = new Set(retainedMarkers);
+  const ordinary = inventory.harvestedNodes.filter((item) =>
+    !item.startsWith("nexus-daily-action:") &&
+    !item.startsWith("nexus-daily-reward:") &&
+    item !== marker
+  );
+  const ordinaryCapacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - retainedMarkers.length);
+  inventory.harvestedNodes = [
+    ...(ordinaryCapacity > 0 ? ordinary.slice(-ordinaryCapacity) : []),
+    ...retainedMarkers
+  ];
+  return markerSet.has(marker);
+}
+
+function getNexusDailyActionDefinition(progressKind, activityId) {
+  if (progressKind === "daily-board") {
+    const definition = DAILY_BOARD_ACTIVITY_GOALS[activityId];
+    return definition ? { activityId, ...definition } : null;
+  }
+  if (progressKind === "world-life") {
+    const missionId = WORLD_LIFE_REWARD_BY_ACTIVITY[activityId];
+    const definition = missionId && WORLD_LIFE_MISSION_DEFINITIONS.get(missionId);
+    return definition ? { activityId, goal: definition.goal, distinctTargets: Boolean(definition.distinctTargets), missionId } : null;
+  }
+  return null;
+}
+
+function isValidNexusDailyActionTarget(activityId, targetId) {
+  if (typeof targetId !== "string" || !isStableWorldSystemId(targetId)) return false;
+  if (activityId === "greet-resident") return /^npc_[a-z0-9_-]{2,64}$/i.test(targetId);
+  if (activityId === "visit-districts") return NEXUS_CITY_DISTRICT_IDS.has(targetId);
+  if (activityId === "visit-homes") return targetId.startsWith("city-building-") ||
+    /^estate-house-(cottage|townhouse|observatory|forest-cabin|garden-house)-lot-(northwest|northeast|southwest|southeast)$/.test(targetId);
+  if (activityId === "browse-shops") return targetId.startsWith("city-building-") || targetId.startsWith("secondary-building-");
+  if (activityId === "hidden-object-hunt") return targetId.length <= 128;
+  return false;
+}
+
+/** Record one bounded activity action in the protected server-side inventory ledger. */
+export function addNexusDailyActivityAction(
+  document,
+  progressKind,
+  activityId,
+  actionId,
+  targetId,
+  now = new Date()
+) {
+  const validated = validatePlayerSaveDocument(document);
+  if (!validated.ok || document.schemaVersion !== 8) {
+    return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before recording daily activities." };
+  }
+  const definition = getNexusDailyActionDefinition(progressKind, activityId);
+  if (!definition || typeof actionId !== "string" || !isStableWorldSystemId(actionId) ||
+      actionId.length > 128 ||
+      (definition.distinctTargets
+        ? !isValidNexusDailyActionTarget(activityId, targetId)
+        : targetId !== undefined && targetId !== null)) {
+    return { ok: false, status: 400, code: "INVALID_DAILY_ACTIVITY_ACTION", message: "This activity action is not supported." };
+  }
+  const next = JSON.parse(validated.serialized);
+  const clock = migrateWorldClockForServer(next.worldClock);
+  if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
+      clock.paused || clock.serverSyncAt === null) {
+    return { ok: false, status: 409, code: "WORLD_CLOCK_SYNC_REQUIRED", message: "Resume and synchronize the town clock before recording daily activity." };
+  }
+  const syncedClock = advanceServerWorldClock(clock, now);
+  const townDate = cityDayKey(new Date(syncedClock.worldTimeMs));
+  const identity = definition.distinctTargets ? targetId : actionId;
+  const prefix = "nexus-daily-action:" + townDate + ":" + progressKind + ":" + activityId + ":";
+  const marker = prefix + identity;
+  const recorded = next.inventory.harvestedNodes.filter((item) => item.startsWith(prefix));
+  if (recorded.includes(marker) || recorded.length >= definition.goal) {
+    return {
+      ok: true,
+      alreadyRecorded: true,
+      document: next,
+      townDate,
+      progress: Math.min(definition.goal, recorded.length),
+      goal: definition.goal
+    };
+  }
+  appendNexusDailyLedgerMarker(next.inventory, marker, now);
+  next.worldClock = syncedClock;
+  next.updatedAt = now.toISOString();
+  const normalized = validatePlayerSaveDocument(next);
+  if (!normalized.ok) return { ok: false, status: 500, code: "INVALID_PLAYER_SAVE", message: normalized.message };
+  const newCount = next.inventory.harvestedNodes.filter((item) => item.startsWith(prefix)).length;
+  return {
+    ok: true,
+    document: JSON.parse(normalized.serialized),
+    townDate,
+    progress: Math.min(definition.goal, newCount),
+    goal: definition.goal
+  };
+}
+
 export function addNexusDailyRewardClaim(document, progressKind, missionId, now = new Date()) {
   const validated = validatePlayerSaveDocument(document);
   if (!validated.ok || document.schemaVersion !== 8) {
     return { ok: false, status: 409, code: "PLAYER_SAVE_UPGRADE_REQUIRED", message: "Upgrade your Player Save to v8 before claiming daily rewards." };
   }
   const next = JSON.parse(validated.serialized);
-  // Normalize legacy Player Save v8 world-systems before resolving either
-  // canonical progress ledger.
-  next.worldSystems = upgradeNexusWorldSystemsForSkills(next.worldSystems);
   const clock = migrateWorldClockForServer(next.worldClock);
   if (!clock || clock.schemaVersion !== WORLD_CLOCK_SERVER_SYNC_SCHEMA_VERSION ||
       clock.paused || clock.serverSyncAt === null) {
@@ -1284,16 +1411,19 @@ export function addNexusDailyRewardClaim(document, progressKind, missionId, now 
   const rewardKey = progressKind === "daily-board"
     ? missionId.slice(("daily-" + townDate + "-").length)
     : missionId;
-  const expectedActivityId = progressKind === "daily-board" ? rewardKey : null;
-  const progress = progressKind === "daily-board"
-    ? next.worldSystems.activityProgress
-    : next.worldSystems.worldLifeProgress;
-  const mission = progress && progress.townDate === townDate
-    ? progress.missions.find((item) => item.id === missionId &&
-        (expectedActivityId === null || item.activityId === expectedActivityId))
-    : undefined;
-  if (!mission || !mission.completed || mission.progress !== mission.goal || mission.goal < 1) {
-    return { ok: false, status: 409, code: "DAILY_MISSION_NOT_COMPLETED", message: "Complete this activity in the current town day before claiming its reward." };
+  const definition = progressKind === "daily-board"
+    ? DAILY_BOARD_ACTIVITY_GOALS[rewardKey]
+    : (() => {
+        const worldLife = WORLD_LIFE_MISSION_DEFINITIONS.get(rewardKey);
+        return worldLife ? { goal: worldLife.goal } : null;
+      })();
+  const activityId = progressKind === "daily-board"
+    ? rewardKey
+    : WORLD_LIFE_MISSION_DEFINITIONS.get(rewardKey)?.activityId;
+  const actionPrefix = "nexus-daily-action:" + townDate + ":" + progressKind + ":" + activityId + ":";
+  const verifiedActions = next.inventory.harvestedNodes.filter((item) => item.startsWith(actionPrefix));
+  if (!definition || !activityId || verifiedActions.length < definition.goal) {
+    return { ok: false, status: 409, code: "DAILY_MISSION_NOT_COMPLETED", message: "Complete the required verified daily actions before claiming this reward." };
   }
 
   const marker = "nexus-daily-reward:" + townDate + ":" + progressKind + ":" + rewardKey;
@@ -1313,15 +1443,8 @@ export function addNexusDailyRewardClaim(document, progressKind, missionId, now 
     return { ok: false, status: 409, code: "INVENTORY_FULL", message: "Make room in your Pocket Inventory before claiming this reward." };
   }
   next.inventory.items = items;
-  // Keep a bounded, server-owned claim ledger in the existing protected inventory
-  // history. Old daily markers expire after 30 town days; harvest records remain.
-  const cutoff = new Date(Date.parse(townDate + "T00:00:00.000Z") - 30 * 86_400_000).toISOString().slice(0, 10);
-  const retainedHistory = next.inventory.harvestedNodes.filter((item) => {
-    const match = item.match(/^nexus-daily-reward:(\d{4}-\d{2}-\d{2}):/);
-    return !match || match[1] >= cutoff;
-  });
-  next.inventory.harvestedNodes = [...retainedHistory.filter((item) => item !== marker), marker]
-    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  // Daily action and claim markers share a protected, bounded 30-day ledger.
+  appendNexusDailyLedgerMarker(next.inventory, marker, now);
   next.worldClock = syncedClock;
   next.updatedAt = now.toISOString();
   const nextValidation = validatePlayerSaveDocument(next);
@@ -1345,8 +1468,20 @@ function removeCityInventoryItem(items, itemId, amount) {
 }
 
 function appendCityDailyKey(inventory, key) {
-  inventory.harvestedNodes = [...inventory.harvestedNodes.filter((item) => item !== key), key]
-    .slice(-MAX_PLAYER_SAVE_HARVESTS);
+  if (key.startsWith("nexus-daily-action:") || key.startsWith("nexus-daily-reward:")) {
+    appendNexusDailyLedgerMarker(inventory, key, new Date());
+    return;
+  }
+  const protectedMarkers = inventory.harvestedNodes.filter((item) =>
+    item.startsWith("nexus-daily-action:") || item.startsWith("nexus-daily-reward:"));
+  const ordinary = inventory.harvestedNodes.filter((item) =>
+    !item.startsWith("nexus-daily-action:") && !item.startsWith("nexus-daily-reward:") && item !== key);
+  const capacity = Math.max(0, MAX_PLAYER_SAVE_HARVESTS - protectedMarkers.length - 1);
+  inventory.harvestedNodes = [
+    ...(capacity > 0 ? ordinary.slice(-capacity) : []),
+    ...protectedMarkers,
+    key
+  ];
 }
 
 /** Mutates the server-loaded draft farm/inventory only after a valid step. */
