@@ -1855,7 +1855,10 @@ function queueOnlineFriendQuestAction(action: {
     if (snapshot.save.schemaVersion !== 8) {
       throw new Error('Upgrade and sync Player Save v8 before continuing this quest.');
     }
-    const result = await client.performFriendQuestAction(snapshot.version, action);
+    const result = await client.performFriendQuestAction<ReturnType<typeof readPlayerSave>>(
+      snapshot.version,
+      action as import('./game/player-save-cloud').PlayerFriendQuestCloudAction
+    );
     updatePlayerSave(window.localStorage, {
       friendAdventure: result.save.friendAdventure
     });
