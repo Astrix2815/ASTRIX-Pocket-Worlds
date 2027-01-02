@@ -837,10 +837,10 @@ test("validates each co-op check-in at its station with one-tile movement and a 
   });
 });
 
-test("defines a bounded server station and an action for every objective in all six co-op activities", () => {
+test("defines a bounded server station and an action for every objective in all eight co-op activities", () => {
   const activities = [
     "festival-parade", "garden-tending", "photo-expedition",
-    "scavenger-relay", "arcade-party", "community-cleanup"
+    "scavenger-relay", "arcade-party", "community-cleanup", "open-mic", "book-club"
   ];
   for (const activityId of activities) {
     const objectives = Object.keys(COOP_OBJECTIVE_ACTIONS[activityId]);
@@ -945,7 +945,9 @@ test("completes every supported co-op activity only after two distinct accounts 
     ["photo-expedition", ["landmark-shot", "wildlife-shot", "group-photo"]],
     ["scavenger-relay", ["find-first-clue", "find-second-clue", "return-relic"]],
     ["arcade-party", ["choose-arcade-game", "complete-round", "share-result"]],
-    ["community-cleanup", ["collect-litter", "sort-recycling", "restore-square"]]
+    ["community-cleanup", ["collect-litter", "sort-recycling", "restore-square"]],
+    ["open-mic", ["choose-song", "perform-set", "cheer-performer"]],
+    ["book-club", ["pick-story", "share-thought", "recommend-book"]]
   ];
 
   for (const [activityId, objectiveIds] of activities) {
