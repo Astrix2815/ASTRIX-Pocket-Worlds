@@ -82,6 +82,33 @@ describe('Nexus City six-language localization',()=>{
     }
   });
 
+  it('localizes the Market Arcade Hall title, cabinet, scoreboard and prize counter in every language',()=>{
+    const source=getNexusInteriorLayout('market-shopfront-row-09');
+    expect(source).toBeDefined();
+    expect(source!.title).toBe('Market Arcade Hall');
+    expect(source!.interactions.map(item=>item.id)).toEqual([
+      'market-shopfront-row-09-arcade-cabinet',
+      'market-shopfront-row-09-arcade-scoreboard',
+      'market-shopfront-row-09-ticket-counter'
+    ]);
+    for(const language of APP_LANGUAGES){
+      const localized=localizeNexusInteriorLayout(source!,language);
+      expect(localized.buildingId).toBe(source!.buildingId);
+      expect(localized.interactions.map(item=>item.id)).toEqual(source!.interactions.map(item=>item.id));
+      if(language!=='en'){
+        expect(localized.title).not.toBe(source!.title);
+        for(let index=0;index<source!.interactions.length;index++){
+          expect(localized.interactions[index]!.label).not.toBe(source!.interactions[index]!.label);
+          expect(localized.interactions[index]!.message).not.toBe(source!.interactions[index]!.message);
+        }
+      }
+    }
+    for(const language of APP_LANGUAGES.filter(value=>value!=='en')){
+      expect(translateNexusCityCopy('The Market Arcade Hall opens the Astral Arcade.',language))
+        .not.toBe('The Market Arcade Hall opens the Astral Arcade.');
+    }
+  });
+
   it('translates city gateway descriptions without altering the destination title or ID',()=>{
     for(const language of APP_LANGUAGES.filter(value=>value!=='en')){
       for(let index=0;index<GATEWAYS.length;index++){
